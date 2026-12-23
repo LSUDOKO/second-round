@@ -1,0 +1,23 @@
+# dependencies and builds
+node_modules/
+target/
+dist/
+.wrangler/
+
+# secrets and local state
+.env*
+!.env.example
+*.pem
+.stellar/
+.dev.vars
+
+# local tools
+.jury/
+.claude/
+.agents/
+skills-lock.json
+graphify-out/
+test_snapshots/
+playwright-report/
+test-results/
+.DS_Store
