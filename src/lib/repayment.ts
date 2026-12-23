@@ -45,7 +45,7 @@ export const commitment = (table: TableFile) => ({
   imports: toPools(table).map(toImport),
 });
 
-/** Publishes a table. No money can enter until `notice` seconds have passed. */
+/** Publishes a table. Deposits are refused until `notice` seconds have passed. */
 export async function create(
   lead: Keypair,
   table: TableFile,

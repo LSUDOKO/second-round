@@ -262,8 +262,8 @@ mount(
         <div>
           <dt>Time to read it</dt>
           <dd>
-            A notice period runs before any money can enter. It is not a vote. Only the lead can
-            change the table, and each change starts the period again. After it ends, nobody can
+            A notice period runs before the contract takes deposits. It is not a vote. Only the lead
+            can change the table, and each change starts the period again. After it ends, nobody can
             change it.
           </dd>
         </div>

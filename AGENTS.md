@@ -6,6 +6,10 @@ For people and coding agents.
 - The contract needs Rust and `wasm32v1-none`, which `rust-toolchain.toml` pins. Building the wasm also needs
   Stellar CLI 30.0.1.
 
+- The site is in `web/`. `bun run dev` starts it. Its browser tests need a build first:
+  `bun run build && PW_CHANNEL=chrome bun run e2e`. `bun run e2e:testnet` makes one real repayment.
+- The first page must not import the Stellar SDK. A browser test enforces it.
+
 ## Where a rule lives
 
 | Rule | Contract | Client | Kept the same by |

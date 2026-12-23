@@ -9,5 +9,6 @@ export default defineConfig({
   timeout: 90_000, // The accessibility check is slow on a busy machine.
   // PW_CHANNEL=chrome uses an installed Chrome, so nothing has to be downloaded.
   use: { baseURL: url, channel: process.env.PW_CHANNEL },
-  webServer: { command: "bun --bun run preview", url, reuseExistingServer: !process.env.CI },
+  // Never reuses a running server, which could be showing another build.
+  webServer: { command: "bun --bun run preview", url },
 });

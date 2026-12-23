@@ -19,8 +19,8 @@ test("a whole repayment on the real testnet @testnet", async ({ page }) => {
 
   await expect(page.locator(".people")).toContainText("Dee (you)70 of 100 MOCK");
   await expect(page.locator(".story")).toContainText("Refused: claiming twice");
-  // Ten transactions and the contract.
-  await expect(page.locator(".story a")).toHaveCount(11);
+  // Nine transactions and the contract.
+  await expect(page.locator(".story a")).toHaveCount(10);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);

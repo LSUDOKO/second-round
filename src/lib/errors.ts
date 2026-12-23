@@ -8,7 +8,7 @@ const TEXT = {
   NoTable: "This asset is not repaid here.",
   BadProof: "This row is not in the published table.",
   BadRow: "This row belongs to someone else, or its amounts are not valid.",
-  NotLocked: "The notice period has not ended, so no money can move yet.",
+  NotLocked: "The notice period has not ended, so deposits and payments are closed.",
   Locked: "The table is locked and can no longer change.",
   Cancelled: "This repayment was cancelled.",
   NothingToTake: "The debt is already covered, or there is no new money.",
