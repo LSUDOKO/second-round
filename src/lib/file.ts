@@ -55,11 +55,16 @@ export function catchUp(owed: bigint, prior: bigint, roundOne: AssetTable["round
 
 type Json = Record<string, unknown>;
 
+/** The largest amount a Stellar balance can hold. */
+const MAX = 2n ** 63n - 1n;
+
 function whole(value: unknown, what: string): bigint {
   if (typeof value !== "string" || !/^\d{1,19}$/.test(value)) {
     throw new TableError(`${what} must be a whole number in quotes, not ${JSON.stringify(value)}.`);
   }
-  return BigInt(value);
+  const number = BigInt(value);
+  if (number > MAX) throw new TableError(`${what} is more than a Stellar balance can hold.`);
+  return number;
 }
 
 function list(value: unknown, what: string): Json[] {
@@ -100,7 +105,10 @@ export function parseTable(text: string): TableFile {
     name: String(file.name),
     network: file.network,
     sources: list(file.sources, "sources").map(String),
-    excluded: list(file.excluded, "excluded") as TableFile["excluded"],
+    excluded: list(file.excluded, "excluded").map(({ asset, claimant, reason }) => {
+      if (!reason) throw new TableError(`${claimant} is left out without a reason.`);
+      return { asset: String(asset), claimant: String(claimant), reason: String(reason) };
+    }),
     assets: list(file.assets, "assets").map(parseAsset),
   };
 }

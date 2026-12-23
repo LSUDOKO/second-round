@@ -58,6 +58,22 @@ test("the checker finds what the contract cannot see", () => {
   }
 });
 
+test("a missing or repeated asset is found", () => {
+  expect(problems({ ...good, assets: [] }, debts)).toEqual([
+    `${ASSET} is in the source but not in the table`,
+  ]);
+  const twice = { ...good, assets: [...good.assets, ...good.assets] };
+  expect(problems(twice, debts)).toContain("An asset is in the table twice");
+});
+
+test("a damaged table file is refused", () => {
+  const damaged = (from: string, to: string) => () => parseTable(toJson(good).replace(from, to));
+  expect(damaged('"1000000000"', '"9223372036854775808"')).toThrow("can hold");
+  expect(damaged('"1000000000"', "1000000000")).toThrow("in quotes");
+  const silent = { ...JSON.parse(toJson(good)), excluded: [{ asset: ASSET, claimant: ANA }] };
+  expect(() => parseTable(JSON.stringify(silent))).toThrow("without a reason");
+});
+
 test("unusable records are refused with the line number", () => {
   const line = (text: string) => () => parseDebts(`asset,claimant,pay_to,owed,paid\n${text}`);
   const muxed = StrKey.encodeMed25519PublicKey(Buffer.alloc(40, 1));

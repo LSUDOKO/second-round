@@ -1,9 +1,10 @@
 import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { fromUnits, toUnits } from "../lib/debts";
-import { hashOf, parseTable, TableError, toAsset } from "../lib/file";
+import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, txLink } from "../lib/network";
-import { commitment, connect, create, deliver, send, toPools } from "../lib/repayment";
+import { claim, commitment, connect, create, deliver, send, toPools } from "../lib/repayment";
+import { signWith } from "../lib/story";
 import { run } from "./run";
 
 const USAGE = `bun run repay <command>
@@ -14,11 +15,16 @@ const USAGE = `bun run repay <command>
   deposit <contract> <asset> <amount>
   top-up  <contract> <xlm>
   deliver <contract> <table.json>
+  claim   <contract> <table.json> [--max-xlm <xlm>]
+  count   <contract> <asset>         adds tokens that were sent straight to the contract
+  end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
 
 Testnet only. Every command except status needs SECOND_ROUND_SECRET, the key that signs and pays.
 Only the key that created a repayment can replace or cancel it.
-The table comes from bun run build-table. Anyone can deposit, top up and deliver.`;
+claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
+not have to exist. The other key sends the transaction and pays its fee.
+The table comes from bun run build-table. Anyone can deposit, top up, deliver and count.`;
 
 const HOUR = 3600;
 
@@ -28,16 +34,17 @@ const { values, positionals } = parseArgs({
     notice: { type: "string", default: "72" },
     budget: { type: "string", default: "180" },
     "return-to": { type: "string" },
+    "max-xlm": { type: "string", default: "3" },
   },
 });
 
-function signer(): Keypair {
-  const secret = process.env.SECOND_ROUND_SECRET;
-  if (!secret) throw new TableError("Set SECOND_ROUND_SECRET to a testnet secret key.");
+function signer(name = "SECOND_ROUND_SECRET"): Keypair {
+  const secret = process.env[name];
+  if (!secret) throw new TableError(`Set ${name} to a testnet secret key.`);
   try {
     return Keypair.fromSecret(secret);
   } catch {
-    throw new TableError("SECOND_ROUND_SECRET is not a Stellar secret key.");
+    throw new TableError(`${name} is not a Stellar secret key.`);
   }
 }
 
@@ -50,7 +57,10 @@ function seconds(text: string, unit: number): bigint {
 }
 
 async function readTable(path = "") {
-  const table = parseTable(await Bun.file(path).text());
+  const text = await Bun.file(path).text();
+  const table = parseTable(text);
+  // The contract stores the hash of this file, so it must be exactly what build-table writes.
+  if (toJson(table) !== text) throw new TableError(`${path} was edited. Run build-table again.`);
   if (table.network !== "testnet") throw new TableError("Only testnet tables can be repaid here.");
   return table;
 }
@@ -127,6 +137,31 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
         }
       }
     }
+  },
+
+  async claim([contract, path]) {
+    const payee = signer("SECOND_ROUND_PAYEE_SECRET");
+    const { hash, xlm } = await claim(
+      open(contract, signer()),
+      toPools(await readTable(path)),
+      payee.publicKey(),
+      signWith(payee),
+      toUnits(values["max-xlm"]),
+    );
+    console.log(`Paid ${payee.publicKey()}, using ${fromUnits(xlm)} XLM of the budget`);
+    console.log(txLink(hash));
+  },
+
+  async count([contract, asset = ""]) {
+    const { hash, result } = await send(
+      open(contract, signer()).count({ asset: contractId(toAsset(asset)) }),
+    );
+    console.log(`Added ${fromUnits(result)}\n${txLink(hash)}`);
+  },
+
+  async "end-budget"([contract]) {
+    const { hash } = await send(open(contract, signer()).end_budget());
+    console.log(`Returned the XLM that was left\n${txLink(hash)}`);
   },
 
   async status([contract, path = ""]) {

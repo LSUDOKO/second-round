@@ -1,41 +1,94 @@
 {
-  "date": "2026-12-23T19:20:03.870Z",
-  "contract": "CCPKOSKQS7LXJIRYE3S4Q5C6WCHS6ES4PDLLACVKDC3MK6WLD5GBHPGL",
-  "people": 570,
-  "rounds": [
+  "date": "2026-12-23T19:34:12.483Z",
+  "contract": "CCXL2SHAEKOGVTNYZSCHKXLS4DU33K3EM3MP2MITMMUSWISTHQZFOXUA",
+  "transactions": [
     {
-      "deposited": "8997479.0536724",
-      "paid": "8997479.0536412",
-      "seconds": 112,
-      "transactions": [
-        "c65db93b1aa50a4f5f85be49208efc0006f98ef0e0542477664606cc506dd23c",
-        "d86135808ce241044624661c1ee1af16d4e1736aa8c4d04e1562425a820e5096",
-        "9835b4399f0c18592a21dabf3e7555eb3579ff98a4edefec92c12b88eb27a8da",
-        "9c2fd38f392049e05bfbcec0add30e13f2fb9b9041ba9cdb3693734a50a30e47",
-        "af25058a40a43c965735f5b3a8ed22286f716423ca6378f7c325d2351bd2c4dc",
-        "955875dfee14ead96a0ebaa160de761f375ae7716d3d7ae81b2e7e5c19780a41",
-        "714d6817e130ab0439cf66bfb2c95ac13208902edc469f53b685ce2e5be10f97",
-        "66e8a7f315118214bcf5826bedd6fbac176922ea5118e01d49780c2e71874ee8",
-        "d5418947fb40755bba21820732419ca3594914dca1ca9dc54fd3bcb918a26d32",
-        "6e3728c18999fa82084a7c62c680705c63ada17514daeae7dd3384e11cd41fc9"
-      ]
+      "step": "Round 1 deposit",
+      "hash": "7a131a4d989161fd785354d7ac4e992a9652adc108b9a18ecb4d7f1433c78eeb"
     },
     {
-      "deposited": "26992437.1610172",
-      "paid": "26992437.1610484",
-      "seconds": 112,
-      "transactions": [
-        "397b2a09d37ed06f1b8f7263f2daefc51ae5c03f536341c2f39c7fde73140896",
-        "b4bb8f47f1373ac1c524e833e5d321a532b46d96c3d2cca31b906d3ce0febb25",
-        "b6f7a385529554940ef09704be0dd6bb40215a99f43a50699af247394c345318",
-        "2e2357b33f99c2a53dd13465c9a9abc6171d6184156df6f27d0d325b0b0390e6",
-        "9216e230de3a18a83d12c220c364981ba5dda953cd829cad7cf1088c602fa73c",
-        "a9e6f1022e940e1b2314dd6ca15aee1e05d0d87482ef98c9b0a2797eaa91242b",
-        "7aec443b8efaf2ab5b1bfa68cbee198d191d836d8fa0b0c5e502e21b70d10c14",
-        "7563fb10480d6a5c6c50b507f531e3fff61b4844a61ae16612fb2f93bb33a4d2",
-        "0f342e7d7d20150f445a99be884f55d675e754575ce8dc050d591cbb15408113",
-        "94a2098dd65ea1ba957932359ee1d68eaee37f11552cfcf2db231051cb8c8643"
-      ]
+      "step": "Round 1 delivery",
+      "hash": "b85b7e6442f4ad3a4176defc7da1767d57446b328f95d9c560ee51407125ed03"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "a5a5c3f29dc54c097dc75d90148a4131bb5111ff33184447ca1bcc4bbcc653ef"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "40234e0c018521cf60a4ad9ac1c063217a69aab2adf8f6739d824a34ee2e85f3"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "c1306d52d356e832d69ccad4929a10dae28670ad007787f0b9f86fcfcfd96800"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "b80bb7e0957c47db6a8233343531cf190ba7c8aad3c59ff69bbe9082fd73d56e"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "8980aade39b0d01f1b38fa2a1256490e38531f0f26ba9cfa265027751f02e35b"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "91729136b6bd808f126d5be55230f90b2f49f4a0857e90c87889afcd0b814ece"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "53737267ff4285a852179deaebfc9294d0ad81e3ad0efe2f204d030c0996104e"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "8ecca1e04c046dd0ad93ec9502a2aae5e065e92f295a9bb4baf54fcd19d457b1"
+    },
+    {
+      "step": "Round 1 delivery",
+      "hash": "c0b87f470259afd194000e389974dbbb27420c04d2b32805ccc780ccc810a52e"
+    },
+    {
+      "step": "Round 2 deposit",
+      "hash": "6605465ec840102e97d2b394dec809bcbfe1035ea0bc3e6877ba87f250ab14d4"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "d460db4e95a442ea3d57e33b09b30c464d9fc8b38441f3f3a16c8ba4d0552347"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "7827208e94235721ffad00bfd82e60a2c0e280048344de65e00e9081ecaf93d9"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "bf72da39ccb7f1497186837f29beeb88e5583d59562f421d2e61d7765ed49ec5"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "901eafcdec2aa3e4ef114d8a99c9bc103ec8a2d34f8d62c7158f3c97b6a4e09a"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "180e7b9e2e1716853d33acf92e808930b9bc3cf7811882f7071f155dcc40a7f0"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "b31995dc07717b243f472bc90b163b5ce0d8fc150a7e59c1d0fbdd533a11f2f8"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "a50d0acef1fd750a8c41bf094121021809c047a8adaf2d2134c83b0e256d46f4"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "366a9dbb81813b7cc7c7ebd73f13b279f1ca452387aaa67c8885beecdf8ecc5d"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "2571c931cb433c7e57aba8c1789ca25f368233bbf62f4240ae252b323f1352ad"
+    },
+    {
+      "step": "Round 2 delivery",
+      "hash": "de5c0ce1f755d910fe9982cab5a6d00f5eea6771c2bf69182f1c770acaa6734c"
     }
   ]
 }

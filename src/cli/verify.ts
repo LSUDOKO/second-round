@@ -1,22 +1,43 @@
-import { fromUnits } from "../lib/debts";
+import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, toAsset } from "../lib/file";
-import { contractId, contractLink, HORIZON_URL, server } from "../lib/network";
+import { contractId, contractLink, horizon, server } from "../lib/network";
 import { connect } from "../lib/repayment";
 import { buildTable } from "../lib/table";
 import { shares } from "../reference/calculator";
 import { run } from "./run";
 
+/** A run saved by `bun run demo --save` or `bun run rehearse`. */
+type Saved = { contract: string; transactions: { step: string; hash: string }[] };
+type Transfer = { asset: string; from: string; to: string; amount: bigint };
+
 const at = (name: string) => Bun.file(new URL(`../../deployments/${name}`, import.meta.url));
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
-async function succeeded(hash: string): Promise<boolean> {
-  const response = await fetch(`${HORIZON_URL}/transactions/${hash}`);
-  const { successful } = (await response.json()) as { successful?: boolean };
-  return successful === true;
+/** Every token transfer in a transaction, as the ledger recorded it. Undefined if it failed. */
+async function transfers(hash: string): Promise<Transfer[] | undefined> {
+  const page = await horizon<{
+    _embedded: {
+      records: {
+        transaction_successful: boolean;
+        asset_balance_changes?: Record<string, string>[];
+      }[];
+    };
+  }>(`/transactions/${hash}/operations?limit=200`);
+  const operations = page._embedded.records;
+  if (operations.length === 0 || !operations.every((o) => o.transaction_successful))
+    return undefined;
+  return operations.flatMap((o) =>
+    (o.asset_balance_changes ?? []).map((change) => ({
+      asset: change.asset_code ? `${change.asset_code}:${change.asset_issuer}` : "native",
+      from: change.from ?? "",
+      to: change.to ?? "",
+      amount: toUnits(change.amount ?? "0"),
+    })),
+  );
 }
 
 /**
- * Checks the published testnet repayment against this repository, and changes nothing.
+ * Checks the saved testnet runs against this repository, and changes nothing.
  * It reads contract state and Horizon, because the public RPC forgets transactions in a week.
  */
 run("bun run verify", 0, async () => {
@@ -25,70 +46,64 @@ run("bun run verify", 0, async () => {
     if (!ok) failed++;
     console.log(`${ok ? "PASS" : "FAIL"}  ${claim}${detail && `  (${detail})`}`);
   };
+  const wasm = hex(hashOf(await at("second_round.wasm").bytes()));
 
-  const saved: { contract: string; transactions: { step: string; hash: string }[] } =
-    await at("testnet.json").json();
-  const tableText = await at("testnet-table.json").text();
-  const file = parseTable(tableText);
-  const client = connect(saved.contract);
-  console.log(`${contractLink(saved.contract)}\n`);
+  for (const name of ["testnet", "comet-size"]) {
+    const saved: Saved = await at(`${name}.json`).json();
+    const tableText = await at(`${name}-table.json`).text();
+    const file = parseTable(tableText);
+    const client = connect(saved.contract);
+    console.log(`\n${file.name}\n${contractLink(saved.contract)}\n`);
 
-  const code = await server.getContractWasmByContractId(saved.contract);
-  const committed = hashOf(await at("second_round.wasm").bytes());
-  check("The deployed code is the committed wasm", hex(hashOf(code)) === hex(committed));
-
-  const config = (await client.config()).result;
-  const now = BigInt((await server.getLatestLedger()).closeTime);
-  check("The table is locked for good", !config.cancelled && now >= config.locks_at);
-  check(
-    "The table file is the one the contract names",
-    hex(config.file_hash) === hex(hashOf(tableText)),
-    `sha256 ${hex(config.file_hash).slice(0, 16)}...`,
-  );
-
-  for (const { asset, rows } of file.assets) {
-    const token = contractId(toAsset(asset));
-    const { table } = buildTable(rows);
-    const [onChain, pool] = (await client.asset({ asset: token })).result;
+    const code = await server.getContractWasmByContractId(saved.contract);
+    check("The deployed code is the committed wasm", hex(hashOf(code)) === wasm);
+    const config = (await client.config()).result;
+    const now = BigInt((await server.getLatestLedger()).closeTime);
+    check("The table is locked for good", !config.cancelled && now >= config.locks_at);
     check(
-      "The rows add up to the published root and totals",
-      hex(onChain.root) === hex(table.root) &&
-        onChain.owed === table.owed &&
-        onChain.catch_up === table.catchUp,
+      "The table file is the one the contract names",
+      hex(config.file_hash) === hex(hashOf(tableText)),
+      `sha256 ${hex(config.file_hash).slice(0, 16)}...`,
     );
-    check(
-      "All money received was paid out",
-      pool.counted > 0n && pool.counted === pool.delivered,
-      `${fromUnits(pool.delivered)} of ${fromUnits(pool.counted)}`,
-    );
-    const expected = shares(JSON.parse(tableText), asset, pool.counted);
-    const paid = await Promise.all(
-      rows.map(async (_, row) => (await client.paid({ asset: token, row })).result),
-    );
-    check(
-      "Each person got what a separate calculator says",
-      paid.every((amount, i) => amount === expected[i]),
-      paid.map(fromUnits).join(", "),
-    );
-  }
 
-  for (const { step, hash } of saved.transactions) {
-    check(step, await succeeded(hash), hash.slice(0, 16));
-  }
+    const onLedger: Transfer[] = [];
+    for (const step of new Set(saved.transactions.map((t) => t.step))) {
+      const hashes = saved.transactions.filter((t) => t.step === step).map((t) => t.hash);
+      const found = await Promise.all(hashes.map(transfers));
+      const paid = found.flatMap((all) => all ?? []).filter((t) => t.from === saved.contract);
+      onLedger.push(...paid);
+      const people = new Set(paid.map((t) => t.to)).size;
+      const reached = people ? `, ${people} ${people === 1 ? "person" : "people"} paid` : "";
+      const count = `${hashes.length} transaction${hashes.length === 1 ? "" : "s"}`;
+      check(step, found.every(Boolean), `${count}${reached}`);
+    }
 
-  const size: {
-    contract: string;
-    people: number;
-    rounds: { paid: string; transactions: string[] }[];
-  } = await at("comet-size.json").json();
-  console.log(`\nAt the size of the Comet incident: ${contractLink(size.contract)}\n`);
-  for (const [i, { paid, transactions }] of size.rounds.entries()) {
-    const results = await Promise.all(transactions.map(succeeded));
-    check(
-      `Round ${i + 1} paid ${size.people} people`,
-      results.every(Boolean),
-      `${paid} MOCK in ${transactions.length} transactions`,
-    );
+    for (const { asset, rows } of file.assets) {
+      const { table } = buildTable(rows);
+      const [totals, pool] = (await client.asset({ asset: contractId(toAsset(asset)) })).result;
+      check(
+        "The rows add up to the published root and totals",
+        hex(totals.root) === hex(table.root) &&
+          totals.owed === table.owed &&
+          totals.catch_up === table.catchUp,
+      );
+      check(
+        "All money received was paid out",
+        pool.counted > 0n && pool.counted === pool.delivered,
+        `${fromUnits(pool.delivered)} of ${fromUnits(pool.counted)}`,
+      );
+      const got = new Map<string, bigint>();
+      for (const { to, amount } of onLedger.filter((t) => t.asset === asset)) {
+        got.set(to, (got.get(to) ?? 0n) + amount);
+      }
+      const expected = shares(JSON.parse(tableText), asset, pool.counted);
+      const right = rows.filter((row, i) => (got.get(row.payTo) ?? 0n) === expected[i]).length;
+      check(
+        "The ledger's transfers are what a separate calculator says",
+        right === rows.length && got.size === rows.length,
+        `${right} of ${rows.length} people`,
+      );
+    }
   }
   console.log(failed ? `\n${failed} checks failed` : "\nEverything matches");
   return failed === 0;

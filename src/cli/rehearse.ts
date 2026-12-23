@@ -1,9 +1,8 @@
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { fromUnits } from "../lib/debts";
 import { parseTable, toJson } from "../lib/file";
-import { contractId, contractLink, HORIZON_URL, server, submit, waitUntil } from "../lib/network";
+import { contractId, contractLink, server, submit, waitUntil } from "../lib/network";
 import { create, deliver, send, toPools } from "../lib/repayment";
-import { shares } from "../reference/calculator";
 import { run } from "./run";
 
 const file = (path: string) => new URL(`../../${path}`, import.meta.url);
@@ -90,41 +89,21 @@ run("bun run rehearse", 0, async () => {
 
   const [pool] = toPools(table);
   if (!pool) throw new Error("No asset");
-  const rounds = [];
-  for (const amount of [left / 4n, left - left / 4n]) {
+  const transactions: { step: string; hash: string }[] = [];
+  for (const [i, amount] of [left / 4n, left - left / 4n].entries()) {
     const asset = contractId(mock);
-    await send(client.deposit({ from: lead.publicKey(), asset, amount }));
+    const deposit = await send(client.deposit({ from: lead.publicKey(), asset, amount }));
+    transactions.push({ step: `Round ${i + 1} deposit`, hash: deposit.hash });
     const started = performance.now();
-    const deliveries = await deliver(client, pool);
-    const transactions = deliveries.flatMap(({ hash }) => hash ?? []);
-    const paid = deliveries.reduce((sum, d) => sum + d.paid, 0n);
+    const sent = (await deliver(client, pool)).filter((d) => d.hash);
+    for (const { hash = "" } of sent) transactions.push({ step: `Round ${i + 1} delivery`, hash });
+    const paid = fromUnits(sent.reduce((sum, d) => sum + d.paid, 0n));
     const seconds = Math.round((performance.now() - started) / 1000);
-    rounds.push({ deposited: fromUnits(amount), paid: fromUnits(paid), seconds, transactions });
-    console.log(
-      `Paid ${fromUnits(paid)} MOCK in ${transactions.length} transactions, ${seconds} s`,
-    );
+    console.log(`Paid ${paid} MOCK in ${sent.length} transactions, ${seconds} s`);
   }
 
-  const held = new Map<string, string>();
-  let url = `${HORIZON_URL}/accounts?asset=MOCK:${issuer.publicKey()}&limit=200`;
-  while (held.size <= people.length) {
-    const page = (await (await fetch(url)).json()) as {
-      _embedded: {
-        records: { id: string; balances: { asset_code?: string; balance: string }[] }[];
-      };
-      _links: { next: { href: string } };
-    };
-    if (page._embedded.records.length === 0) break;
-    for (const { id, balances } of page._embedded.records) {
-      held.set(id, balances.find((b) => b.asset_code === "MOCK")?.balance.replace(".", "") ?? "");
-    }
-    url = page._links.next.href;
-  }
-  const expected = shares(JSON.parse(toJson(table)), table.assets[0]?.asset ?? "", left);
-  const right = people.filter((key, i) => BigInt(held.get(key.publicKey()) ?? -1) === expected[i]);
-  console.log(`${right.length} of ${people.length} people hold exactly what they are owed`);
-
-  const record = { date: new Date().toISOString(), contract, people: people.length, rounds };
+  const record = { date: new Date().toISOString(), contract, transactions };
   await Bun.write(file("deployments/comet-size.json"), `${JSON.stringify(record, null, 2)}\n`);
-  return right.length === people.length;
+  await Bun.write(file("deployments/comet-size-table.json"), toJson(table));
+  console.log("Saved. bun run verify counts who was paid what, from the ledger.");
 });

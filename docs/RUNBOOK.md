@@ -64,6 +64,13 @@ bun run repay status <contract> table.json
 `deliver` pays 60 people in each transaction. It lists people who could not be paid and why. Their share waits.
 Running it twice is safe: the second run pays nothing.
 
+Someone who cannot receive yet runs this, or uses the website. Their account does not have to exist:
+
+```bash
+export SECOND_ROUND_PAYEE_SECRET=...   # the key of the person who is owed
+bun run repay claim <contract> table.json
+```
+
 | Token error | Meaning | What helps |
 |---|---|---|
 | 13 | No account, or no trustline | The person claims with one signature |
@@ -79,5 +86,6 @@ and one trustline takes 1.5 XLM from the budget.
 |---|---|
 | A wrong table, before the lock | `bun run repay replace <contract> table.json`, or `bun run repay cancel <contract>` |
 | A wrong table, after the lock | It cannot be changed. Do not deposit. Create a new one |
-| Tokens were sent straight to the contract | Anyone can call `count`, which adds them to the pool |
+| Tokens were sent straight to the contract | `bun run repay count <contract> <asset>` adds them to the pool. Anyone can |
+| The budget period is over | `bun run repay end-budget <contract>` returns the XLM that is left |
 | Testnet is busy | Run the command again. Paid rows are never paid twice |
