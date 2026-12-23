@@ -1,0 +1,12 @@
+import { defineConfig } from "@playwright/test";
+
+const url = "http://localhost:4180";
+
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: Boolean(process.env.CI),
+  reporter: "list",
+  // PW_CHANNEL=chrome uses an installed Chrome, so nothing has to be downloaded.
+  use: { baseURL: url, channel: process.env.PW_CHANNEL },
+  webServer: { command: "bun --bun run preview", url, reuseExistingServer: !process.env.CI },
+});

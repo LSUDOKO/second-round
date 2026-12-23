@@ -1,0 +1,59 @@
+import { existsSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./testnet";
+
+const wouldGet = (page: Page) => page.locator("tbody td:last-child").allTextContents();
+
+test("the table and its hash match the contract", async ({ page }) => {
+  await page.goto("/repayment/");
+  await expect(page.getByText("Matches the hash stored in the contract")).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.locator("tbody tr").first()).toContainText("40.00");
+  await expect(page.getByText(/^Locked\./)).toBeVisible();
+});
+
+test("what if more comes back", async ({ page, network }) => {
+  await page.goto("/repayment/");
+  await expect(page.getByText("Read from the contract")).toBeVisible();
+  const input = page.getByLabel("What if this much more MOCK comes back?");
+  await input.fill("60");
+  expect(await wouldGet(page)).toEqual(["15.00", "15.00", "15.00", "15.00"]);
+  await input.fill("5000");
+  expect(await wouldGet(page)).toEqual(["30.00", "30.00", "30.00", "30.00"]);
+  await expect(page.getByText("Only 120 MOCK is still owed")).toBeVisible();
+  await input.fill("ten");
+  await expect(page.getByText("Type an amount")).toBeVisible();
+
+  // From the start, 100 MOCK brings Cam and Dee level with 40 each and shares the other 20.
+  network.counted = 0;
+  network.paid = [0, 0, 0, 0];
+  await page.getByRole("button", { name: "Read again" }).click();
+  await expect(page.locator("tbody tr").first()).toContainText("0.00");
+  await input.fill("100");
+  await expect.poll(() => wouldGet(page)).toEqual(["5.00", "5.00", "45.00", "45.00"]);
+});
+
+test("the Comet table is marked as a calculation", async ({ page }) => {
+  test.skip(!existsSync("data/comet/table.json"), "data/comet is not here");
+  const loaded: string[] = [];
+  page.on("request", (request) => loaded.push(request.url()));
+  const tables = () => loaded.filter((url) => /table-.*\.json$/.test(url)).length;
+
+  await page.goto("/repayment/");
+  await expect(page.getByText("Read from the contract")).toBeVisible();
+  expect(tables()).toBe(0);
+
+  await page.getByRole("link", { name: "Comet calculation" }).click();
+  await expect(
+    page.getByText("This is a calculation on public data, not a repayment."),
+  ).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Paid here" })).toHaveCount(0);
+  expect(tables()).toBe(1);
+  await expect(page.getByRole("heading", { name: "BLND" })).toBeVisible();
+  const blnd = page.locator("section", { has: page.getByRole("heading", { name: "BLND" }) });
+  await expect(blnd.locator("tbody tr")).toHaveCount(25);
+  await blnd.getByRole("button", { name: "Show all 570 rows" }).click();
+  await expect(blnd.locator("tbody tr")).toHaveCount(570);
+  await blnd.getByRole("textbox", { name: "Find an address" }).fill("ga2cr3");
+  await expect(blnd.locator("tbody tr")).toHaveCount(1);
+});
