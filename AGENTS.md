@@ -1,0 +1,35 @@
+# Working on this repository
+
+For people and coding agents.
+
+- Use Bun, not Node.js. `bun install`, then `bun run check` runs every check that needs no network.
+- The contract needs Rust and `wasm32v1-none`, which `rust-toolchain.toml` pins. Building the wasm also needs
+  Stellar CLI 30.0.1.
+
+## Where a rule lives
+
+| Rule | Contract | Client | Kept the same by |
+|---|---|---|---|
+| Who gets how much | `rule.rs` | `src/lib/rule.ts` | `fixtures/table.json`, `src/reference/calculator.ts` |
+| How a row is proved | `table.rs` | `src/lib/table.ts` | `fixtures/table.json` |
+| What an error means | `error.rs` | `src/lib/errors.ts` | `tests/unit/errors.test.ts` |
+
+- `src/reference` must not import from `src/lib`. A test enforces it, because its job is to disagree when we
+  are wrong.
+- If you change the payout rule or the tree on purpose, change both sides, then run
+  `UPDATE_FIXTURES=1 bun test tests/unit`.
+
+## After changing the contract
+
+1. `stellar contract build --locked`, then copy the wasm to `deployments/second_round.wasm`.
+2. `bun run generate` rewrites `src/generated`. Do not edit that folder by hand.
+3. `bun run demo --save` publishes a new run, and `bun run verify` checks it.
+4. `bun run rehearse` does the same at full size.
+
+CI fails if the committed wasm or client does not match the source.
+
+## Rules
+
+- Testnet only. Every asset we create is called MOCK.
+- Do not claim something in the README unless a command or link beside it shows it.
+- A failure that a person can fix is a `UserError` or a `TableError`. Anything else is a bug and is reported.
