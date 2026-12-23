@@ -1,5 +1,7 @@
-import { explain, UserError } from "../lib/errors";
+import { explain } from "../lib/errors";
 import { TableError } from "../lib/file";
+import { isExpected } from "../lib/monitoring";
+import { report } from "./report";
 
 /** Runs a command. It exits with 1 if the command returns false or the person can fix the error. */
 export async function run(
@@ -20,8 +22,11 @@ export async function run(
       missing.code === "ENOENT"
         ? new TableError(`There is no file at "${missing.path ?? ""}".`)
         : explain(failure);
-    if (!(error instanceof TableError || error instanceof UserError)) throw error;
-    console.error(error.message);
+    if (!isExpected(error)) {
+      await report(error);
+      throw error;
+    }
+    console.error((error as Error).message);
     process.exitCode = 1;
   }
 }
