@@ -24,13 +24,15 @@ export const contractLink = (id: string) =>
 
 export const contractId = (asset: Asset) => asset.contractId(PASSPHRASE);
 
-/** Options for a generated client that sends transactions from `source`. */
-export const clientOptions = (source: Keypair) => ({
+/** Options for a generated client. Without a `source` it can only read. */
+export const clientOptions = (source?: Keypair) => ({
   rpcUrl: RPC_URL,
   networkPassphrase: PASSPHRASE,
-  publicKey: source.publicKey(),
-  signTransaction: new KeypairSigner(source, PASSPHRASE),
   fee: MAX_FEE,
+  ...(source && {
+    publicKey: source.publicKey(),
+    signTransaction: new KeypairSigner(source, PASSPHRASE),
+  }),
 });
 
 /** Sends classic operations, or one contract operation, and waits until they are final. */

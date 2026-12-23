@@ -1,8 +1,9 @@
-import { type Keypair, rpc } from "@stellar/stellar-sdk";
+import { Asset, type Keypair, Operation, rpc, scValToNative } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, SignAuthEntry } from "@stellar/stellar-sdk/contract";
 import { Client } from "../generated/client";
 import { explain, UserError } from "./errors";
-import { clientOptions } from "./network";
+import { hashOf, type TableFile, toAsset, toJson } from "./file";
+import { clientOptions, contractId, submit } from "./network";
 import { buildTable, type Row } from "./table";
 
 /** The network limits event size, which allows 66 rows. This leaves room for long asset codes. */
@@ -22,7 +23,10 @@ const toContract = (row: Row, index: number) => ({
   catch_up: row.catchUp,
 });
 
-export const toImport = ({ asset, rows }: Pool) => {
+export const toPools = (table: TableFile): Pool[] =>
+  table.assets.map(({ asset, rows }) => ({ asset: contractId(toAsset(asset)), rows }));
+
+const toImport = ({ asset, rows }: Pool) => {
   const { table, proof } = buildTable(rows);
   return {
     asset,
@@ -32,8 +36,40 @@ export const toImport = ({ asset, rows }: Pool) => {
   };
 };
 
-export const connect = (contractId: string, source: Keypair) =>
+export const connect = (contractId: string, source?: Keypair) =>
   new Client({ ...clientOptions(source), contractId });
+
+/** What the contract stores about a table file. */
+export const commitment = (table: TableFile) => ({
+  file_hash: hashOf(toJson(table)),
+  imports: toPools(table).map(toImport),
+});
+
+/** Publishes a table. No money can enter until `notice` seconds have passed. */
+export async function create(
+  lead: Keypair,
+  table: TableFile,
+  wasm: Uint8Array,
+  terms: { returnTo: string; notice: bigint; budgetPeriod: bigint },
+): Promise<{ client: Client; hash: string }> {
+  const upload = await submit(lead, [Operation.uploadContractWasm({ wasm })]);
+  const { hash, result } = await send(
+    Client.deploy(
+      {
+        setup: {
+          lead: lead.publicKey(),
+          return_to: terms.returnTo,
+          xlm: contractId(Asset.native()),
+          notice: terms.notice,
+          budget_period: terms.budgetPeriod,
+        },
+        ...commitment(table),
+      },
+      { ...clientOptions(lead), wasmHash: scValToNative(upload.value as never) as Uint8Array },
+    ),
+  );
+  return { client: result, hash };
+}
 
 /** Reads a simulated result. A refusal is thrown, not returned. */
 export function read<T>(tx: AssembledTransaction<T>): T {

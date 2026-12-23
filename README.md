@@ -1,5 +1,113 @@
 # Second Round
 
-Repay exploit victims on Stellar as the stolen money comes back.
+After an exploit on Stellar, stolen money often comes back in pieces. Second Round shares out each piece
+to the people who are owed, and counts what they were already paid.
 
-Work in progress. Nothing here is ready to hold real funds.
+> Unaudited hackathon software, testnet only. Do not use it with real money.
+
+```bash
+bun install && bun run demo
+```
+
+You need [Bun](https://bun.sh) 1.4 and nothing else: no key, no account, no Rust. In about two minutes it
+repays four people on testnet over two recoveries, and prints a link for every transaction.
+
+| On testnet | |
+|---|---|
+| Contract | [`CBMAN35P...WF2RGJ`](https://stellar.expert/explorer/testnet/contract/CBMAN35P5ZYYBGD5NPAAIGL77BCPPGGBVQAVBW7FGYE2ULXYKMWF2RGJ) |
+| Opened an account and paid it, with one signature | [`8ada0cc9...`](https://stellar.expert/explorer/testnet/tx/8ada0cc9a49ca36b0037825f8139787f44b08683a40c83b90dbf029aec2b41cc) |
+| Paid four people in one transaction, with no signature from them | [`65793519...`](https://stellar.expert/explorer/testnet/tx/65793519b789b43ab3caac2a6fc01145ec4705db0deca410793906e050912b29) |
+
+`bun run verify` checks all of this against the code in this repository.
+
+## The problem
+
+In August 2026 an attacker drained the BLND and USDC pool that Blend uses on Stellar. In October the team
+paid people back in part. We read that payment from the ledger ([data](data/comet/README.md)):
+
+- 36.0M BLND and 474.8K USDC are still owed, to 570 and 488 people.
+- 113 payments could not be delivered, so they were left as claimable balances. Two months later, **106
+  were still not collected**. The payer can take them back after 182 days.
+
+If more money comes back, the team must work out every share again, count the first payment, and reach the
+people who could not receive it. That is what this does.
+
+## How it works
+
+1. The recovery lead publishes a table: who is owed what, and what they already got. Everyone can check it
+   during a notice period. Then it locks for good, and the lead has no power left.
+2. Anyone can send recovered money to the contract. It refuses more than is owed.
+3. Anyone can press deliver. People who can receive are paid without doing anything.
+4. Someone with no trustline, or no account, signs once. The contract opens what is missing from a small
+   XLM budget and pays them in the same transaction.
+
+**People who were skipped go first.** New money brings them level with everyone else, and then the rest is
+shared by what is still owed. Nobody has to post a new list for round three.
+
+```mermaid
+flowchart LR
+    Lead -->|table, then locked| Contract
+    Money[Recovered money] -->|deposit| Contract
+    Contract -->|deliver, 60 people a transaction| Ready[People who can receive]
+    Contract -->|claim, one signature| Missing[People with no account or trustline]
+```
+
+## Check our claims
+
+| Claim | How to check it | Expect |
+|---|---|---|
+| It works from start to finish | `bun run demo` | A new contract and 7 linked transactions |
+| The deployed code is this code | `bun run verify` | 15 lines starting with PASS |
+| It handles a real incident's size | The last two lines of `bun run verify`, or run it again with `bun run rehearse` | 570 throwaway accounts paid twice, 10 transactions each time |
+| The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
+| A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
+| The contract keeps its money rules | `cargo test --locked` | 36 tests, one of them random calls in random order |
+| Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
+
+## Use it for your own repayment
+
+[docs/RUNBOOK.md](docs/RUNBOOK.md) goes through it step by step on testnet.
+
+```bash
+bun run build-table incident.json debts.csv table.json   # your records become a table
+bun run check-table table.json debts.csv                 # anyone can compare the two
+bun run repay create table.json                          # publish it
+bun run repay deposit <contract> <asset> <amount>
+bun run repay deliver <contract> table.json
+```
+
+## What is real, and what is not
+
+- **Real:** the contract, the testnet transactions, and the Comet payments read from the public ledger.
+- **Mock:** the money. Every asset we send is called MOCK. The demo's notice period is 20 seconds so that you
+  do not have to wait. The default for a real run is 72 hours.
+- **Not done:** no audit, no mainnet deployment, and no recovery team has agreed to use this. We have no
+  connection to the teams in the Comet incident.
+
+The table is only as honest as the lead who publishes it. The contract proves that a row is in the table, not
+that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#known-limits).
+
+## Why not something else?
+
+| | How it differs |
+|---|---|
+| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid a compensation list. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. |
+| Claimable balances | Built into Stellar. Each round is a new set of balances, and people still have to collect them. |
+| OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. |
+| Stellar Disbursement Platform | An organisation runs every payout. |
+
+## In this repository
+
+| Path | What it is |
+|---|---|
+| `contracts/second-round` | The Soroban contract, for Protocol 30. `rule.rs` is the payout rule, `table.rs` checks rows. |
+| `src/lib` | The client: build a table, deliver, claim |
+| `src/cli` | The commands above |
+| `src/reference` | The separate calculator |
+| `data/comet` | The real incident, with its sources |
+| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md) |
+
+`bun run check` runs every check that needs no network. The contract part needs Rust, which `rustup` installs at
+the pinned version by itself.
+
+MIT licence.

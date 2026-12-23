@@ -1,13 +1,19 @@
-import { Client } from "../generated/client";
 import { fromUnits } from "../lib/debts";
 import { hashOf, parseTable, toAsset } from "../lib/file";
-import { contractId, contractLink, HORIZON_URL, PASSPHRASE, RPC_URL, server } from "../lib/network";
+import { contractId, contractLink, HORIZON_URL, server } from "../lib/network";
+import { connect } from "../lib/repayment";
 import { buildTable } from "../lib/table";
 import { shares } from "../reference/calculator";
 import { run } from "./run";
 
 const at = (name: string) => Bun.file(new URL(`../../deployments/${name}`, import.meta.url));
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
+
+async function succeeded(hash: string): Promise<boolean> {
+  const response = await fetch(`${HORIZON_URL}/transactions/${hash}`);
+  const { successful } = (await response.json()) as { successful?: boolean };
+  return successful === true;
+}
 
 /**
  * Checks the published testnet repayment against this repository, and changes nothing.
@@ -24,11 +30,7 @@ run("bun run verify", 0, async () => {
     await at("testnet.json").json();
   const tableText = await at("testnet-table.json").text();
   const file = parseTable(tableText);
-  const client = new Client({
-    contractId: saved.contract,
-    networkPassphrase: PASSPHRASE,
-    rpcUrl: RPC_URL,
-  });
+  const client = connect(saved.contract);
   console.log(`${contractLink(saved.contract)}\n`);
 
   const code = await server.getContractWasmByContractId(saved.contract);
@@ -71,9 +73,22 @@ run("bun run verify", 0, async () => {
   }
 
   for (const { step, hash } of saved.transactions) {
-    const response = await fetch(`${HORIZON_URL}/transactions/${hash}`);
-    const { successful } = (await response.json()) as { successful?: boolean };
-    check(step, successful === true, hash.slice(0, 16));
+    check(step, await succeeded(hash), hash.slice(0, 16));
+  }
+
+  const size: {
+    contract: string;
+    people: number;
+    rounds: { paid: string; transactions: string[] }[];
+  } = await at("comet-size.json").json();
+  console.log(`\nAt the size of the Comet incident: ${contractLink(size.contract)}\n`);
+  for (const [i, { paid, transactions }] of size.rounds.entries()) {
+    const results = await Promise.all(transactions.map(succeeded));
+    check(
+      `Round ${i + 1} paid ${size.people} people`,
+      results.every(Boolean),
+      `${paid} MOCK in ${transactions.length} transactions`,
+    );
   }
   console.log(failed ? `\n${failed} checks failed` : "\nEverything matches");
   return failed === 0;
