@@ -1,0 +1,68 @@
+import {
+  type Asset,
+  type Keypair,
+  Networks,
+  type Operation,
+  rpc,
+  TransactionBuilder,
+  type xdr,
+} from "@stellar/stellar-sdk";
+import { KeypairSigner } from "@stellar/stellar-sdk/contract";
+import { UserError } from "./errors";
+
+export const RPC_URL = "https://soroban-testnet.stellar.org";
+export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+export const PASSPHRASE = Networks.TESTNET;
+export const server = new rpc.Server(RPC_URL);
+
+/** The most a transaction may cost, in stroops. Unused resource fees are refunded. */
+const MAX_FEE = "10000000";
+
+export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const contractLink = (id: string) =>
+  `https://stellar.expert/explorer/testnet/contract/${id}`;
+
+export const contractId = (asset: Asset) => asset.contractId(PASSPHRASE);
+
+/** Options for a generated client that sends transactions from `source`. */
+export const clientOptions = (source: Keypair) => ({
+  rpcUrl: RPC_URL,
+  networkPassphrase: PASSPHRASE,
+  publicKey: source.publicKey(),
+  signTransaction: new KeypairSigner(source, PASSPHRASE),
+  fee: MAX_FEE,
+});
+
+/** Sends classic operations, or one contract operation, and waits until they are final. */
+export async function submit(
+  source: Keypair,
+  operations: xdr.Operation[] | ReturnType<typeof Operation.payment>[],
+  cosigners: Keypair[] = [],
+): Promise<{ hash: string; value?: xdr.ScVal }> {
+  const builder = new TransactionBuilder(await server.getAccount(source.publicKey()), {
+    fee: MAX_FEE,
+    networkPassphrase: PASSPHRASE,
+  }).setTimeout(120);
+  for (const operation of operations) builder.addOperation(operation);
+  let tx = builder.build();
+  if (tx.operations[0]?.type === "invokeHostFunction") tx = await server.prepareTransaction(tx);
+  tx.sign(source, ...cosigners);
+
+  let sent = await server.sendTransaction(tx);
+  for (let tries = 0; sent.status === "TRY_AGAIN_LATER" && tries < 8; tries++) {
+    await sleep(3000);
+    sent = await server.sendTransaction(tx);
+  }
+  if (sent.status === "TRY_AGAIN_LATER") throw new UserError("NetworkBusy");
+  if (sent.status === "ERROR") throw new Error("Rejected", { cause: sent.errorResult });
+  const done = await server.pollTransaction(sent.hash, { attempts: 60 });
+  if (done.status !== "SUCCESS") throw new Error(`Transaction ${sent.hash} ${done.status}`);
+  return { hash: sent.hash, value: done.returnValue };
+}
+
+/** Waits until the ledger's own clock passes `time`, in seconds. */
+export async function waitUntil(time: bigint): Promise<void> {
+  while (BigInt((await server.getLatestLedger()).closeTime) < time) await sleep(2000);
+}
+
+export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));

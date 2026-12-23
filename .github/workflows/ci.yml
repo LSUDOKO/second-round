@@ -24,6 +24,8 @@ jobs:
         env:
           SEQUENCES: 100
       - run: stellar contract build --locked
+      - name: The committed wasm is what this source builds
+        run: cmp target/wasm32v1-none/release/second_round.wasm deployments/second_round.wasm
   scripts:
     runs-on: ubuntu-24.04
     steps:
@@ -35,3 +37,5 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - name: The generated client matches the committed wasm
+        run: bun run generate && git diff --exit-code src/generated
