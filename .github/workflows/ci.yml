@@ -21,6 +21,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+        env:
+          SEQUENCES: 100
       - run: stellar contract build --locked
   scripts:
     runs-on: ubuntu-24.04
