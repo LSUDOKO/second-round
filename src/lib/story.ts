@@ -1,20 +1,10 @@
-import { Asset, hash, Keypair, Operation, scValToNative } from "@stellar/stellar-sdk";
+import { Asset, hash, Keypair, Operation } from "@stellar/stellar-sdk";
 import type { SignAuthEntry } from "@stellar/stellar-sdk/contract";
-import { Client } from "../generated/client";
 import { fromUnits, type Incident, toTable, toUnits } from "./debts";
 import { UserError } from "./errors";
-import { hashOf, type TableFile, toJson } from "./file";
-import {
-  clientOptions,
-  contractId,
-  contractLink,
-  PASSPHRASE,
-  server,
-  submit,
-  txLink,
-  waitUntil,
-} from "./network";
-import { claim, deliver, type Pool, send, toImport } from "./repayment";
+import type { TableFile } from "./file";
+import { contractId, contractLink, PASSPHRASE, server, submit, txLink, waitUntil } from "./network";
+import { claim, create, deliver, type Pool, send, toPools } from "./repayment";
 
 /** Long enough to show the refused deposit. A real repayment would use days. */
 const DEMO_NOTICE_SECONDS = 20n;
@@ -102,27 +92,14 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
     paid: toUnits(paid),
   }));
   const table = toTable(incident, debts);
-  const pool: Pool = { asset: token, rows: table.assets[0]?.rows ?? [] };
-  const upload = await submit(lead, [Operation.uploadContractWasm({ wasm })]);
-  const deployed = await send(
-    Client.deploy(
-      {
-        setup: {
-          lead: lead.publicKey(),
-          return_to: lead.publicKey(),
-          xlm: contractId(Asset.native()),
-          notice: DEMO_NOTICE_SECONDS,
-          budget_period: DEMO_BUDGET_SECONDS,
-        },
-        file_hash: hashOf(toJson(table)),
-        imports: [toImport(pool)],
-      },
-      { ...clientOptions(lead), wasmHash: scValToNative(upload.value as never) as Uint8Array },
-    ),
-  );
-  const client = deployed.result;
+  const [pool] = toPools(table) as [Pool];
+  const { client, hash: created } = await create(lead, table, wasm, {
+    returnTo: lead.publicKey(),
+    notice: DEMO_NOTICE_SECONDS,
+    budgetPeriod: DEMO_BUDGET_SECONDS,
+  });
   const contract = client.options.contractId;
-  did("Created the repayment", deployed.hash);
+  did("Created the repayment", created);
   say(`  Contract ${contractLink(contract)}`);
 
   const balances = async () => {

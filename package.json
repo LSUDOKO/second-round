@@ -7,6 +7,8 @@
   "scripts": {
     "demo": "bun src/cli/demo.ts",
     "verify": "bun src/cli/verify.ts",
+    "repay": "bun src/cli/repay.ts",
+    "rehearse": "bun src/cli/rehearse.ts",
     "check": "bun run lint && bun run typecheck && bun run test && bun run check:contract",
     "check:contract": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "lint": "biome ci .",

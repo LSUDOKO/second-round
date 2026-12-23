@@ -1,0 +1,83 @@
+# Run a repayment
+
+For the person leading a recovery. Everything here runs on testnet.
+
+## 1. Write down who is owed what
+
+`debts.csv` has one line per person and asset. Leave `pay_to` empty to pay the claimant directly.
+
+```csv
+asset,claimant,pay_to,owed,paid
+USDC:GA5Z...,GABC...,,100,40
+```
+
+`incident.json` says where the numbers come from and what share the earlier round reached:
+
+```json
+{
+  "name": "Pool incident, August 2026",
+  "network": "testnet",
+  "sources": ["https://..."],
+  "excluded": [],
+  "roundOne": { "USDC:GA5Z...": { "paid": "40", "of": "100" } }
+}
+```
+
+- If nobody was paid yet, use `{ "paid": "0", "of": "1" }`.
+- To leave someone out, add them to `excluded` with a reason. The reason is published.
+- Count an uncollected claimable balance as paid. If you take it back, count it as unpaid.
+- `examples/` has both files.
+
+```bash
+bun run build-table incident.json debts.csv table.json
+bun run check-table table.json debts.csv
+```
+
+## 2. Check the asset
+
+Only Stellar assets work, not custom token contracts. Look up the issuer's flags on an explorer. An issuer that
+can freeze or claw back can do so to the contract too.
+
+## 3. Publish
+
+```bash
+export SECOND_ROUND_SECRET=...   # a testnet key that holds some XLM
+bun run repay create table.json --notice 72 --budget 180
+```
+
+`--notice` is in hours and `--budget` in days. The budget opens accounts and trustlines, and what is left goes to
+`--return-to` when it ends. Publish `table.json` where it will last. **Without that file nobody can be paid**,
+because every payment needs a proof made from it. The contract stores its hash.
+
+During the notice period, ask people to look themselves up. The lead can replace the table, which restarts the
+clock, or cancel. After the lock nobody can change anything, and a mistake cannot be undone.
+
+## 4. Each time money comes back
+
+```bash
+bun run repay deposit <contract> USDC:GA5Z... 5000
+bun run repay top-up <contract> 50
+bun run repay deliver <contract> table.json
+bun run repay status <contract> table.json
+```
+
+`deliver` pays 60 people in each transaction. It lists people who could not be paid and why. Their share waits.
+Running it twice is safe: the second run pays nothing.
+
+| Token error | Meaning | What helps |
+|---|---|---|
+| 13 | No account, or no trustline | The person claims with one signature |
+| 11 | The issuer froze the account | Only the issuer can lift it |
+| 10 | The trustline is full | The person raises its limit |
+
+The first payment to a person costs about 0.05 XLM in network fees, and later ones far less. Opening an account
+and one trustline takes 1.5 XLM from the budget.
+
+## If something goes wrong
+
+| What happened | What to do |
+|---|---|
+| A wrong table, before the lock | `bun run repay replace <contract> table.json`, or `bun run repay cancel <contract>` |
+| A wrong table, after the lock | It cannot be changed. Do not deposit. Create a new one |
+| Tokens were sent straight to the contract | Anyone can call `count`, which adds them to the pool |
+| Testnet is busy | Run the command again. Paid rows are never paid twice |

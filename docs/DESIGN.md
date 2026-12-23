@@ -9,7 +9,7 @@ Status: unaudited hackathon software for testnet. Do not use it with real money.
 - **The recovery lead**, after an exploit. They have a table of debts, some of it already paid, and money that will come back in several parts.
 - **The person owed money**, who may have no trustline for the asset, or no account at all.
 
-The model case is public. After the August 2026 Comet exploit, one partial payment went out on 23 October 2026 as 514 transactions. Its table still shows 36.0M BLND and 474.8K USDC owed. We are not connected to that team, and no team has agreed to use this.
+The model case is public. After the August 2026 Comet exploit, one partial payment went out on 23 October 2026. Its table still shows 36.0M BLND and 474.8K USDC owed. We are not connected to that team, and no team has agreed to use this.
 
 ## States and roles
 
@@ -116,7 +116,7 @@ Ostium and Trevee repaid people in rounds on other chains, so rounds are not a n
 ## Known limits
 
 - The table is only as honest as the lead who publishes it.
-- An issuer can freeze a token held by any address, including the contract. Clawback assets are refused by the importer.
+- An issuer can freeze a token held by any address, including the contract. If it enabled clawback, it can take the tokens back. Nothing here checks for that, so look at the issuer's flags first.
 - The contract cannot see payments made elsewhere. An open claimable balance is imported as paid, and listed.
 - If the table file is lost, nobody can prove a row. It is committed, attached to a release, and its hash is stored on-chain.
 - A stolen payee key means a stolen payout.

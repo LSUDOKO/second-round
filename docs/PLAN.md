@@ -70,7 +70,7 @@ Files: `src/cli/{build-table,check-table}.ts`, `src/reference/`, `src/generated/
 Change: build a table from a CSV, and check a published table against its source.
 - [ ] The checker finds a repeated row, a phantom row, a wrong level and a changed amount.
 - [ ] The calculator in `src/reference` shares no code with `src/lib`; a test enforces it. Both agree on the Comet table.
-- [ ] Refused with a clear message: issuer or contract as payee, muxed address, clawback asset.
+- [ ] Refused with a clear message: issuer as payee, muxed address.
 
 ## 7. Demo and verify
 
