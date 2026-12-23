@@ -14,9 +14,9 @@ repays four people on testnet over two recoveries, and prints a link for every t
 
 | On testnet | |
 |---|---|
-| Contract | [`CBW5TRCJ...2A4IEB`](https://stellar.expert/explorer/testnet/contract/CBW5TRCJ3O4PCQJDMJYJSHSD3HTBXSQGH7PUJFSV2QUYEV2UZD2A4IEB) |
-| Opened an account and paid it, with one signature | [`f914c024...`](https://stellar.expert/explorer/testnet/tx/f914c02421cfd1d2416432864d8bd967223e923f0c45a2414a5a6fdf095a1156) |
-| Paid four people in one transaction, with no signature from them | [`d4158236...`](https://stellar.expert/explorer/testnet/tx/d41582362e94964c1f5d56811922b114077b3711eda3bf4135e1dea40c3828a1) |
+| Contract | [`CBJERH52...YW3WQ4`](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) |
+| Opened an account and paid it, with one signature | [`d4b853fe...`](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) |
+| Paid four people in one transaction, with no signature from them | [`56312401...`](https://stellar.expert/explorer/testnet/tx/563124012a169208949d5019a6e259b5107088b8c4805d414114cc79b26a2976) |
 
 `bun run verify` checks all of this against the code in this repository.
 
@@ -76,7 +76,8 @@ testnet directly, with no server of ours behind them.
 | It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
-| The contract keeps its money rules | `cargo test --locked` | 39 tests, one of them random calls in random order |
+| The contract keeps its money rules | `cargo test --locked` | 40 tests, one of them random calls in random order |
+| The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
 | Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
 
 ## Use it for your own repayment
@@ -105,12 +106,15 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 
 ## Why not something else?
 
-| | How it differs |
-|---|---|
-| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid a compensation list. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. |
-| Claimable balances | Built into Stellar. Each round is a new set of balances, and people still have to collect them. |
-| OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. |
-| Stellar Disbursement Platform | An organisation runs every payout. |
+| | How it differs | Better when |
+|---|---|---|
+| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid a compensation list. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. | You trust one operator for every round, or the debts are not final yet |
+| Claimable balances | Built into Stellar. Each round is a new set of balances, and people still have to collect them. | There is one payment, or you want unclaimed money back |
+| OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. | There is one payment to many people |
+| Stellar Disbursement Platform | An organisation runs every payout. | You need identity checks or cash pickup |
+
+Second Round fits when the money comes back in parts, the debts are known, and people should not have to trust the
+team again each time.
 
 ## In this repository
 

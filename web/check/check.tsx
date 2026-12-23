@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { TableError } from "../../src/lib/amount";
+import { money } from "../tables";
 import { mount } from "../ui";
 import type { Report } from "./checker";
 
@@ -100,7 +101,7 @@ function Check() {
 }
 
 function Outcome({
-  report: { problems, assets, hash },
+  report: { problems, leftOut, assets, hash },
   names,
 }: Extract<Result, { state: "done" }>) {
   return (
@@ -117,6 +118,22 @@ function Outcome({
             <li key={problem}>{problem}</li>
           ))}
         </ul>
+      )}
+      {leftOut.length > 0 && (
+        <>
+          <h3>
+            {leftOut.length} left out on purpose. Read the reasons, because only a person can judge
+            them
+          </h3>
+          <ul className="problems">
+            {leftOut.map(({ code, claimant, unpaid, reason }) => (
+              <li key={`${code} ${claimant}`}>
+                <span className="mono whole">{claimant}</span>: {code},{" "}
+                {unpaid === undefined ? "not in the records" : `${money(unpaid)} unpaid`}. {reason}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <dl className="facts">
         <dt>Table hash (SHA-256)</dt>

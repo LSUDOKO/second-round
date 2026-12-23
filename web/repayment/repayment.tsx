@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import testnetUrl from "../../deployments/testnet-table.json?url";
 import { toUnits } from "../../src/lib/amount";
 import { contractLink, txLink } from "../../src/lib/endpoints";
 import { due } from "../../src/lib/rule";
@@ -255,10 +256,7 @@ function Testnet() {
           </dd>
           <dt>Table file</dt>
           <dd>
-            <a
-              href={URL.createObjectURL(new Blob([table.text], { type: "application/json" }))}
-              download="testnet-table.json"
-            >
+            <a href={testnetUrl} download="testnet-table.json">
               Download the table
             </a>
           </dd>

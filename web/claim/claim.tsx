@@ -3,7 +3,7 @@ import { txLink } from "../../src/lib/endpoints";
 import type { Claimed } from "../../src/lib/repayment";
 import { wrong } from "../address";
 import { Entry } from "../entry";
-import { mount } from "../ui";
+import { Address, mount } from "../ui";
 import type { Mine } from "./collect";
 
 type Query = { contract: string; table: string; address: string };
@@ -142,7 +142,7 @@ type FoundProps = Extract<View, { state: "found" }> & {
   collect: (payTo: string) => void;
 };
 
-function Found({ found, cancelled, signing, collect }: FoundProps) {
+function Found({ query: { address }, found, cancelled, signing, collect }: FoundProps) {
   const waiting = found.filter(({ due }) => due > 0n);
   const payees = [...new Set(waiting.map(({ debts, index }) => debts.rows[index]?.payTo ?? ""))];
   return (
@@ -161,6 +161,11 @@ function Found({ found, cancelled, signing, collect }: FoundProps) {
             <p key={payTo}>
               This money goes to a contract, which cannot sign here. Anyone can send it with{" "}
               <code>bun run repay deliver</code>.
+            </p>
+          ) : payTo !== address ? (
+            <p key={payTo}>
+              This money is paid to another address. Look up{" "}
+              <Address id={payTo} network="testnet" /> to collect it.
             </p>
           ) : (
             <p key={payTo}>

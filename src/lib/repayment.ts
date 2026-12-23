@@ -47,11 +47,16 @@ const same = (a: Uint8Array, b: Uint8Array) =>
  * contract with other code could ask the wallet to approve sending the person's own tokens away.
  */
 export async function checkRepayment(contract: string, tableText: string, wasm: Uint8Array) {
+  await checkCode(contract, wasm);
+  const client = connect(contract);
+  return { client, ...(await checkTable(client, tableText)) };
+}
+
+/** Refuses a contract that does not run the expected code. */
+export async function checkCode(contract: string, wasm: Uint8Array) {
   if (!StrKey.isValidContract(contract)) {
     throw new TableError(`"${contract}" is not a contract address. It starts with C.`);
   }
-  const table = parseTable(tableText);
-  if (table.network !== "testnet") throw new TableError("Only testnet tables can be repaid here.");
   const code = await server.getContractWasmByContractId(contract).catch((error: unknown) => {
     const known = explain(error);
     if (known instanceof UserError) throw known;
@@ -62,12 +67,35 @@ export async function checkRepayment(contract: string, tableText: string, wasm: 
       "This contract does not run the Second Round code. Do not sign anything for it.",
     );
   }
-  const client = connect(contract);
+}
+
+/**
+ * Refuses a table file that is not the contract's. The lead gives the hash and the roots
+ * separately, so a matching hash does not prove that the rows in the file can be paid.
+ */
+export async function checkTable(client: Client, tableText: string) {
+  const table = parseTable(tableText);
+  if (table.network !== "testnet") throw new TableError("Only testnet tables can be repaid here.");
   const config = read(await client.config());
   if (!same(config.file_hash, hashOf(tableText))) {
     throw new TableError("This is not the table file that the contract was given.");
   }
-  return { client, config, table };
+  await Promise.all(
+    toPools(table).map(async ({ asset, rows }) => {
+      const { table: ours } = buildTable(rows);
+      const [theirs] = read(await client.asset({ asset }));
+      if (
+        !same(theirs.root, ours.root) ||
+        theirs.owed !== ours.owed ||
+        theirs.catch_up !== ours.catchUp
+      ) {
+        throw new TableError(
+          "The contract was given other rows than this file has. Ask the recovery team why.",
+        );
+      }
+    }),
+  );
+  return { config, table };
 }
 
 /** What the contract stores about a table file. */

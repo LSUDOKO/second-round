@@ -46,7 +46,7 @@ due = floor(catch_up * min(N, C) / C)
 
 A part with a zero denominator is zero. A payment is `due` minus what this contract already sent to that row.
 
-**Catch-up goes first.** Some people were skipped in round one, usually because they could not receive. Without this step, new money meant for them is spread over everyone. In our model of the Comet table, 94 skipped people would get 4.7% of the BLND set aside for them. The importer sets `catch_up = max(0, floor(level * owed) - prior)`, where `level` is the published share that round one reached.
+**Catch-up goes first.** Some people were skipped in round one, usually because they could not receive. Without this step, new money meant for them is spread over everyone. The importer sets `catch_up = max(0, floor(level * owed) - prior)`, where `level` is the published share that round one reached.
 
 ## The table
 
@@ -125,6 +125,7 @@ Ostium and Trevee repaid people in rounds on other chains, so rounds are not a n
 - A claim is all or nothing. If one asset is refused, claim the others separately. The command does this.
 - The budget cannot open a trustline for an asset whose issuer must approve each holder.
 - The budget covers reserves only, and assumes a base reserve of 0.5 XLM. The person needs a little more XLM before they can send the money on.
+- Someone owed almost nothing can still use the budget for an account and a trustline, once. Leave such debts out of the table, with a reason, if the budget is small.
 - If XLM itself is repaid, use `deliver` first. It opens an account once at least 1 XLM is due.
 - If another deposit lands first, a signed deposit that would reach the cap can fail. Nothing is lost, and it can be sent again.
 - Tokens the contract was not created for cannot be recovered.

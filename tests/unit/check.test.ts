@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { StrKey } from "@stellar/stellar-sdk";
-import { problems } from "../../src/lib/check";
+import { leftOut, problems } from "../../src/lib/check";
 import { fromUnits, type Incident, parseDebts, toTable, toUnits } from "../../src/lib/debts";
 import { parseTable, type TableFile, toJson } from "../../src/lib/file";
 import { due } from "../../src/lib/rule";
@@ -34,6 +34,13 @@ function edited(edit: (rows: Row[]) => void): TableFile {
   return file;
 }
 const first = (rows: Row[]) => rows[0] as Row;
+
+test("people left out are listed with what they are owed, or as unknown", () => {
+  const [known] = leftOut(good, debts);
+  expect(known).toMatchObject({ code: "MOCK", claimant: DEE, unpaid: toUnits("10") });
+  const [unknown] = leftOut(good, []);
+  expect(unknown).toMatchObject({ claimant: DEE, unpaid: undefined });
+});
 
 test("a table built from its source has no problems and survives a round trip", () => {
   expect(problems(good, debts)).toEqual([]);

@@ -1,6 +1,21 @@
 import type { Debt } from "./debts";
 import { catchUp, type TableFile, toAsset } from "./file";
 
+/** Someone the table leaves out on purpose. `unpaid` is missing if the source does not list them. */
+export type LeftOut = { code: string; claimant: string; unpaid?: bigint; reason: string };
+
+/** A lead could hide a debt behind any reason, so these must be read, not only counted. */
+export const leftOut = (file: TableFile, debts: Debt[]): LeftOut[] =>
+  file.excluded.map(({ asset, claimant, reason }) => {
+    const debt = debts.find((d) => d.asset === asset && d.claimant === claimant);
+    return {
+      code: asset.split(":")[0] ?? asset,
+      claimant,
+      unpaid: debt && debt.owed - debt.paid,
+      reason,
+    };
+  });
+
 /**
  * Everything wrong with a published table that the contract cannot see.
  * The contract knows that rows belong to the table. Only this knows whether they should.

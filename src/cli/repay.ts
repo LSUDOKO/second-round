@@ -4,6 +4,7 @@ import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, txLink } from "../lib/network";
 import {
+  checkCode,
   checkRepayment,
   claimAll,
   commitment,
@@ -44,7 +45,7 @@ const { values, positionals } = parseArgs({
     notice: { type: "string", default: "72" },
     budget: { type: "string", default: "180" },
     "return-to": { type: "string" },
-    "max-xlm": { type: "string", default: "3" },
+    "max-xlm": { type: "string", default: "5" },
   },
 });
 
@@ -113,8 +114,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`Cancelled\n${txLink(hash)}`);
   },
 
-  async deposit([contract, asset = "", amount = ""]) {
+  async deposit([contract = "", asset = "", amount = ""]) {
     const from = signer();
+    await checkCode(contract, await Bun.file(WASM).bytes());
     const { hash, result } = await send(
       open(contract, from).deposit({
         from: from.publicKey(),
@@ -125,8 +127,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`Deposited ${fromUnits(result)}\n${txLink(hash)}`);
   },
 
-  async "top-up"([contract, amount = ""]) {
+  async "top-up"([contract = "", amount = ""]) {
     const from = signer();
+    await checkCode(contract, await Bun.file(WASM).bytes());
     const { hash } = await send(
       open(contract, from).top_up({ from: from.publicKey(), amount: toUnits(amount) }),
     );

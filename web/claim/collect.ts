@@ -18,8 +18,11 @@ import { varial, WalletProblem } from "../wallet";
 
 export { describe } from "../wallet";
 
-/** The most of the shared XLM budget that one claim may use, as in `bun run repay claim`. */
-const MAX_XLM = toUnits("3");
+/**
+ * The most of the shared XLM budget that one claim may use, as in `bun run repay claim`. It covers
+ * an account and a trustline for each of the eight assets a repayment can have.
+ */
+const MAX_XLM = toUnits("5");
 
 export type Mine = {
   debts: Debts;
