@@ -3,5 +3,11 @@
 //! The rules are in `docs/DESIGN.md`.
 
 mod error;
+mod rule;
+mod table;
+#[cfg(test)]
+mod tests;
 
 pub use error::RepayError;
+pub use rule::due;
+pub use table::{Row, Table};
