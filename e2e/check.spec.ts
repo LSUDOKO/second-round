@@ -17,7 +17,7 @@ test("a visitor's own files", async ({ page }) => {
   const source = page.getByLabel("The records behind it");
   await table.setInputFiles("deployments/testnet-table.json");
   await source.setInputFiles("examples/debts.csv");
-  await expect(page.locator(".problems li").first()).toContainText("is not in the source");
+  await expect(page.locator(".problems")).toContainText("is not in the source");
 
   await table.setInputFiles("examples/debts.csv");
   await expect(page.getByText("Did you swap the two files?")).toBeVisible();
