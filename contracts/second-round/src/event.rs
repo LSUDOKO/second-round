@@ -8,7 +8,7 @@ pub struct Published {
 }
 
 #[contractevent]
-pub struct CancelledEvent {}
+pub struct Cancelled {}
 
 /// New money was added to a pool. `returned` is what was above the debt.
 #[contractevent]

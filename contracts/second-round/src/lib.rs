@@ -22,7 +22,7 @@ use soroban_sdk::{
 
 pub use claim::Claim;
 pub use error::RepayError;
-use event::{CancelledEvent, Counted, Delivered, Published};
+use event::{Cancelled, Counted, Delivered, Published};
 use pay::{pay, pending, send};
 pub use state::{Config, Pool};
 use table::STEP;
@@ -117,7 +117,7 @@ impl SecondRound {
             ..config
         }
         .save(&env);
-        CancelledEvent {}.publish(&env);
+        Cancelled {}.publish(&env);
     }
 
     /// Adds money. Takes at most what is still owed, and returns what it took.
