@@ -56,7 +56,14 @@ export default defineConfig({
     // The Stellar SDK is larger than the default limit. It is only loaded for a run or a check.
     chunkSizeWarningLimit: 600,
     rolldownOptions: {
-      input: [page(""), page("try/"), page("repayment/"), page("check/"), "web/404.html"],
+      input: [
+        page(""),
+        page("try/"),
+        page("claim/"),
+        page("repayment/"),
+        page("check/"),
+        "web/404.html",
+      ],
     },
   },
 });

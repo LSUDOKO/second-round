@@ -325,6 +325,7 @@ legend {
 .lookup,
 .whatif,
 .play,
+.claim,
 .drops {
   padding: clamp(1rem, 3vw, 1.75rem);
   background: var(--sheet);
@@ -546,6 +547,9 @@ input[type="radio"] {
 .play {
   display: grid;
   gap: 1.25rem;
+}
+.claim > :is(label:not(:first-child), button) {
+  margin-top: 1.25rem;
 }
 .go {
   display: flex;

@@ -1,0 +1,230 @@
+import { type FormEvent, useState } from "react";
+import { txLink } from "../../src/lib/endpoints";
+import type { Claimed } from "../../src/lib/repayment";
+import { wrong } from "../address";
+import { Entry } from "../entry";
+import { mount } from "../ui";
+import type { Mine } from "./collect";
+
+type Query = { contract: string; table: string; address: string };
+type View =
+  | { state: "idle" }
+  | { state: "looking" }
+  | { state: "problem"; text: string }
+  | { state: "found"; query: Query; found: Mine[]; cancelled: boolean };
+type Signing =
+  | { state: "idle" }
+  | { state: "signing" }
+  | { state: "problem"; text: string }
+  | { state: "done"; claims: Claimed[] };
+
+/** The Stellar SDK and the wallet are only sent to someone who looks something up. */
+const load = () =>
+  import("./collect").catch(() => {
+    throw new Error("The page could not load the rest of itself. Reload it and try again.");
+  });
+
+async function attempt<T>(work: (tools: Awaited<ReturnType<typeof load>>) => Promise<T>) {
+  const tools = await load().catch((error: Error) => error.message);
+  if (typeof tools === "string") return { problem: tools };
+  try {
+    return { value: await work(tools) };
+  } catch (error) {
+    return { problem: tools.describe(error) };
+  }
+}
+
+function Claim() {
+  const [contract, setContract] = useState(
+    () => new URLSearchParams(window.location.search).get("contract") ?? "",
+  );
+  const [address, setAddress] = useState("");
+  const [file, setFile] = useState<File>();
+  const [view, setView] = useState<View>({ state: "idle" });
+  const [signing, setSigning] = useState<Signing>({ state: "idle" });
+  const busy = view.state === "looking" || signing.state === "signing";
+
+  const lookUp = async (query: Query) => {
+    const { problem, value } = await attempt((tools) =>
+      tools.lookUp(query.contract, query.table, query.address),
+    );
+    if (!value) return setView({ state: "problem", text: problem ?? "" });
+    if (value.found.length === 0) {
+      return setView({ state: "problem", text: "This address is not in this table." });
+    }
+    setView({ state: "found", query, ...value });
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setSigning({ state: "idle" });
+    const typed = address.trim().toUpperCase();
+    const problem = file ? wrong(typed) : "Choose the table file first.";
+    if (problem) {
+      if (typed.startsWith("S")) setAddress("");
+      return setView({ state: "problem", text: problem });
+    }
+    setView({ state: "looking" });
+    const table = (await file?.text()) ?? "";
+    await lookUp({ contract: contract.trim(), table, address: typed });
+  };
+
+  const collect = async (query: Query, payTo: string) => {
+    setSigning({ state: "signing" });
+    const { problem, value } = await attempt((tools) =>
+      tools.collect(query.contract, query.table, payTo),
+    );
+    if (!value) return setSigning({ state: "problem", text: problem ?? "" });
+    setSigning({ state: "done", claims: value });
+    await lookUp(query);
+  };
+
+  return (
+    <>
+      <form className="claim" onSubmit={submit}>
+        <label htmlFor="contract">Repayment contract</label>
+        <p id="contract-hint" className="hint">
+          Starts with C. The recovery team publishes it.
+        </p>
+        <input
+          id="contract"
+          className="mono"
+          value={contract}
+          onChange={(event) => setContract(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="contract-hint"
+          required
+        />
+        <label htmlFor="table">The published table (.json)</label>
+        <p id="table-hint" className="hint">
+          It stays on your computer. The contract knows its hash, so an edited copy is refused.
+        </p>
+        <input
+          id="table"
+          type="file"
+          accept=".json,application/json"
+          aria-describedby="table-hint"
+          onChange={(event) => setFile(event.target.files?.[0])}
+        />
+        <label htmlFor="address">Your Stellar address</label>
+        <p id="address-hint" className="hint">
+          No wallet needed to look.
+        </p>
+        <input
+          id="address"
+          className="mono"
+          value={address}
+          onChange={(event) => setAddress(event.target.value)}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-describedby="address-hint"
+        />
+        <button type="submit" aria-disabled={busy}>
+          Look up
+        </button>
+      </form>
+      <div aria-live="polite" className="answer">
+        {view.state === "looking" && <p>Checking the contract and the table.</p>}
+        {view.state === "problem" && <p className="problem">{view.text}</p>}
+        {view.state === "found" && (
+          <Found {...view} signing={signing} collect={(payTo) => collect(view.query, payTo)} />
+        )}
+      </div>
+    </>
+  );
+}
+
+type FoundProps = Extract<View, { state: "found" }> & {
+  signing: Signing;
+  collect: (payTo: string) => void;
+};
+
+function Found({ found, cancelled, signing, collect }: FoundProps) {
+  const waiting = found.filter(({ due }) => due > 0n);
+  const payees = [...new Set(waiting.map(({ debts, index }) => debts.rows[index]?.payTo ?? ""))];
+  return (
+    <>
+      <h2>What this repayment owes you</h2>
+      <p className="good">
+        The contract runs the Second Round code, and this is the table it was given.
+      </p>
+      {cancelled && <p className="problem">This repayment was cancelled. Nothing will be paid.</p>}
+      {found.map((one) => (
+        <Entry key={`${one.debts.asset} ${one.index}`} network="testnet" {...one} />
+      ))}
+      {!cancelled &&
+        payees.map((payTo) =>
+          payTo.startsWith("C") ? (
+            <p key={payTo}>
+              This money goes to a contract, which cannot sign here. Anyone can send it with{" "}
+              <code>bun run repay deliver</code>.
+            </p>
+          ) : (
+            <p key={payTo}>
+              <button
+                type="button"
+                aria-disabled={signing.state === "signing"}
+                onClick={() => signing.state !== "signing" && collect(payTo)}
+              >
+                Collect with Varial
+              </button>
+            </p>
+          ),
+        )}
+      {signing.state === "signing" && (
+        <p>
+          Approve it in Varial. You sign once for everything. If one asset is refused, Varial asks
+          again for each of the others.
+        </p>
+      )}
+      {signing.state === "problem" && (
+        <p role="alert" className="problem">
+          {signing.text}
+        </p>
+      )}
+      {signing.state === "done" && (
+        <ul className="claims">
+          {signing.claims.map((claim) => (
+            <li key={claim.assets.join()}>
+              {"refused" in claim ? (
+                <span className="problem">{claim.refused.message}</span>
+              ) : (
+                <a href={txLink(claim.hash)}>Paid. See the transaction</a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+mount(
+  "/claim/",
+  <>
+    <h1>Collect what a repayment owes you</h1>
+    <p>
+      For any Second Round repayment on testnet. You need its contract address and its table file.
+      You do not need a Stellar account, a trustline or any XLM.
+    </p>
+    <Claim />
+    <section>
+      <h2>What is checked before your wallet opens</h2>
+      <ul>
+        <li>
+          The contract runs exactly the code in this repository, so your signature can only collect
+          this money and open what is missing for it.
+        </li>
+        <li>The table is the one the contract was given.</li>
+        <li>Varial is on testnet, and on the account that is owed the money.</li>
+      </ul>
+      <p>
+        Someone has to send the transaction and pay its small fee. On testnet a throwaway account
+        does. A repayment with real money would need a person or a service for that.
+      </p>
+    </section>
+  </>,
+);

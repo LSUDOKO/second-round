@@ -1,8 +1,9 @@
 import { type FormEvent, useRef, useState } from "react";
-import { type Account, type Live, readAccount, readLive } from "./chain";
-import { standing } from "./standing";
+import { wrong } from "./address";
+import { type Account, type Live, type LivePool, readAccount, readLive } from "./chain";
+import { Entry } from "./entry";
 import { type Debts, money, PEOPLE, short, TESTNET } from "./tables";
-import { Address, Bar, Key, mount, ReadingStatus, useLive } from "./ui";
+import { Bar, Key, mount, ReadingStatus, useLive } from "./ui";
 
 const { table } = TESTNET;
 
@@ -12,18 +13,6 @@ type Result =
   | { state: "loading" }
   | { state: "failed"; address: string; found: Found[] }
   | { state: "found"; address: string; found: Found[]; live: Live };
-
-/** Explains an address that cannot be looked up, or returns undefined if it can. */
-function wrong(address: string): string | undefined {
-  if (/^[GC][A-Z2-7]{55}$/.test(address)) return undefined;
-  if (/^S[A-Z2-7]{55}$/.test(address)) {
-    return "That is a secret key, not an address. Anyone who has it can take the money. It was not sent anywhere and has been cleared. Your address starts with G.";
-  }
-  if (/^M[A-Z2-7]{68}$/.test(address)) {
-    return "That is a muxed address. Look up the address it belongs to, which starts with G.";
-  }
-  return "That is not a Stellar address. It has 56 letters and numbers, and starts with G or C.";
-}
 
 const search = (address: string): Found[] =>
   table.assets.flatMap((debts, pool) =>
@@ -123,6 +112,11 @@ function LookUp() {
   );
 }
 
+const now = ({ pool, index }: Found, live: Live) => {
+  const { counted, paid } = live.pools[pool] as LivePool;
+  return { counted, paid: paid[index] ?? 0n };
+};
+
 function Answer({ result }: { result: Extract<Result, { found: Found[] }> }) {
   return (
     <div className="answer">
@@ -133,69 +127,13 @@ function Answer({ result }: { result: Extract<Result, { found: Found[] }> }) {
         <Entry
           key={`${found.pool} ${found.index}`}
           {...found}
-          live={result.state === "found" ? result.live : undefined}
-        />
+          network={table.network}
+          now={result.state === "found" ? now(found, result.live) : undefined}
+        >
+          <a href="/try/">Practise claiming on testnet</a>
+        </Entry>
       ))}
     </div>
-  );
-}
-
-function Entry({ debts, pool: number, index, account, live }: Found & { live?: Live }) {
-  const row = debts.rows[index];
-  const pool = live?.pools[number];
-  if (!row) return null;
-  const amount = (units: bigint) => `${money(units)} ${debts.code}`;
-  const now = pool && standing({ debts, row, index, pool, account });
-  const paid = pool?.paid[index];
-  return (
-    <article>
-      <Bar {...row} paid={paid} due={now?.due} level={debts.level} />
-      <dl className="figures">
-        <div>
-          <dt>Owed</dt>
-          <dd>{amount(row.owed)}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="swatch before" /> Paid before
-          </dt>
-          <dd>{amount(row.prior)}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="swatch here" /> Paid here
-          </dt>
-          <dd>{paid === undefined ? "Not known" : amount(paid)}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className="swatch due" /> Due now
-          </dt>
-          <dd>{now ? amount(now.due) : "Not known"}</dd>
-        </div>
-      </dl>
-      {row.claimant !== row.payTo && (
-        <p>
-          Paid to <Address id={row.payTo} network={table.network} /> for{" "}
-          <Address id={row.claimant} network={table.network} />.
-        </p>
-      )}
-      {now ? (
-        <dl className="next">
-          <dt>What stops the rest</dt>
-          <dd>{now.reason}</dd>
-          <dt>Next step</dt>
-          <dd>
-            {now.next} {now.state === "blocked" && <a href="/try/">Practise claiming on testnet</a>}
-          </dd>
-        </dl>
-      ) : (
-        <p className="problem">
-          Testnet did not answer, so we cannot say what was paid here or what is due. Try again in a
-          minute.
-        </p>
-      )}
-    </article>
   );
 }
 
@@ -278,7 +216,8 @@ mount(
           <dt>No account needed yet</dt>
           <dd>
             Someone with no Stellar account signs once. That opens the account and collects the
-            money. <a href="/try/">Try it with a throwaway key</a>.
+            money. <a href="/try/">Try it with a throwaway key</a>, or{" "}
+            <a href="/claim/">claim from a real table</a>.
           </dd>
         </div>
       </dl>

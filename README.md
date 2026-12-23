@@ -57,8 +57,13 @@ flowchart LR
 `bun install && bun run build && bun run preview`, then open http://localhost:4180. It is static files that read
 testnet directly, with no server of ours behind them.
 
+![The site showing what one person is owed, what they were paid, and what stops the rest](docs/site.png)
+
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
+- **Claim** from any repayment on testnet, with its contract address and table file. The page checks the
+  contract's code before Varial opens. On testnet a throwaway account pays the fee. Real money would need someone
+  to pay it.
 - **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
 - **Check a table** against the records behind it. The files stay in your browser.
 
@@ -114,6 +119,7 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 | `contracts/second-round` | The Soroban contract, for Protocol 30. `rule.rs` is the payout rule, `table.rs` checks rows. |
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
+| `web` | The site |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
 | `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md) |

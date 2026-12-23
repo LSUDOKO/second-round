@@ -1,16 +1,15 @@
 import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { fromUnits, toUnits } from "../lib/debts";
-import { UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, txLink } from "../lib/network";
 import {
-  claim,
+  checkRepayment,
+  claimAll,
   commitment,
   connect,
   create,
   deliver,
-  type Pool,
   send,
   toPools,
 } from "../lib/repayment";
@@ -37,6 +36,7 @@ not have to exist. The other key sends the transaction and pays its fee.
 The table comes from bun run build-table. Anyone can deposit, top up, deliver and count.`;
 
 const HOUR = 3600;
+const WASM = new URL("../../deployments/second_round.wasm", import.meta.url);
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -85,11 +85,10 @@ function open(contract = "", key?: Keypair) {
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   async create([path]) {
     const lead = signer();
-    const wasm = new URL("../../deployments/second_round.wasm", import.meta.url);
     const { client, hash } = await create(
       lead,
       await readTable(path),
-      await Bun.file(wasm).bytes(),
+      await Bun.file(WASM).bytes(),
       {
         returnTo: values["return-to"] ?? lead.publicKey(),
         notice: seconds(values.notice, HOUR),
@@ -149,28 +148,22 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     }
   },
 
-  async claim([contract, path]) {
-    const client = open(contract, signer());
+  async claim([contract = "", path = ""]) {
     const payee = signer("SECOND_ROUND_PAYEE_SECRET");
-    const collect = async (pools: Pool[]) => {
-      const max = toUnits(values["max-xlm"]);
-      const { hash, xlm } = await claim(client, pools, payee.publicKey(), signWith(payee), max);
-      console.log(`Paid ${payee.publicKey()}, using ${fromUnits(xlm)} XLM of the budget`);
-      console.log(txLink(hash));
-    };
-    const pools = toPools(await readTable(path));
-    try {
-      await collect(pools);
-    } catch (error) {
-      // One refused asset undoes the whole claim, so collect the others by themselves.
-      if (!(error instanceof UserError && error.code === "TokenRefused") || pools.length === 1) {
-        throw error;
-      }
-      for (const pool of pools) {
-        await collect([pool]).catch((failure) => {
-          if (!(failure instanceof UserError)) throw failure;
-          console.log(`${pool.asset}: ${failure.message}`);
-        });
+    const wasm = await Bun.file(WASM).bytes();
+    const { table } = await checkRepayment(contract, await Bun.file(path).text(), wasm);
+    const claims = await claimAll(
+      connect(contract, signer()),
+      toPools(table),
+      payee.publicKey(),
+      signWith(payee),
+      toUnits(values["max-xlm"]),
+    );
+    for (const one of claims) {
+      if ("refused" in one) console.log(`${one.assets}: ${one.refused.message}`);
+      else {
+        console.log(`Paid ${payee.publicKey()}, using ${fromUnits(one.xlm)} XLM of the budget`);
+        console.log(txLink(one.hash));
       }
     }
   },
