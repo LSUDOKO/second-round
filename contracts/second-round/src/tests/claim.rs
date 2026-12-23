@@ -4,7 +4,10 @@ use std::{slice::from_ref, vec::Vec};
 use super::world::{
     account_address, native_xlm, new_asset, new_env, open_account, rows, World, BUDGET_PERIOD, XLM,
 };
-use crate::{Claim, RepayError, Row};
+use crate::{
+    state::{is_granted, save_grant, Grant},
+    Claim, RepayError, Row,
+};
 
 const HALF: i64 = XLM / 2;
 
@@ -211,4 +214,27 @@ fn a_payee_that_is_a_contract_needs_no_help() {
     let world = world_of(env, from_ref(&vault), 5 * XLM);
     assert_eq!(world.contract.claim(&vault, &world.claims(&[0]), &0), 0);
     assert_eq!(world.balance(&vault), 100);
+}
+
+#[test]
+fn each_grant_is_given_once_ever() {
+    let env = new_env();
+    let (person, returning) = (account_address(&env, 1), account_address(&env, 2));
+    let world = world_of(env, &[person.clone(), returning.clone()], 5 * XLM);
+    let here = &world.contract.address;
+    let claim = |who, row| {
+        let claims = world.claims(&[row]);
+        world.contract.try_claim(who, &claims, &(2 * XLM))
+    };
+
+    // Collecting records both grants.
+    assert_eq!(claim(&person, 0), Ok(Ok(XLM + HALF)));
+    let trustline = Grant::Trustline(world.asset.clone(), person.clone());
+    world.env.as_contract(here, || {
+        assert!(is_granted(&world.env, &Grant::Account(person.clone())));
+        assert!(is_granted(&world.env, &trustline));
+        // `returning` stands for someone who was helped before and then closed the account.
+        save_grant(&world.env, &Grant::Account(returning.clone()));
+    });
+    refused!(claim(&returning, 1), NeedsXlm);
 }

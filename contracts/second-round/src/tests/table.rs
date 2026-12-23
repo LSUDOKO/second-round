@@ -223,3 +223,16 @@ fn the_typescript_table_is_the_same() {
         }
     }
 }
+
+#[test]
+fn debt_cannot_hide_behind_a_negative_sum() {
+    let env = Env::default();
+    let mut rows = sample(&env).rows;
+    rows.truncate(2);
+    // Without the check, a debt of 600 would prove inside a published total of 100.
+    (rows[1].owed, rows[1].catch_up) = (-500, 0);
+    let tree = Tree::new(&env, rows);
+    assert_eq!(tree.table.owed, 100);
+    let refused = refusal(&env, &tree.table, &tree.rows[0], &tree.proof(&env, 0));
+    assert_eq!(refused, Some(RepayError::BadProof));
+}
