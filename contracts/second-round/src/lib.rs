@@ -53,6 +53,15 @@ pub struct Import {
     pub proof: Bytes,
 }
 
+/// What one `deliver` call did.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Delivery {
+    pub paid: i64,
+    /// (row, token error code) for each row the token refused.
+    pub skipped: Vec<(u32, u32)>,
+}
+
 #[contract]
 pub struct SecondRound;
 
@@ -174,9 +183,9 @@ impl SecondRound {
         taken
     }
 
-    /// Sends each row what it is due. Anyone can call this, and it returns the total paid.
-    /// A bad proof stops the batch. A refused transfer skips that row, which stays payable.
-    pub fn deliver(env: Env, asset: Address, rows: Vec<Row>, proofs: Bytes) -> i64 {
+    /// Sends each row what it is due. Anyone can call this. A bad proof stops the batch.
+    /// A refused transfer skips that row, which stays payable.
+    pub fn deliver(env: Env, asset: Address, rows: Vec<Row>, proofs: Bytes) -> Delivery {
         Config::locked(&env);
         let (table, mut pool) = state::load_asset(&env, &asset);
         let proof_size = table.depth * STEP;
@@ -202,10 +211,10 @@ impl SecondRound {
         Delivered {
             asset,
             paid,
-            skipped,
+            skipped: skipped.clone(),
         }
         .publish(&env);
-        paid
+        Delivery { paid, skipped }
     }
 
     /// Adds XLM that opens accounts and trustlines for payees.

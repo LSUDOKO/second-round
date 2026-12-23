@@ -192,7 +192,7 @@ impl World<'_> {
 
     pub fn deliver(&self, indexes: &[usize]) -> i64 {
         let (rows, proofs) = self.batch(indexes);
-        self.contract.deliver(&self.asset, &rows, &proofs)
+        self.contract.deliver(&self.asset, &rows, &proofs).paid
     }
 
     pub fn everyone(&self) -> Vec<usize> {
