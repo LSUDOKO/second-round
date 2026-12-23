@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { Address } from "@stellar/stellar-sdk";
+import { Address, hash } from "@stellar/stellar-sdk";
 
 /** One debt. Amounts are in the token's smallest unit. Mirrors `table.rs`. */
 export type Row = {
@@ -20,11 +19,18 @@ const MAX_DEPTH = 20;
 const MAX_SUM = 2n ** 63n - 1n;
 const EMPTY: Node = { hash: new Uint8Array(32), owed: 0n, catchUp: 0n };
 
-function sha256(...parts: Uint8Array[]): Uint8Array {
-  const hash = createHash("sha256");
-  for (const part of parts) hash.update(part);
-  return new Uint8Array(hash.digest());
+// This runs in the browser too, so it avoids node:crypto and Buffer.
+function concat(parts: Uint8Array[]): Uint8Array {
+  const all = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.length;
+  }
+  return all;
 }
+
+const sha256 = (...parts: Uint8Array[]) => new Uint8Array(hash(concat(parts)));
 
 function amount(value: bigint): Uint8Array {
   const bytes = new Uint8Array(8);
@@ -34,7 +40,7 @@ function amount(value: bigint): Uint8Array {
 
 const address = (text: string) => new Uint8Array(Address.fromString(text).toScVal().toXDR());
 
-const encode = (node: Node) => Buffer.concat([node.hash, amount(node.owed), amount(node.catchUp)]);
+const encode = (node: Node) => concat([node.hash, amount(node.owed), amount(node.catchUp)]);
 
 function leaf(row: Row): Node {
   const { claimant, payTo, owed, prior, catchUp } = row;
@@ -88,11 +94,7 @@ export function buildTable(rows: Row[]): { table: Table; proof: (index: number) 
     table: { root: top.hash, depth, owed: top.owed, catchUp: top.catchUp },
     proof(index) {
       if (!rows[index]) throw new RangeError(`There is no row ${index}`);
-      return new Uint8Array(
-        Buffer.concat(
-          levels.slice(0, -1).map((nodes, i) => encode(nodes[(index >> i) ^ 1] as Node)),
-        ),
-      );
+      return concat(levels.slice(0, -1).map((nodes, i) => encode(nodes[(index >> i) ^ 1] as Node)));
     },
   };
 }

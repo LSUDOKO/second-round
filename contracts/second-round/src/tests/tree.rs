@@ -18,7 +18,7 @@ fn sha256(env: &Env, bytes: &[u8]) -> Vec<u8> {
 }
 
 fn xdr(env: &Env, address: &Address) -> Vec<u8> {
-    address.to_xdr(env).iter().collect()
+    address.clone().to_xdr(env).iter().collect()
 }
 
 fn encode((hash, owed, catch_up): &Node) -> Vec<u8> {

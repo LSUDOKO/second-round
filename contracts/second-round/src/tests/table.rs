@@ -65,7 +65,8 @@ fn every_row_proves() {
 fn a_changed_proof_is_refused() {
     let env = Env::default();
     let tree = sample(&env);
-    let (row, proof) = (&tree.rows[2], tree.proof(&env, 2));
+    let row = &tree.rows[2];
+    let proof: Bytes = tree.proof(&env, 2);
     let refused = |proof: &Bytes| refusal(&env, &tree.table, row, proof);
 
     for i in 0..proof.len() {

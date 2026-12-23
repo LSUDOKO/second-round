@@ -49,8 +49,8 @@ impl Row {
 
     fn leaf(&self, env: &Env) -> Node {
         let mut bytes = Bytes::from_array(env, &[0]);
-        bytes.append(&self.claimant.to_xdr(env));
-        bytes.append(&self.pay_to.to_xdr(env));
+        bytes.append(&self.claimant.clone().to_xdr(env));
+        bytes.append(&self.pay_to.clone().to_xdr(env));
         for amount in [self.owed, self.prior, self.catch_up] {
             bytes.extend_from_array(&amount.to_be_bytes());
         }

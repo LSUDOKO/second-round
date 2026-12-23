@@ -2,6 +2,9 @@
 //! Repays a fixed list of people as recovered money arrives in pieces.
 //! The rules are in `docs/DESIGN.md`.
 
+#[cfg(test)]
+extern crate std;
+
 mod error;
 mod rule;
 mod table;
