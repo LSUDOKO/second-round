@@ -5,6 +5,8 @@
   "license": "MIT",
   "packageManager": "bun@1.4.4",
   "scripts": {
+    "demo": "bun src/cli/demo.ts",
+    "verify": "bun src/cli/verify.ts",
     "check": "bun run lint && bun run typecheck && bun run test && bun run check:contract",
     "check:contract": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "lint": "biome ci .",
@@ -12,7 +14,8 @@
     "typecheck": "tsc",
     "test": "bun test tests/unit",
     "build-table": "bun src/cli/build-table.ts",
-    "check-table": "bun src/cli/check-table.ts"
+    "check-table": "bun src/cli/check-table.ts",
+    "generate": "stellar-js generate --wasm deployments/second_round.wasm --output-dir target/client --contract-name second-round --overwrite && cp target/client/src/*.ts src/generated/"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

@@ -25,8 +25,9 @@ export class TableError extends Error {}
 export const toJson = (file: TableFile): string =>
   `${JSON.stringify(file, (_, value) => (typeof value === "bigint" ? `${value}` : value), 1)}\n`;
 
-export const hashOf = (text: string): Uint8Array =>
-  new Uint8Array(hash(new TextEncoder().encode(text)));
+/** SHA-256 of a file's exact contents. */
+export const hashOf = (content: string | Uint8Array): Uint8Array =>
+  new Uint8Array(hash(typeof content === "string" ? new TextEncoder().encode(content) : content));
 
 export function toAsset(name: string): Asset {
   if (name === "native") return Asset.native();
