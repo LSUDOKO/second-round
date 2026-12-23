@@ -1,0 +1,58 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+import { HORIZON_URL, RPC_URL } from "./src/lib/endpoints";
+import { contractReads } from "./web/reads";
+
+const FRIENDBOT_URL = "https://friendbot.stellar.org";
+
+/**
+ * Encodes the contract reads of the published repayment when the site is built. The pages that
+ * only read can then ask the network directly, without sending the Stellar SDK to the visitor.
+ */
+const reads: Plugin = {
+  name: "contract-reads",
+  resolveId: (id) => (id === "virtual:contract-reads" ? "\0contract-reads" : undefined),
+  load: async (id) =>
+    id === "\0contract-reads"
+      ? `export default ${JSON.stringify(await contractReads())}`
+      : undefined,
+};
+
+/** The built pages may run their own code and talk to testnet, and nothing else. */
+const policy: Plugin = {
+  name: "content-security-policy",
+  apply: "build",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      injectTo: "head-prepend",
+      attrs: {
+        "http-equiv": "Content-Security-Policy",
+        content: [
+          "default-src 'self'",
+          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${FRIENDBOT_URL}`,
+          "object-src 'none'",
+          "base-uri 'none'",
+        ].join("; "),
+      },
+    },
+  ],
+};
+
+const page = (path: string) => `web/${path}index.html`;
+
+export default defineConfig({
+  root: "web",
+  appType: "mpa",
+  plugins: [react(), reads, policy],
+  server: { fs: { allow: [".."] } },
+  build: {
+    outDir: "../dist",
+    emptyOutDir: true,
+    // The Stellar SDK is larger than the default limit. It is only loaded for a run or a check.
+    chunkSizeWarningLimit: 600,
+    rolldownOptions: {
+      input: [page(""), page("try/"), page("repayment/"), page("check/"), "web/404.html"],
+    },
+  },
+});

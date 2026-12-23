@@ -1,4 +1,7 @@
-import { type AssetTable, catchUp, TableError, type TableFile, toAddress, toAsset } from "./file";
+import { fromUnits, TableError, toUnits } from "./amount";
+import { type AssetTable, catchUp, type TableFile, toAddress, toAsset } from "./file";
+
+export { fromUnits, toUnits };
 
 /** One line of the lead's own records: who is owed what, and what they already received. */
 export type Debt = {
@@ -10,19 +13,6 @@ export type Debt = {
 };
 
 const COLUMNS = ["asset", "claimant", "pay_to", "owed", "paid"];
-
-/** "12.5" to 125000000. Stellar assets have seven decimals. */
-export function toUnits(text: string): bigint {
-  const match = /^(\d+)(?:\.(\d{1,7}))?$/.exec(text.trim());
-  if (!match) throw new TableError(`"${text}" is not an amount with up to seven decimals.`);
-  return BigInt(match[1] + (match[2] ?? "").padEnd(7, "0"));
-}
-
-export function fromUnits(units: bigint): string {
-  const digits = `${units}`.padStart(8, "0");
-  const fraction = digits.slice(-7).replace(/0+$/, "");
-  return digits.slice(0, -7) + (fraction && `.${fraction}`);
-}
 
 /** Reads the CSV a lead keeps. An empty `pay_to` means the claimant is paid directly. */
 export function parseDebts(csv: string): Debt[] {

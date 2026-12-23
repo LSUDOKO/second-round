@@ -1,0 +1,28 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+/** Waits for a button, or stops at once with the reason the page gives. */
+async function waitFor(page: Page, name: string) {
+  const button = page.getByRole("button", { name });
+  const problem = page.getByRole("alert");
+  await expect(button.or(problem).first()).toBeVisible({ timeout: 200_000 });
+  expect(await problem.allTextContents()).toEqual([]);
+  return button;
+}
+
+test("a whole repayment on the real testnet @testnet", async ({ page }) => {
+  test.setTimeout(420_000);
+  await page.goto("/try/");
+  await page.getByRole("button", { name: "Start the repayment" }).click();
+  await (await waitFor(page, "Sign and collect 40 MOCK")).click();
+  await waitFor(page, "Run it again");
+
+  await expect(page.locator(".people")).toContainText("Dee (you)70 of 100 MOCK");
+  await expect(page.locator(".story")).toContainText("Refused: claiming twice");
+  // Nine transactions and the contract.
+  await expect(page.locator(".story a")).toHaveCount(10);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  console.log(await page.locator('.story a[href*="/contract/"]').getAttribute("href"));
+});

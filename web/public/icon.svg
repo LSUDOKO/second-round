@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Second Round</title>
+  <rect width="32" height="32" rx="3" fill="#1f5f43" />
+  <path d="M7 9h9v5H7zM7 18h9v5H7z" fill="#a9c2b0" />
+  <path d="M16 9h4v5h-4zM16 18h9v5h-9z" fill="#fafcf8" />
+</svg>

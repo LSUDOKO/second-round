@@ -1,5 +1,8 @@
 import { Asset, hash, StrKey } from "@stellar/stellar-sdk";
+import { TableError } from "./amount";
 import type { Row } from "./table";
+
+export { TableError };
 
 /** One asset in a published table file. Amounts are whole numbers of the smallest unit. */
 export type AssetTable = {
@@ -19,8 +22,6 @@ export type TableFile = {
   excluded: { asset: string; claimant: string; reason: string }[];
   assets: AssetTable[];
 };
-
-export class TableError extends Error {}
 
 export const toJson = (file: TableFile): string =>
   `${JSON.stringify(file, (_, value) => (typeof value === "bigint" ? `${value}` : value), 1)}\n`;

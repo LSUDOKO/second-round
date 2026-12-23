@@ -52,11 +52,21 @@ flowchart LR
     Contract -->|claim, one signature| Missing[People with no account or trustline]
 ```
 
+## The site
+
+`bun install && bun run build && bun run preview`, then open http://localhost:4180. It is static files that read
+testnet directly, with no server of ours behind them.
+
+- **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
+- **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
+- **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
+- **Check a table** against the records behind it. The files stay in your browser.
+
 ## Check our claims
 
 | Claim | How to check it | Expect |
 |---|---|---|
-| It works from start to finish | `bun run demo` | A new contract and 7 linked transactions |
+| It works from start to finish | `bun run demo` | A new contract and 9 linked transactions |
 | The deployed code is this code, and the ledger shows who was paid what | `bun run verify` | PASS on every line, for two saved runs |
 | It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |

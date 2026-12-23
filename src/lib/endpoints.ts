@@ -1,0 +1,8 @@
+// The site's first page uses this file, so it must not import the Stellar SDK.
+
+export const RPC_URL = "https://soroban-testnet.stellar.org";
+export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+
+export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const contractLink = (id: string) =>
+  `https://stellar.expert/explorer/testnet/contract/${id}`;

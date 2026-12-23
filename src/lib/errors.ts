@@ -1,3 +1,4 @@
+import { AssembledTransaction } from "@stellar/stellar-sdk/contract";
 import { RepayError } from "../generated/types";
 
 /** What each failure means to the person who caused it or can fix it. */
@@ -7,7 +8,7 @@ const TEXT = {
   NoTable: "This asset is not repaid here.",
   BadProof: "This row is not in the published table.",
   BadRow: "This row belongs to someone else, or its amounts are not valid.",
-  NotLocked: "The notice period has not ended, so no money can move yet.",
+  NotLocked: "The notice period has not ended, so deposits and payments are closed.",
   Locked: "The table is locked and can no longer change.",
   Cancelled: "This repayment was cancelled.",
   NothingToTake: "The debt is already covered, or there is no new money.",
@@ -36,6 +37,10 @@ export class UserError extends Error {
   }
 }
 
+/** Bun, Chrome, Firefox and Safari each say it their own way. */
+const OFFLINE =
+  /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|\b50[234]\b/i;
+
 /** Turns known contract, network and wallet failures into a UserError, and leaves bugs alone. */
 export function explain(error: unknown): unknown {
   if (error instanceof UserError) return error;
@@ -45,10 +50,10 @@ export function explain(error: unknown): unknown {
   const known = (RepayError as Record<string, { message: string }>)[number ?? ""];
   if (known && known.message in TEXT) return new UserError(known.message as Code, cause);
   if (text.includes("TRY_AGAIN_LATER")) return new UserError("NetworkBusy", cause);
-  if (/unable to connect|fetch failed|failed to fetch|ENOTFOUND|\b50[234]\b/i.test(text)) {
+  if (OFFLINE.test(text)) {
     return new UserError("NetworkDown", cause);
   }
-  if (error instanceof Error && error.name === "UserRejectedError") {
+  if (error instanceof AssembledTransaction.Errors.UserRejected) {
     return new UserError("WalletDeclined", cause);
   }
   return error;

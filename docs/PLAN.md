@@ -96,11 +96,11 @@ Change: read what was really paid from the ledger, not from a column in a file.
 
 Files: `web/`, `wrangler.jsonc`, `e2e/`.
 Change: look up an address without a wallet, claim with a wallet or a throwaway key, and follow an incident.
-- [ ] The first screen says what it does and lets you look up an address.
-- [ ] Each person sees what they are owed, what was paid, and what stops the rest.
-- [ ] A browser test does lookup and table check offline, and one claim on testnet.
-- [ ] Works with a keyboard and at 360 pixels wide. No serious accessibility finding.
-- [ ] The landing page loads no Stellar SDK and sends under 100 kB of compressed JavaScript.
+- [x] The first screen says what it does and lets you look up an address.
+- [x] Each person sees what they are owed, what was paid, and what stops the rest.
+- [x] A browser test does lookup and table check offline, and one claim on testnet.
+- [x] Works with a keyboard and at 360 pixels wide. No serious accessibility finding.
+- [x] The landing page loads no Stellar SDK and sends under 100 kB of compressed JavaScript.
 
 ## 10. Sentry
 
@@ -114,10 +114,10 @@ Change: real bugs are reported. Expected errors get a plain sentence and are not
 
 Files: `README.md`, `AGENTS.md`, `SECURITY.md`, `docs/THREAT-MODEL.md`, `docs/RUNBOOK.md`.
 Change: someone new understands it in a minute and can check every claim.
-- [ ] The README opens with what it is, who it is for, the command, the contract ID and the main transactions.
+- [x] The README opens with what it is, who it is for, the command, the contract ID and the main transactions.
 - [ ] A claims table gives each claim a command or link and the expected result. Each one is run.
 - [ ] A section lists what is real, what is mock and what is not done.
-- [ ] A clean container with only Bun runs the README's commands.
+- [x] A clean container with only Bun runs the README's commands.
 - [x] Security review of the final code. Nothing serious is left open.
 - [ ] Second independent review against the event's criteria.
 

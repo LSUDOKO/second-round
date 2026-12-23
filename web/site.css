@@ -1,0 +1,661 @@
+@font-face {
+  font-family: "Besley";
+  src: url("./fonts/besley.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("./fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("./fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* The green of old ledger paper, which was chosen to be easy to read for hours. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#e9f0e6, #101815);
+  --sheet: light-dark(#f8fbf6, #18231e);
+  --rule: light-dark(#c3d2c3, #2f3f37);
+  --edge: light-dark(#6f8577, #7d9386);
+  --ink: light-dark(#17261f, #e3ece5);
+  --quiet: light-dark(#4a5d53, #a9bab0);
+  --before: light-dark(#93aa9b, #62796d);
+  --here: light-dark(#1f5f43, #63bd90);
+  --on-here: light-dark(#f8fbf6, #101815);
+  --due: light-dark(#b97a00, #e2b23f);
+  --bad: light-dark(#9c3022, #f19a8b);
+  --strip: light-dark(#17261f, #e3ece5);
+  --on-strip: light-dark(#f8fbf6, #101815);
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 3.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    1.0625rem / 1.55 "Atkinson Hyperlegible Next",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2 {
+  font-family: "Besley", Georgia, serif;
+  line-height: 1.18;
+  text-wrap: balance;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  max-width: 31ch;
+}
+h2 {
+  font-size: 1.4375rem;
+  font-weight: 600;
+}
+h3 {
+  font-size: 1.0625rem;
+  margin: 0;
+}
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+p,
+section > ul:not(.key),
+.terms dd {
+  max-width: 68ch;
+}
+a {
+  color: var(--here);
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--due);
+  outline-offset: 2px;
+}
+main:focus {
+  outline: none;
+}
+.mono,
+.address,
+code {
+  font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+.mono {
+  font-size: 0.94em;
+}
+.whole,
+.problems {
+  overflow-wrap: anywhere;
+}
+.hint,
+small,
+.reading {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+small {
+  display: block;
+}
+.problem {
+  color: var(--bad);
+  font-weight: 600;
+}
+.good {
+  color: var(--here);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  background: var(--sheet);
+}
+.skip:focus {
+  top: 0;
+}
+
+.warning {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-width: none;
+  padding: 0.35rem 1rem;
+  background: var(--strip);
+  color: var(--on-strip);
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.top,
+main,
+footer {
+  width: min(100% - 2rem, 66rem);
+  margin-inline: auto;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block: 1rem;
+}
+.name {
+  font:
+    600 1.1875rem "Besley",
+    Georgia,
+    serif;
+  color: var(--ink);
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(0.75rem, 3vw, 1.25rem);
+}
+nav a {
+  padding-block: 0.35rem;
+  color: var(--quiet);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+nav a:hover {
+  color: var(--ink);
+  border-color: var(--rule);
+}
+nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--here);
+}
+.tabs {
+  border-bottom: 1px solid var(--rule);
+}
+.tabs a {
+  margin-bottom: -1px;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: 1.5rem 4rem;
+}
+section,
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+main > section {
+  margin-top: 1.75rem;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem 2.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+/* Controls */
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 2.75rem;
+  padding: 0.4rem 1.15rem;
+  border: 1px solid var(--here);
+  border-radius: 3px;
+  background: var(--here);
+  color: var(--on-here);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(1.12);
+}
+button:active {
+  translate: 0 1px;
+}
+button[aria-disabled="true"] {
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--quiet);
+  cursor: default;
+  filter: none;
+}
+button.second:hover,
+button.sample:hover {
+  border-color: var(--ink);
+  filter: none;
+}
+button.second,
+button.sample {
+  background: transparent;
+  color: var(--here);
+}
+button.sample {
+  border-color: var(--rule);
+  font-weight: 400;
+  color: var(--ink);
+}
+button.plain {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--here);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+input:not([type="radio"], [type="file"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--page);
+}
+input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+label,
+legend {
+  font-weight: 600;
+}
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 0.4rem;
+}
+.field input {
+  flex: 1 1 14rem;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* A sheet lies on the page. Only things to fill in or read as one record are sheets. */
+.lookup,
+.whatif,
+.play,
+.drops {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+main > .lookup {
+  margin-top: 0;
+}
+.samples ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+.notice {
+  max-width: 68ch;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--due);
+  border-radius: 3px;
+}
+.lookup .answer h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.lookup .answer {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+.figures dt {
+  color: var(--quiet);
+}
+.figures dd {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+.next,
+.facts,
+.terms {
+  display: grid;
+  gap: 0.15rem;
+}
+.next dt,
+.facts dt,
+.terms dt {
+  font-weight: 600;
+}
+.next dd,
+.facts dd {
+  margin-bottom: 0.7rem;
+}
+.facts strong {
+  display: block;
+}
+
+.terms {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.25rem 3rem;
+}
+
+/* The debt bar */
+.bar {
+  position: relative;
+  display: block;
+  padding-block: 0.4rem;
+}
+.fill {
+  display: flex;
+  height: 1.125rem;
+  overflow: hidden;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.before {
+  background: var(--before);
+}
+.here {
+  background: var(--here);
+}
+.due {
+  background: var(--due);
+}
+.more {
+  background: repeating-linear-gradient(-45deg, var(--here) 0 2px, transparent 2px 6px);
+}
+span.level {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px dashed var(--ink);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+.swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.35rem;
+  vertical-align: -0.08em;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.swatch.level {
+  position: static;
+  width: 0;
+  margin-inline: 0.4rem 0.6rem;
+  box-shadow: none;
+}
+.people {
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 11rem;
+  align-items: center;
+  gap: 0 1rem;
+}
+.who {
+  font-weight: 600;
+}
+.sum {
+  text-align: right;
+}
+
+section > button {
+  justify-self: start;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.35rem 0 0.35rem 1.25rem;
+  text-align: right;
+  font-weight: 400;
+}
+thead th {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  vertical-align: bottom;
+  border-bottom: 2px solid var(--ink);
+}
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+tbody tr {
+  border-bottom: 1px solid var(--rule);
+}
+tbody .who {
+  margin-right: 0.6rem;
+}
+td.wide {
+  padding-block: 0;
+  width: 30%;
+}
+td .bar {
+  padding-block: 0.7rem;
+}
+th.wide {
+  text-align: left;
+}
+.address {
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.filter p {
+  min-height: 1.5rem;
+}
+
+/* Try it */
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 0.5rem;
+}
+fieldset label {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  font-weight: 400;
+}
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.25rem 0 0;
+  accent-color: var(--here);
+}
+.play {
+  display: grid;
+  gap: 1.25rem;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.go p {
+  flex: 1 1 16rem;
+}
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.story ol,
+.plainlist,
+.problems {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  gap: 0.4rem;
+  padding-left: 1.5rem;
+}
+.story h2 {
+  font-size: 1.1875rem;
+}
+
+/* Check a table */
+.drops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem;
+}
+input[type="file"] {
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 1.25rem 1rem;
+  border: 2px dashed var(--edge);
+  border-radius: 3px;
+  font-size: 0.9375rem;
+}
+::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--here);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--here);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 48rem) {
+  nav {
+    font-size: 1rem;
+  }
+  .people li {
+    grid-template-columns: 1fr auto;
+  }
+  .people .bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    gap: 0.35rem 1rem;
+    padding-block: 0.9rem;
+  }
+  tbody th,
+  td.wide {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  th,
+  td {
+    padding: 0;
+    text-align: left;
+  }
+  td .bar {
+    padding-block: 0.3rem;
+  }
+  td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--quiet);
+    font-size: 0.9375rem;
+  }
+  td.wide::before {
+    content: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .fill span,
+  .swatch {
+    forced-color-adjust: none;
+  }
+}

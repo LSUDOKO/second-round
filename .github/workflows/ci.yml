@@ -37,5 +37,10 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - run: bun run build
+      - name: Browser tests
+        run: bun run e2e
+        env:
+          PW_CHANNEL: chrome # the runner has it, so nothing is downloaded
       - name: The generated client matches the committed wasm
         run: bun run generate && git diff --exit-code src/generated

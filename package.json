@@ -9,7 +9,7 @@
     "verify": "bun src/cli/verify.ts",
     "repay": "bun src/cli/repay.ts",
     "rehearse": "bun src/cli/rehearse.ts",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run check:contract",
+    "check": "bun run check:web && bun run check:contract",
     "check:contract": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "lint": "biome ci .",
     "format": "biome check --write .",
@@ -18,12 +18,27 @@
     "build-table": "bun src/cli/build-table.ts",
     "check-table": "bun src/cli/check-table.ts",
     "import-comet": "bun src/cli/import-comet.ts",
-    "generate": "stellar-js generate --wasm deployments/second_round.wasm --output-dir target/client --contract-name second-round --overwrite && cp target/client/src/*.ts src/generated/"
+    "generate": "stellar-js generate --wasm deployments/second_round.wasm --output-dir target/client --contract-name second-round --overwrite && cp target/client/src/*.ts src/generated/",
+    "dev": "vite --configLoader native",
+    "build": "vite build --configLoader native",
+    "preview": "vite preview --configLoader native --port 4180 --strictPort",
+    "e2e": "playwright test --grep-invert @testnet",
+    "e2e:testnet": "playwright test --grep @testnet",
+    "check:web": "bun run lint && bun run typecheck && bun run test && bun run build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@stellar/varial-sdk": "7.0.0",
     "@types/bun": "1.5.0",
-    "typescript": "7.1.2"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
   },
   "dependencies": {
     "@sentry/bun": "11.29.0",
