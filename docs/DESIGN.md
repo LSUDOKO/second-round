@@ -33,7 +33,7 @@ stateDiagram-v2
 
 The lead has no power after the lock. There is no pause, upgrade or withdrawal function. The cost is that a share whose account can never receive stays locked in the contract.
 
-The notice period is not a vote. People can see the final table before money can enter. Only the lead can change it, and every change restarts the clock.
+The notice period is not a vote. People can see the final table before deposits open. Only the lead can change it, and every change restarts the clock.
 
 ## The payout rule
 
@@ -60,13 +60,13 @@ One Merkle sum tree per asset. Amounts are `i64` in the token's smallest unit, a
 
 The contract proves that a row belongs to the published table and that provable rows never add up to more than the total. It cannot know whether a row is real, repeated or missing. The public checker compares the table with its sources, and anyone can run it.
 
-`create` and `replace_table` check one sample row per asset, so a mistyped root, total or depth is refused before money can enter.
+`create` and `replace_table` check one sample row per asset, so a mistyped root, total or depth is refused before a deposit is possible.
 
 ## Contract rules
 
 1. Accept only Stellar Asset Contracts. The XLM contract must be the native asset.
 2. Refuse an empty import, a repeated asset, and a replacement with a different set of assets.
-3. Bound the notice and budget periods, and refuse zero.
+3. Bound the notice and budget periods, and refuse zero. The lead signs the creation, so nobody can publish in another team's name.
 4. `deposit` takes at most what is still owed. `count` recognises tokens sent straight to the address; anything above the debt goes to the return address.
 5. `deliver`: a bad proof reverts the batch. A refused transfer skips that row, and the event names the row and the token's error code. The paid record is written only after the transfer succeeds.
 6. `claim` skips rows with nothing due before it touches a trustline or the budget. It fails unless it pays something in total. Without that check, empty claims from fresh addresses could drain the budget.
@@ -87,7 +87,7 @@ Measured on testnet, Protocol 30, before this repository had code. Each result i
 | Account, two trustlines and three payments with one signature | Works |
 | Can an archived paid record lead to a second payment? | Not in any case tried on a private network |
 
-A batch does fail as a whole if someone adds a trustline between simulation and sending. The client simulates, drops rows that would be skipped, simulates again, sends, and retries.
+A batch does fail as a whole if someone adds a trustline between simulation and sending. The client simulates, drops rows that would be skipped, simulates again, sends, and retries. The same happens if a deposit lands after the simulation and a row with nothing due becomes payable.
 
 ## Stack
 
@@ -116,9 +116,16 @@ Ostium and Trevee repaid people in rounds on other chains, so rounds are not a n
 ## Known limits
 
 - The table is only as honest as the lead who publishes it.
-- An issuer can freeze a token held by any address, including the contract. If it enabled clawback, it can take the tokens back. Nothing here checks for that, so look at the issuer's flags first.
+- An issuer can freeze a token held by any address, including the contract. If it enabled clawback, it can take tokens back. Rows delivered first are then paid in full and later ones wait. `deposit` refuses to refill the gap, but tokens sent straight to the contract fill it.
 - The contract cannot see payments made elsewhere. An open claimable balance is imported as paid, and listed.
 - If the table file is lost, nobody can prove a row. It is committed, attached to a release, and its hash is stored on-chain.
 - A stolen payee key means a stolen payout.
+- The contract accepts a notice period of one second. Read `config` before you trust a repayment: the notice, the lead and the return address.
+- A hidden row can lock money even if every visible row is right. Rebuild the root from the file before the lock. `check-table` prints it.
+- A claim is all or nothing. If one asset is refused, claim the others separately. The command does this.
+- The budget cannot open a trustline for an asset whose issuer must approve each holder.
+- The budget covers reserves only, and assumes a base reserve of 0.5 XLM. The person needs a little more XLM before they can send the money on.
+- If XLM itself is repaid, use `deliver` first. It opens an account once at least 1 XLM is due.
+- If another deposit lands first, a signed deposit that would reach the cap can fail. Nothing is lost, and it can be sent again.
 - Tokens the contract was not created for cannot be recovered.
 - YieldBlox's BLND-USDC pool token is a custom contract, so it is not supported.

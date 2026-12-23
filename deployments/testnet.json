@@ -1,54 +1,54 @@
 {
-  "date": "2026-12-23T19:03:49.249Z",
-  "contract": "CBMAN35P5ZYYBGD5NPAAIGL77BCPPGGBVQAVBW7FGYE2ULXYKMWF2RGJ",
+  "date": "2026-12-23T19:47:03.313Z",
+  "contract": "CBW5TRCJ3O4PCQJDMJYJSHSD3HTBXSQGH7PUJFSV2QUYEV2UZD2A4IEB",
   "transactions": [
     {
       "step": "Created the repayment",
-      "hash": "492e6b047a158d9d726f90425f843a6ac3d3606b29d81feba7c981e837477b0c"
+      "hash": "37faa33381632a88a43a8db3bc901fe5b4a519c023ffb1cc3fd7e8115e5b7e1a"
     },
     {
       "step": "Deposited 80 MOCK",
-      "hash": "f8d56ddc46a2c1e9166da2fe490ef802a526f8e3de473e1291c6db9a8eb4b562"
+      "hash": "945b8669a59a01ad6ea3dcc1e5b30332f9353f0b80febec9796f52271b366008"
     },
     {
       "step": "Added 5 XLM to open accounts and trustlines",
-      "hash": "903ea15d9c54cecebcd491624936012a3bcb7cee15c7510397b881d00167c954"
+      "hash": "29943675bfc6f7ad056acaf102204801d77c3ab311fc15b8e0d43f835c7b3a02"
     },
     {
       "step": "Cam signed once and was paid, with 0 XLM of help",
-      "hash": "f32ab97744349abf061591c277caedcf906a91ff0e70cf15cce44873f2b74812"
+      "hash": "228e30fc734a1e3cab3ac07dd451cb46625b2e5dbe470acd08c5c5ac31f5e83e"
     },
     {
       "step": "Dee signed once and was paid, with 1.5 XLM of help",
-      "hash": "8ada0cc9a49ca36b0037825f8139787f44b08683a40c83b90dbf029aec2b41cc"
+      "hash": "f914c02421cfd1d2416432864d8bd967223e923f0c45a2414a5a6fdf095a1156"
     },
     {
       "step": "Deposited 120 MOCK",
-      "hash": "c5fb4ce27b6d452a541d455318e05b8dcd398d8d0cb626053bb7eb729c837716"
+      "hash": "2d952876d10480d3fd69fc49e6ec73aa233fc9d6f2b808ccaaf34674dfa146a8"
     },
     {
       "step": "Paid everyone 120 MOCK in one transaction, no signatures",
-      "hash": "65793519b789b43ab3caac2a6fc01145ec4705db0deca410793906e050912b29"
+      "hash": "d41582362e94964c1f5d56811922b114077b3711eda3bf4135e1dea40c3828a1"
     }
   ],
   "lines": [
     "Setting up throwaway accounts and a MOCK asset",
     "\nPublishing who is owed what",
-    "  Created the repayment\n    https://stellar.expert/explorer/testnet/tx/492e6b047a158d9d726f90425f843a6ac3d3606b29d81feba7c981e837477b0c",
-    "  Contract https://stellar.expert/explorer/testnet/contract/CBMAN35P5ZYYBGD5NPAAIGL77BCPPGGBVQAVBW7FGYE2ULXYKMWF2RGJ",
+    "  Created the repayment\n    https://stellar.expert/explorer/testnet/tx/37faa33381632a88a43a8db3bc901fe5b4a519c023ffb1cc3fd7e8115e5b7e1a",
+    "  Contract https://stellar.expert/explorer/testnet/contract/CBW5TRCJ3O4PCQJDMJYJSHSD3HTBXSQGH7PUJFSV2QUYEV2UZD2A4IEB",
     "  Refused: a deposit during the notice period. The notice period has not ended, so no money can move yet.",
     "  The table is now locked. The lead has no power left",
     "\nFirst recovery: 80 MOCK comes back",
-    "  Deposited 80 MOCK\n    https://stellar.expert/explorer/testnet/tx/f8d56ddc46a2c1e9166da2fe490ef802a526f8e3de473e1291c6db9a8eb4b562",
-    "  Added 5 XLM to open accounts and trustlines\n    https://stellar.expert/explorer/testnet/tx/903ea15d9c54cecebcd491624936012a3bcb7cee15c7510397b881d00167c954",
+    "  Deposited 80 MOCK\n    https://stellar.expert/explorer/testnet/tx/945b8669a59a01ad6ea3dcc1e5b30332f9353f0b80febec9796f52271b366008",
+    "  Added 5 XLM to open accounts and trustlines\n    https://stellar.expert/explorer/testnet/tx/29943675bfc6f7ad056acaf102204801d77c3ab311fc15b8e0d43f835c7b3a02",
     "  Tried to pay everyone: 2 people cannot receive MOCK yet",
-    "  Cam signed once and was paid, with 0 XLM of help\n    https://stellar.expert/explorer/testnet/tx/f32ab97744349abf061591c277caedcf906a91ff0e70cf15cce44873f2b74812",
-    "  Dee signed once and was paid, with 1.5 XLM of help\n    https://stellar.expert/explorer/testnet/tx/8ada0cc9a49ca36b0037825f8139787f44b08683a40c83b90dbf029aec2b41cc",
+    "  Cam signed once and was paid, with 0 XLM of help\n    https://stellar.expert/explorer/testnet/tx/228e30fc734a1e3cab3ac07dd451cb46625b2e5dbe470acd08c5c5ac31f5e83e",
+    "  Dee signed once and was paid, with 1.5 XLM of help\n    https://stellar.expert/explorer/testnet/tx/f914c02421cfd1d2416432864d8bd967223e923f0c45a2414a5a6fdf095a1156",
     "  Received here so far: Ana 0, Ben 0, Cam 40, Dee 40",
     "  Cam and Dee were skipped in round one, so they were brought level first",
     "\nSecond recovery: 120 MOCK comes back",
-    "  Deposited 120 MOCK\n    https://stellar.expert/explorer/testnet/tx/c5fb4ce27b6d452a541d455318e05b8dcd398d8d0cb626053bb7eb729c837716",
-    "  Paid everyone 120 MOCK in one transaction, no signatures\n    https://stellar.expert/explorer/testnet/tx/65793519b789b43ab3caac2a6fc01145ec4705db0deca410793906e050912b29",
+    "  Deposited 120 MOCK\n    https://stellar.expert/explorer/testnet/tx/2d952876d10480d3fd69fc49e6ec73aa233fc9d6f2b808ccaaf34674dfa146a8",
+    "  Paid everyone 120 MOCK in one transaction, no signatures\n    https://stellar.expert/explorer/testnet/tx/d41582362e94964c1f5d56811922b114077b3711eda3bf4135e1dea40c3828a1",
     "  Received here so far: Ana 30, Ben 30, Cam 70, Dee 70",
     "\nTrying to break it",
     "  Delivered again: 0 MOCK paid",

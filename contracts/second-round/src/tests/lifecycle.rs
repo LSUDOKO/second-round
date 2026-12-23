@@ -8,8 +8,8 @@ use std::{slice::from_ref, vec::Vec};
 use super::{
     tree::Tree,
     world::{
-        file_hash, import, native_xlm, new_asset, new_env, open_account, rows, World, AMOUNTS,
-        BUDGET_PERIOD, NOTICE, XLM,
+        file_hash, import, native_xlm, new_asset, new_env, open_account, rows, Factory,
+        FactoryClient, World, AMOUNTS, BUDGET_PERIOD, NOTICE, XLM,
     },
 };
 use crate::{event::Delivered, Import, RepayError, SecondRound, Setup, Table};
@@ -390,4 +390,27 @@ fn an_asset_that_is_not_repaid_is_refused() {
     refused!(world.contract.try_deposit(&from, &other, &1), NoTable);
     refused!(world.contract.try_count(&other), NoTable);
     assert_eq!(world.tree.rows.len(), AMOUNTS.len());
+}
+
+#[test]
+fn nobody_can_publish_in_the_name_of_another_lead() {
+    let env = new_env();
+    let (xlm, asset) = (native_xlm(&env), new_asset(&env));
+    let person = Address::generate(&env);
+    let tree = Tree::new(&env, rows(from_ref(&person), &[(5, 0, 0)]));
+    let setup = Setup {
+        lead: Address::generate(&env),
+        return_to: person,
+        xlm,
+        notice: NOTICE,
+        budget_period: BUDGET_PERIOD,
+    };
+    let imports = vec![&env, import(&env, &asset, &tree, 0)];
+    let factory = FactoryClient::new(&env, &env.register(Factory, ()));
+
+    env.set_auths(&[]);
+    let create = || factory.try_create(&setup, &file_hash(&env, 1), &imports);
+    assert!(create().is_err());
+    env.mock_all_auths();
+    assert!(create().is_ok());
 }

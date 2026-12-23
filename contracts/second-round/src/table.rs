@@ -77,13 +77,14 @@ impl Node {
         out
     }
 
-    /// `None` if a sum is negative. A negative sum could hide debt elsewhere in the tree.
+    /// `None` for sums that no real rows have. A negative one could hide debt elsewhere in the
+    /// tree, and more catch-up than debt could lock money.
     fn decode(bytes: &[u8; STEP as usize]) -> Option<Node> {
         let (hash, sums) = bytes.split_first_chunk::<32>()?;
         let (owed, catch_up) = sums.split_first_chunk::<8>()?;
         let owed = i64::from_be_bytes(*owed);
         let catch_up = i64::from_be_bytes(catch_up.try_into().ok()?);
-        (owed >= 0 && catch_up >= 0).then_some(Node {
+        (owed >= catch_up && catch_up >= 0).then_some(Node {
             hash: *hash,
             owed,
             catch_up,

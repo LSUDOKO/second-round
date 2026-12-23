@@ -38,6 +38,9 @@ bun run check-table table.json debts.csv
 Only Stellar assets work, not custom token contracts. Look up the issuer's flags on an explorer. An issuer that
 can freeze or claw back can do so to the contract too.
 
+If clawback is off, send one unit of the asset (0.0000001) to the contract right after you create it. The token
+fixes the contract's clawback setting when it first holds a balance, so the issuer cannot claw back from it later.
+
 ## 3. Publish
 
 ```bash
@@ -75,7 +78,7 @@ bun run repay claim <contract> table.json
 |---|---|---|
 | 13 | No account, or no trustline | The person claims with one signature |
 | 11 | The issuer froze the account | Only the issuer can lift it |
-| 10 | The trustline is full | The person raises its limit |
+| 10 | The trustline is full, or the contract is short after a clawback | The person raises its limit, or someone sends the missing tokens to the contract |
 
 The first payment to a person costs about 0.05 XLM in network fees, and later ones far less. Opening an account
 and one trustline takes 1.5 XLM from the budget.
