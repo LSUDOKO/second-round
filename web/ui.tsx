@@ -8,6 +8,7 @@ import "./site.css";
 const PAGES = [
   ["/", "Look up"],
   ["/try/", "Try it"],
+  ["/claim/", "Claim"],
   ["/repayment/", "Repayment"],
   ["/check/", "Check a table"],
 ] as const;

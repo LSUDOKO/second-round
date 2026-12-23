@@ -1,9 +1,9 @@
-import { Asset, type Keypair, Operation, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Asset, type Keypair, Operation, rpc, StrKey, scValToNative } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, SignAuthEntry } from "@stellar/stellar-sdk/contract";
 import { Client } from "../generated/client";
 import { explain, UserError } from "./errors";
-import { hashOf, type TableFile, toAsset, toJson } from "./file";
-import { clientOptions, contractId, submit } from "./network";
+import { hashOf, parseTable, TableError, type TableFile, toAsset, toJson } from "./file";
+import { clientOptions, contractId, server, submit } from "./network";
 import { buildTable, type Row } from "./table";
 
 /** The network limits event size, which allows 66 rows. This leaves room for long asset codes. */
@@ -38,6 +38,37 @@ const toImport = ({ asset, rows }: Pool) => {
 
 export const connect = (contractId: string, source?: Keypair) =>
   new Client({ ...clientOptions(source), contractId });
+
+const same = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/**
+ * Proves that a repayment from someone else is what it says, before anyone signs for it. A
+ * contract with other code could ask the wallet to approve sending the person's own tokens away.
+ */
+export async function checkRepayment(contract: string, tableText: string, wasm: Uint8Array) {
+  if (!StrKey.isValidContract(contract)) {
+    throw new TableError(`"${contract}" is not a contract address. It starts with C.`);
+  }
+  const table = parseTable(tableText);
+  if (table.network !== "testnet") throw new TableError("Only testnet tables can be repaid here.");
+  const code = await server.getContractWasmByContractId(contract).catch((error: unknown) => {
+    const known = explain(error);
+    if (known instanceof UserError) throw known;
+    return new Uint8Array();
+  });
+  if (!same(code, wasm)) {
+    throw new TableError(
+      "This contract does not run the Second Round code. Do not sign anything for it.",
+    );
+  }
+  const client = connect(contract);
+  const config = read(await client.config());
+  if (!same(config.file_hash, hashOf(tableText))) {
+    throw new TableError("This is not the table file that the contract was given.");
+  }
+  return { client, config, table };
+}
 
 /** What the contract stores about a table file. */
 export const commitment = (table: TableFile) => ({
@@ -164,4 +195,45 @@ export async function claim(
   } catch (error) {
     throw explain(error);
   }
+}
+
+/** One claim: the assets in it, and either the transaction or the reason it was refused. */
+export type Claimed = { assets: string[] } & (
+  | { hash: string; xlm: bigint }
+  | { refused: UserError }
+);
+
+/**
+ * Claims everything at once. One refused asset undoes the whole claim, so if that happens each
+ * asset is claimed by itself, with one signature each.
+ */
+export async function claimAll(
+  client: Client,
+  pools: Pool[],
+  payTo: string,
+  signAuthEntry: SignAuthEntry,
+  maxXlm: bigint,
+): Promise<Claimed[]> {
+  const theirs = pools.filter(({ rows }) => rows.some((row) => row.payTo === payTo));
+  const collect = async (some: Pool[]): Promise<Claimed> => ({
+    assets: some.map(({ asset }) => asset),
+    ...(await claim(client, some, payTo, signAuthEntry, maxXlm)),
+  });
+  try {
+    return [await collect(theirs)];
+  } catch (error) {
+    if (!(error instanceof UserError && error.code === "TokenRefused") || theirs.length < 2) {
+      throw error;
+    }
+  }
+  const claims: Claimed[] = [];
+  for (const pool of theirs) {
+    claims.push(
+      await collect([pool]).catch((error: unknown) => {
+        if (!(error instanceof UserError)) throw error;
+        return { assets: [pool.asset], refused: error };
+      }),
+    );
+  }
+  return claims;
 }

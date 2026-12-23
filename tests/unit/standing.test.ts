@@ -12,8 +12,8 @@ const dee = (account: Account | undefined, counted: bigint, paid: bigint, payTo 
   standing({
     debts,
     row: { ...row, payTo },
-    index: 3,
-    pool: { counted, delivered: 0n, paid: [0n, 0n, 0n, paid] },
+    counted,
+    paid,
     account,
   });
 

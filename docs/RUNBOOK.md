@@ -67,7 +67,8 @@ bun run repay status <contract> table.json
 `deliver` pays 60 people in each transaction. It lists people who could not be paid and why. Their share waits.
 Running it twice is safe: the second run pays nothing.
 
-Someone who cannot receive yet runs this, or uses the website. Their account does not have to exist:
+Someone who cannot receive yet can collect on the site: send them `/claim/?contract=<contract>` and the table
+file. Their account does not have to exist. The same from the command line:
 
 ```bash
 export SECOND_ROUND_PAYEE_SECRET=...   # the key of the person who is owed

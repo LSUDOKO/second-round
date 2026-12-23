@@ -28,8 +28,9 @@ To report a problem privately, use **Report a vulnerability** on this repository
 | Someone publishes a table in a known team's name | The lead must sign the creation | `tests/lifecycle.rs` |
 | A hidden row soaks up deposits | A row or sum with more catch-up than debt is refused | `tests/table.rs` |
 | A token pretends to be a Stellar asset | The contract checks what kind of contract it is | `tests/lifecycle.rs` |
+| A link sends a person to a fake contract, whose claim would ask the wallet to send away their own tokens | The claim page and `bun run repay claim` compare the deployed code and the table with the expected ones before asking for a signature | `e2e/claim.spec.ts` |
 
-Test files are in `contracts/second-round/src/`. We also broke the contract in 16 ways on purpose, such as
+Tests of the contract are in `contracts/second-round/src/`. We also broke the contract in 16 ways on purpose, such as
 removing a check, and at least one test failed each time.
 
 ## What nothing here stops

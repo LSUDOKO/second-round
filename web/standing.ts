@@ -1,7 +1,7 @@
 import { toUnits } from "../src/lib/amount";
 import { due } from "../src/lib/rule";
 import type { Row } from "../src/lib/table";
-import type { Account, LivePool } from "./chain";
+import type { Account } from "./chain";
 import { type Debts, money } from "./tables";
 
 /** Where one debt stands, and what the person can do about it. */
@@ -18,8 +18,10 @@ export type Standing = {
 type Facts = {
   debts: Debts;
   row: Row;
-  index: number;
-  pool: LivePool;
+  /** Every deposit the contract has counted for this asset. */
+  counted: bigint;
+  /** What the contract has paid on this row. */
+  paid: bigint;
   /** The account at `payTo`, or undefined if nobody has opened it. Contracts have none. */
   account: Account | undefined;
 };
@@ -27,9 +29,8 @@ type Facts = {
 const CLAIM =
   "The owner signs once. That opens it and collects the money. The repayment has XLM to help with the cost while its budget lasts.";
 
-export function standing({ debts, row, index, pool, account }: Facts): Standing {
-  const paid = pool.paid[index] ?? 0n;
-  const dueNow = due(debts, row, pool.counted) - paid;
+export function standing({ debts, row, counted, paid, account }: Facts): Standing {
+  const dueNow = due(debts, row, counted) - paid;
   const missing = row.owed - row.prior - paid - dueNow;
   const answer = (state: Standing["state"], reason: string, next: string): Standing => ({
     due: dueNow,
