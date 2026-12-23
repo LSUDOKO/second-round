@@ -232,3 +232,14 @@ pub struct Vault;
 
 #[soroban_sdk::contractimpl]
 impl Vault {}
+
+/// Runs the constructor as an ordinary call, because the test environment signs for `register`.
+#[soroban_sdk::contract]
+pub struct Factory;
+
+#[soroban_sdk::contractimpl]
+impl Factory {
+    pub fn create(env: Env, setup: Setup, file_hash: BytesN<32>, imports: HostVec<Import>) {
+        SecondRound::__constructor(env, setup, file_hash, imports);
+    }
+}

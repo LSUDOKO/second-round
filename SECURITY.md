@@ -8,7 +8,7 @@ To report a problem privately, use **Report a vulnerability** on this repository
 
 | Who | Can | Cannot |
 |---|---|---|
-| The lead, before the lock | Replace the table, or cancel | Touch money, because none can enter yet |
+| The lead, before the lock | Replace the table, or cancel | Take deposits, because they are refused until the lock. Tokens sent straight to the address before then are not protected: after a cancel they go to the return address, not to the sender |
 | The lead, after the lock | Nothing more than anyone else | Pause, upgrade, withdraw, or change a row |
 | Anyone | Deposit, deliver, top up the budget, count tokens sent directly | Choose who is paid, or how much |
 | A payee | Claim their own rows with one signature | Claim for another address |
@@ -24,9 +24,12 @@ To report a problem privately, use **Report a vulnerability** on this repository
 | One person who cannot receive blocks everyone | A refused transfer skips that row | `tests/lifecycle.rs` |
 | Someone drains the XLM budget with new addresses | A claim that pays nothing fails, and each address is helped once | `tests/claim.rs` |
 | Someone else delivers first to spoil a claim | A claim passes over rows with nothing due | `tests/claim.rs` |
+| Someone acts for the lead, a payee or a donor without their signature | Each call that needs a signature asks for it | `tests/auth.rs` |
+| Someone publishes a table in a known team's name | The lead must sign the creation | `tests/lifecycle.rs` |
+| A hidden row soaks up deposits | A row or sum with more catch-up than debt is refused | `tests/table.rs` |
 | A token pretends to be a Stellar asset | The contract checks what kind of contract it is | `tests/lifecycle.rs` |
 
-Test files are in `contracts/second-round/src/`. We also broke the contract in 14 ways on purpose, such as
+Test files are in `contracts/second-round/src/`. We also broke the contract in 16 ways on purpose, such as
 removing a check, and at least one test failed each time.
 
 ## What nothing here stops
@@ -35,7 +38,8 @@ removing a check, and at least one test failed each time.
   right. `bun run check-table` compares it with its source before the lock.
 - **A lost table file.** Without it nobody can make a proof. Keep copies.
 - **A stolen key.** Whoever holds a payee's key gets the payout.
-- **An issuer that freezes or claws back.**
+- **An issuer that freezes or claws back.** After a clawback, rows delivered first are paid in full and later ones
+  wait. See the [runbook](docs/RUNBOOK.md#2-check-the-asset) for how to prevent it.
 - **A share that can never be received.** It stays in the contract, because nobody has the power to take it.
 
 ## Data we collect

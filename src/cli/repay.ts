@@ -1,9 +1,19 @@
 import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { fromUnits, toUnits } from "../lib/debts";
+import { UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, txLink } from "../lib/network";
-import { claim, commitment, connect, create, deliver, send, toPools } from "../lib/repayment";
+import {
+  claim,
+  commitment,
+  connect,
+  create,
+  deliver,
+  type Pool,
+  send,
+  toPools,
+} from "../lib/repayment";
 import { signWith } from "../lib/story";
 import { run } from "./run";
 
@@ -140,16 +150,29 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async claim([contract, path]) {
+    const client = open(contract, signer());
     const payee = signer("SECOND_ROUND_PAYEE_SECRET");
-    const { hash, xlm } = await claim(
-      open(contract, signer()),
-      toPools(await readTable(path)),
-      payee.publicKey(),
-      signWith(payee),
-      toUnits(values["max-xlm"]),
-    );
-    console.log(`Paid ${payee.publicKey()}, using ${fromUnits(xlm)} XLM of the budget`);
-    console.log(txLink(hash));
+    const collect = async (pools: Pool[]) => {
+      const max = toUnits(values["max-xlm"]);
+      const { hash, xlm } = await claim(client, pools, payee.publicKey(), signWith(payee), max);
+      console.log(`Paid ${payee.publicKey()}, using ${fromUnits(xlm)} XLM of the budget`);
+      console.log(txLink(hash));
+    };
+    const pools = toPools(await readTable(path));
+    try {
+      await collect(pools);
+    } catch (error) {
+      // One refused asset undoes the whole claim, so collect the others by themselves.
+      if (!(error instanceof UserError && error.code === "TokenRefused") || pools.length === 1) {
+        throw error;
+      }
+      for (const pool of pools) {
+        await collect([pool]).catch((failure) => {
+          if (!(failure instanceof UserError)) throw failure;
+          console.log(`${pool.asset}: ${failure.message}`);
+        });
+      }
+    }
   },
 
   async count([contract, asset = ""]) {

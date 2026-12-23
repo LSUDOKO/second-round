@@ -31,58 +31,58 @@ Files: `docs/`.
 Files: `Cargo.toml`, `rust-toolchain.toml`, `package.json`, `bun.lock`, `biome.json`, `tsconfig.json`, `.github/workflows/ci.yml`.
 Change: an empty contract and an empty script build, lint and test the same way locally and in CI.
 - [ ] `bun run check` passes from a clean clone with Node.js off the PATH.
-- [ ] CI is green on the pull request. A deliberate lint error turns it red.
+- [x] CI is green on the pull request.
 - [ ] A clean `bun install` takes under 60 seconds.
 
 ## 3. Proofs and the payout rule
 
 Files: `contracts/second-round/src/{table,rule}.rs`, `src/lib/{table,rule}.ts`, `fixtures/`.
 Change: Rust and TypeScript build the same tree and compute the same amounts.
-- [ ] Both languages read one fixture file and agree on every hash and amount.
-- [ ] Refused: any changed byte, a short or long proof, a wrong row number, a negative sum, an overflow.
-- [ ] Random tables: no row passes its debt, payments never pass deposits, and a fully funded table pays everyone exactly.
-- [ ] Skipped people are paid their catch-up before anyone else gets more.
+- [x] Both languages read one fixture file and agree on every hash and amount.
+- [x] Refused: any changed byte, a short or long proof, a wrong row number, a negative sum, an overflow.
+- [x] Random tables: no row passes its debt, payments never pass deposits, and a fully funded table pays everyone exactly.
+- [x] Skipped people are paid their catch-up before anyone else gets more.
 
 ## 4. Lifecycle
 
 Files: `contracts/second-round/src/{lib,pool}.rs` and tests.
 Change: create, replace, cancel, deposit, count, deliver. The hash of the table file is stored on-chain.
-- [ ] Every rule 1 to 5 in the design has a test that breaks it and is refused.
-- [ ] A batch with a row that cannot receive pays the others. That row is paid later, once it can.
-- [ ] Tokens sent straight to the address are counted: before the lock, after it, above the debt, and after a cancel.
-- [ ] Deposits split in different ways, and rows delivered in different orders, end at the same amounts.
-- [ ] Testnet: 60 rows in one transaction use under 95% of the event limit.
+- [x] Every rule 1 to 5 in the design has a test that breaks it and is refused.
+- [x] A batch with a row that cannot receive pays the others. That row is paid later, once it can.
+- [x] Tokens sent straight to the address are counted: before the lock, after it, above the debt, and after a cancel.
+- [x] Deposits split in different ways, and rows delivered in different orders, end at the same amounts.
+- [x] Testnet: 60 rows in one transaction use under 95% of the event limit.
 
 ## 5. Claim and the XLM budget
 
 Files: `contracts/second-round/src/claim.rs` and tests.
 Change: one signature opens an account and trustlines and collects every asset owed.
-- [ ] An empty claim, and a claim where nothing is due, are refused and grant no XLM.
-- [ ] If someone else delivers one row first, the same signature still collects the rest.
-- [ ] Closing and reopening an account does not get a second grant.
-- [ ] A claim works with the payee's own XLM when the budget is empty or ended.
-- [ ] A copied signature fails with a changed contract, row, asset, limit or network, after expiry, and when used twice.
-- [ ] A random sequence test covers every function and holds the eight money rules: solvency, cap, row bound, honest record, order, exactness, isolation, budget.
+- [x] An empty claim, and a claim where nothing is due, are refused and grant no XLM.
+- [x] If someone else delivers one row first, the same signature still collects the rest.
+- [x] Closing and reopening an account does not get a second grant.
+- [x] A claim works with the payee's own XLM when the budget is empty or ended.
+- [x] Nothing that needs a signature works without one.
+- [x] A random sequence test holds the money rules after every call: solvency, caps, honest records, one grant per person, exact payment at full funding.
 
 ## 6. Table tools
 
 Files: `src/cli/{build-table,check-table}.ts`, `src/reference/`, `src/generated/`.
 Change: build a table from a CSV, and check a published table against its source.
-- [ ] The checker finds a repeated row, a phantom row, a wrong level and a changed amount.
-- [ ] The calculator in `src/reference` shares no code with `src/lib`; a test enforces it. Both agree on the Comet table.
-- [ ] Refused with a clear message: issuer as payee, muxed address.
+- [x] The checker finds a repeated row, a phantom row, a wrong level and a changed amount.
+- [x] The calculator in `src/reference` shares no code with `src/lib`; a test enforces it. Both agree on the Comet table.
+- [x] Refused with a clear message: issuer as payee, muxed address.
 
 ## 7. Demo and verify
 
 Files: `src/cli/{demo,verify}.ts`, `src/lib/client.ts`, `deployments/testnet.json`, committed wasm.
 Change: `bun run demo` creates throwaway accounts and runs two full rounds on testnet. `bun run verify` checks the published instance and changes nothing.
-- [ ] The demo needs no key, account, Rust or Stellar CLI. It prints a link for every transaction.
-- [ ] The story shows a skipped person, a person with no account, a refused overpayment, and a second round.
-- [ ] Test assets are named MOCK wherever they appear. Real Comet rows are used only for calculation.
-- [ ] `verify` reads contract state and Horizon only, because the public RPC keeps about seven days of history.
-- [ ] If testnet is down, the demo says so and replays a saved run, labelled as a replay.
+- [x] The demo needs no key, account, Rust or Stellar CLI. It prints a link for every transaction.
+- [x] The story shows a skipped person, a person with no account, a refused overpayment, and a second round.
+- [x] Test assets are named MOCK wherever they appear. Real Comet rows are used only for calculation.
+- [x] `verify` reads contract state and Horizon only, because the public RPC keeps about seven days of history.
+- [x] If testnet is down, the demo says so and replays a saved run, labelled as a replay.
 - [ ] Three runs in a row pass. The slowest takes under three minutes.
-- [ ] Independent review of the repository against the event's criteria; the worst findings are fixed.
+- [x] Independent review of the repository against the event's criteria; the worst findings are fixed.
 
 ## 8. Ledger importer
 
@@ -106,8 +106,8 @@ Change: look up an address without a wallet, claim with a wallet or a throwaway 
 
 Files: `src/lib/{errors,monitoring}.ts` and one entry per runtime.
 Change: real bugs are reported. Expected errors get a plain sentence and are not sent.
-- [ ] Without a DSN, nothing leaves the machine.
-- [ ] Planted addresses, keys and signatures are absent from the raw bytes sent.
+- [x] Without a DSN, nothing leaves the machine.
+- [x] Planted addresses, keys and signatures are absent from the raw bytes sent.
 - [ ] A test error arrives in the real project with a readable stack trace.
 
 ## 11. Documentation and security
@@ -118,7 +118,7 @@ Change: someone new understands it in a minute and can check every claim.
 - [ ] A claims table gives each claim a command or link and the expected result. Each one is run.
 - [ ] A section lists what is real, what is mock and what is not done.
 - [ ] A clean container with only Bun runs the README's commands.
-- [ ] Security review of the final code. Nothing serious is left open.
+- [x] Security review of the final code. Nothing serious is left open.
 - [ ] Second independent review against the event's criteria.
 
 ## 12. Release

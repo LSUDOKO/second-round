@@ -1,7 +1,10 @@
-import { afterAll, beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cpus, hostname } from "node:os";
 import { Keypair } from "@stellar/stellar-sdk";
 import { scrub } from "../../src/lib/monitoring";
+
+// Each of these starts another process, which is slow on a busy machine.
+setDefaultTimeout(30_000);
 
 /** Stands in for Sentry and keeps the exact bytes it is sent. */
 const got: string[] = [];

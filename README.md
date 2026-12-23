@@ -14,9 +14,9 @@ repays four people on testnet over two recoveries, and prints a link for every t
 
 | On testnet | |
 |---|---|
-| Contract | [`CBMAN35P...WF2RGJ`](https://stellar.expert/explorer/testnet/contract/CBMAN35P5ZYYBGD5NPAAIGL77BCPPGGBVQAVBW7FGYE2ULXYKMWF2RGJ) |
-| Opened an account and paid it, with one signature | [`8ada0cc9...`](https://stellar.expert/explorer/testnet/tx/8ada0cc9a49ca36b0037825f8139787f44b08683a40c83b90dbf029aec2b41cc) |
-| Paid four people in one transaction, with no signature from them | [`65793519...`](https://stellar.expert/explorer/testnet/tx/65793519b789b43ab3caac2a6fc01145ec4705db0deca410793906e050912b29) |
+| Contract | [`CBW5TRCJ...2A4IEB`](https://stellar.expert/explorer/testnet/contract/CBW5TRCJ3O4PCQJDMJYJSHSD3HTBXSQGH7PUJFSV2QUYEV2UZD2A4IEB) |
+| Opened an account and paid it, with one signature | [`f914c024...`](https://stellar.expert/explorer/testnet/tx/f914c02421cfd1d2416432864d8bd967223e923f0c45a2414a5a6fdf095a1156) |
+| Paid four people in one transaction, with no signature from them | [`d4158236...`](https://stellar.expert/explorer/testnet/tx/d41582362e94964c1f5d56811922b114077b3711eda3bf4135e1dea40c3828a1) |
 
 `bun run verify` checks all of this against the code in this repository.
 
@@ -61,7 +61,7 @@ flowchart LR
 | It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
-| The contract keeps its money rules | `cargo test --locked` | 36 tests, one of them random calls in random order |
+| The contract keeps its money rules | `cargo test --locked` | 39 tests, one of them random calls in random order |
 | Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
 
 ## Use it for your own repayment

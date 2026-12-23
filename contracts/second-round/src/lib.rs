@@ -70,6 +70,8 @@ pub struct SecondRound;
 #[contractimpl]
 impl SecondRound {
     pub fn __constructor(env: Env, setup: Setup, file_hash: BytesN<32>, imports: Vec<Import>) {
+        // Otherwise anyone could publish a table under a known team's name.
+        setup.lead.require_auth();
         let periods_ok = (1..=MAX_NOTICE).contains(&setup.notice)
             && (1..=MAX_BUDGET_PERIOD).contains(&setup.budget_period);
         // No other Stellar asset can have this name: theirs is always "CODE:ISSUER".

@@ -236,3 +236,15 @@ fn debt_cannot_hide_behind_a_negative_sum() {
     let refused = refusal(&env, &tree.table, &tree.rows[0], &tree.proof(&env, 0));
     assert_eq!(refused, Some(RepayError::BadProof));
 }
+
+#[test]
+fn catch_up_cannot_be_more_than_the_debt() {
+    let env = Env::default();
+    let mut rows = sample(&env).rows;
+    rows.truncate(2);
+    // A hidden row owed nothing, with a huge catch-up, would soak up every deposit.
+    (rows[1].owed, rows[1].prior, rows[1].catch_up) = (0, 0, 1_000_000);
+    let tree = Tree::new(&env, rows);
+    let refused = refusal(&env, &tree.table, &tree.rows[0], &tree.proof(&env, 0));
+    assert_eq!(refused, Some(RepayError::BadProof));
+}
