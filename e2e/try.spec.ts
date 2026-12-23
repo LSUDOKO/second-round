@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 /** Waits for a button, or stops at once with the reason the page gives. */
@@ -20,5 +21,8 @@ test("a whole repayment on the real testnet @testnet", async ({ page }) => {
   await expect(page.locator(".story")).toContainText("Refused: claiming twice");
   // Ten transactions and the contract.
   await expect(page.locator(".story a")).toHaveCount(11);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   console.log(await page.locator('.story a[href*="/contract/"]').getAttribute("href"));
 });

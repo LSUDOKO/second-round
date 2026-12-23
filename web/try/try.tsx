@@ -111,7 +111,8 @@ function Try() {
             {phase === "running" && (chapters.at(-1)?.title ?? "Getting ready")}
             {phase === "sign" &&
               "Your turn. Dee is due 40 MOCK and cannot receive it yet. One signature opens what is missing and collects it."}
-            {phase === "done" && "Finished. Every link below is a real testnet transaction."}
+            {phase === "done" &&
+              "Finished. Each link below opens a public explorer, where you can check what happened."}
           </p>
         </div>
       </form>

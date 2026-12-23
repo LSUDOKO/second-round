@@ -558,12 +558,15 @@ input[type="radio"] {
 }
 .story {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
 }
 .story ol,
 .plainlist,
 .problems {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 0.4rem;
   padding-left: 1.5rem;
 }
