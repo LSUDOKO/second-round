@@ -88,9 +88,9 @@ Change: `bun run demo` creates throwaway accounts and runs two full rounds on te
 
 Files: `src/cli/import-comet.ts`, `data/comet/`.
 Change: read what was really paid from the ledger, not from a column in a file.
-- [ ] A saved snapshot makes it work offline. A live run gives the same totals or explains the difference.
-- [ ] It finds 506 BLND and 441 USDC payments on 23 October 2026, and lists the claimable balances still open.
-- [ ] Open balances are imported as paid. Balances taken back are imported as unpaid.
+- [x] A saved snapshot makes it work offline. A live run gives the same totals or explains the difference.
+- [x] It finds 506 BLND and 441 USDC payments on 23 October 2026, and lists the claimable balances still open.
+- [x] Open balances are imported as paid. Balances taken back are imported as unpaid.
 
 ## 9. Site
 
