@@ -1,0 +1,124 @@
+# Design
+
+Second Round repays a fixed list of people on Stellar as recovered money arrives in pieces. The recovery lead publishes a table of who is owed what. Each new deposit is shared out by one public rule, and anyone can send the payments.
+
+Status: unaudited hackathon software for testnet. Do not use it with real money.
+
+## Who it is for
+
+- **The recovery lead**, after an exploit. They have a table of debts, some of it already paid, and money that will come back in several parts.
+- **The person owed money**, who may have no trustline for the asset, or no account at all.
+
+The model case is public. After the August 2026 Comet exploit, one partial payment went out on 23 October 2026 as 514 transactions. Its table still shows 36.0M BLND and 474.8K USDC owed. We are not connected to that team, and no team has agreed to use this.
+
+## States and roles
+
+```mermaid
+stateDiagram-v2
+    [*] --> Notice: create
+    Notice --> Notice: replace_table (clock restarts)
+    Notice --> Cancelled: cancel
+    Notice --> Locked: time passes
+    Locked --> Locked: deposit, count, deliver, claim
+```
+
+| Function | Who | When |
+|---|---|---|
+| `create` (constructor) | deployer | once |
+| `replace_table`, `cancel` | lead | notice period only |
+| `deposit`, `count`, `deliver` | anyone | after the lock, for good |
+| `claim` | the payee signs, anyone sends | after the lock, for good |
+| `top_up` | anyone | after the lock, until the XLM budget ends |
+| `end_budget` | anyone; the rest goes to a fixed return address | after the budget ends |
+
+The lead has no power after the lock. There is no pause, upgrade or withdrawal function. The cost is that a share whose account can never receive stays locked in the contract.
+
+The notice period is not a vote. People can see the final table before money can enter. Only the lead can change it, and every change restarts the clock.
+
+## The payout rule
+
+Each row holds `owed`, `prior` (already paid before this contract) and `catch_up`. For one asset, `N` is the new money counted, `T` the total still owed and `C` the total catch-up.
+
+```
+due = floor(catch_up * min(N, C) / C)
+    + floor((owed - prior - catch_up) * max(0, N - C) / (T - C))
+```
+
+A part with a zero denominator is zero. A payment is `due` minus what this contract already sent to that row.
+
+**Catch-up goes first.** Some people were skipped in round one, usually because they could not receive. Without this step, new money meant for them is spread over everyone. In our model of the Comet table, 94 skipped people would get 4.7% of the BLND set aside for them. The importer sets `catch_up = max(0, floor(level * owed) - prior)`, where `level` is the published share that round one reached.
+
+## The table
+
+One Merkle sum tree per asset. Amounts are `i64` in the token's smallest unit, and products use `i128`.
+
+- Leaf: `sha256(0, claimant, pay_to, owed, prior, catch_up)`
+- Node: `sha256(1, left hash, left owed, left catch-up, right hash, right owed, right catch-up)`
+- Addresses are XDR, amounts are 8-byte big-endian, and empty places are zero leaves.
+- The path gives the row number, and the row number is the key for the paid record.
+- `claimant` is information. `pay_to` receives the money and is the only one who can sign a claim.
+
+The contract proves that a row belongs to the published table and that provable rows never add up to more than the total. It cannot know whether a row is real, repeated or missing. The public checker compares the table with its sources, and anyone can run it.
+
+`create` and `replace_table` check one sample row per asset, so a mistyped root, total or depth is refused before money can enter.
+
+## Contract rules
+
+1. Accept only Stellar Asset Contracts. The XLM contract must be the native asset.
+2. Refuse an empty import, a repeated asset, and a replacement with a different set of assets.
+3. Bound the notice and budget periods, and refuse zero.
+4. `deposit` takes at most what is still owed. `count` recognises tokens sent straight to the address; anything above the debt goes to the return address.
+5. `deliver`: a bad proof reverts the batch. A refused transfer skips that row, and the event names the row and the token's error code. The paid record is written only after the transfer succeeds.
+6. `claim` skips rows with nothing due before it touches a trustline or the budget. It fails unless it pays something in total. Without that check, empty claims from fresh addresses could drain the budget.
+7. The budget pays for one account opening per address and one trustline per address and asset. The payee's own XLM is tried first.
+8. The budget and an XLM repayment pool are separate counters.
+9. Our error codes start at 101, because a token's own codes are below 100 and look the same to a caller.
+10. One event per batch, not per row. The network's event limit is what caps the batch size.
+
+## What the prototypes showed
+
+Measured on testnet, Protocol 30, before this repository had code. Each result is one run.
+
+| Question | Result |
+|---|---|
+| Does one bad row stop a batch? | No, for a missing trustline, a missing account, a frozen trustline and a full trustline |
+| Rows in one transaction | 66 paid, 67 failed. We use 60, so 574 rows take 10 transactions |
+| Cost of a row | About 0.052 XLM the first time, 0.0006 XLM in later rounds |
+| Account, two trustlines and three payments with one signature | Works |
+| Can an archived paid record lead to a second payment? | Not in any case tried on a private network |
+
+A batch does fail as a whole if someone adds a trustline between simulation and sending. The client simulates, drops rows that would be skipped, simulates again, sends, and retries.
+
+## Stack
+
+| Part | Choice | Reason |
+|---|---|---|
+| Contract | Rust, `soroban-sdk` 30.0.0, Stellar CLI 30.0.1 | The event's versions |
+| Scripts, tests, site | Bun 1.4.4, TypeScript | One runtime, no Node.js needed |
+| Site | Vite and React, static files | No server or database is needed |
+| Client | `@stellar/stellar-sdk` 17.4.0 with generated bindings | |
+| Wallet | `@stellar/varial-sdk` alone | It signed for an address with no account. A multi-wallet kit added 402 packages and 642 MB to every install |
+| Errors | Sentry, off unless a DSN is set | Expected errors are not sent. Addresses, keys and signatures are removed first |
+
+We considered OpenZeppelin's Stellar distributor. It records "claimed" as yes or no per row, so it cannot pay in rounds, and its published version needs an older SDK.
+
+## Similar work
+
+| Project | What it does | What differs here |
+|---|---|---|
+| [Merkl](https://merkl.xyz) | Live on Stellar. Paid a compensation list in November 2026. The operator posts a new list each round and people claim | The debts are fixed once. Nobody posts a new list, and payments can be pushed to people |
+| Claimable balances | Built into Stellar. Comet used them for people who could not receive | No shared debt table or rule for the next deposit |
+| OpenZeppelin distributor | One claim per row | Counts earlier payments and pays in rounds |
+| Stellar Disbursement Platform | An organisation sends payouts | Needs an operator for every round |
+
+Ostium and Trevee repaid people in rounds on other chains, so rounds are not a new idea. We found no exploit repayment on Stellar that completed a second round, and no Stellar contract that fixes the debts, counts what was already paid and lets anyone deliver each new deposit up to the amount owed.
+
+## Known limits
+
+- The table is only as honest as the lead who publishes it.
+- An issuer can freeze a token held by any address, including the contract. Clawback assets are refused by the importer.
+- The contract cannot see payments made elsewhere. An open claimable balance is imported as paid, and listed.
+- If the table file is lost, nobody can prove a row. It is committed, attached to a release, and its hash is stored on-chain.
+- A stolen payee key means a stolen payout.
+- Tokens the contract was not created for cannot be recovered.
+- YieldBlox's BLND-USDC pool token is a custom contract, so it is not supported.
