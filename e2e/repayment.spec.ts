@@ -51,7 +51,7 @@ test("the Comet table is marked as a calculation", async ({ page }) => {
   expect(tables()).toBe(1);
   await expect(page.getByRole("heading", { name: "BLND" })).toBeVisible();
   const blnd = page.locator("section", { has: page.getByRole("heading", { name: "BLND" }) });
-  await expect(blnd.locator("tbody tr")).toHaveCount(25);
+  await expect(blnd.locator("tbody tr")).toHaveCount(10);
   await blnd.getByRole("button", { name: "Show all 570 rows" }).click();
   await expect(blnd.locator("tbody tr")).toHaveCount(570);
   await blnd.getByRole("textbox", { name: "Find an address" }).fill("ga2cr3");

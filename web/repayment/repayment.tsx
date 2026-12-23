@@ -25,7 +25,7 @@ const [COMET] = Object.values(
   }),
 );
 const REPO = "https://github.com/LSUDOKO/second-round/blob/main";
-const FIRST_ROWS = 25;
+const FIRST_ROWS = 10;
 
 /** Money typed by a visitor, or undefined while it is not an amount. */
 function parse(text: string): bigint | undefined {
@@ -320,8 +320,8 @@ function Comet({ url }: { url: string }) {
           ))}
           <Rule table={table}>
             <p>
-              Here the first step moves very little. The people that round missed were each due less
-              than 0.01.
+              Here the first step moves very little. The only people that round missed were due less
+              than 0.01 each.
             </p>
           </Rule>
           <section>

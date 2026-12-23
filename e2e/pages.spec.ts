@@ -12,7 +12,7 @@ for (const path of PAGES) {
       await page.goto(path);
       if (path === "/") {
         await page.getByRole("button", { name: /^Dee/ }).click();
-        await expect(page.getByText("What stops the rest")).toBeVisible();
+        await expect(page.getByText("Next step")).toBeVisible();
       }
       if (path === "/check/") {
         await page.getByRole("button", { name: "Check an example with mistakes" }).click();
