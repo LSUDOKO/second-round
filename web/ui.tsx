@@ -1,0 +1,141 @@
+import { type ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { type Live, readLive } from "./chain";
+import { addressLink, type Published, percent, portion, short } from "./tables";
+import "./site.css";
+
+const PAGES = [
+  ["/", "Look up"],
+  ["/try/", "Try it"],
+  ["/repayment/", "Repayment"],
+  ["/check/", "Check a table"],
+] as const;
+
+export function mount(path: string, page: ReactNode) {
+  const root = document.getElementById("root");
+  if (!root) throw new Error("The page has no root element");
+  createRoot(root).render(
+    <StrictMode>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <aside className="warning" aria-label="Warning">
+        Unaudited hackathon software, testnet only
+      </aside>
+      <header className="top">
+        <a className="name" href="/">
+          Second Round
+        </a>
+        <nav aria-label="Pages">
+          {PAGES.map(([href, label]) => (
+            <a key={href} href={href} aria-current={href === path ? "page" : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <main id="main" tabIndex={-1}>
+        {page}
+      </main>
+      <footer>
+        <p>
+          A hackathon project for Stellar. No recovery team runs it or has agreed to use it. Do not
+          send it real money.
+        </p>
+        <p>
+          <a href="https://github.com/LSUDOKO/second-round">Source code</a>
+        </p>
+      </footer>
+    </StrictMode>,
+  );
+}
+
+type Debt = { owed: bigint; prior: bigint; paid?: bigint; due?: bigint; more?: bigint };
+
+/**
+ * One debt drawn to the same width as every other, so the dashed line for what round one reached
+ * runs straight down a list. The numbers are always beside it, so screen readers skip it.
+ */
+export function Bar({
+  owed,
+  prior,
+  paid = 0n,
+  due = 0n,
+  more = 0n,
+  level,
+}: Debt & { level: number }) {
+  const parts = { before: prior, here: paid, due, more };
+  return (
+    <span className="bar" aria-hidden="true">
+      <span className="fill">
+        {Object.entries(parts).map(([name, amount]) => (
+          <span key={name} className={name} style={{ width: percent(portion(amount, owed)) }} />
+        ))}
+      </span>
+      <span className="level" style={{ left: percent(level) }} />
+    </span>
+  );
+}
+
+const KEY = {
+  before: "Paid before",
+  here: "Paid here",
+  due: "Due now",
+  more: "If more comes back",
+  level: "What round one reached",
+};
+
+export function Key({ show }: { show: (keyof typeof KEY)[] }) {
+  return (
+    <ul className="key" aria-hidden="true">
+      {show.map((name) => (
+        <li key={name}>
+          <span className={`swatch ${name}`} />
+          {KEY[name]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Address({ id, network }: { id: string; network: Published["network"] }) {
+  return (
+    <a className="address" href={addressLink(network, id)} title={id}>
+      {short(id)}
+    </a>
+  );
+}
+
+export type Reading =
+  { state: "loading" } | { state: "failed" } | { state: "ready"; live: Live; at: Date };
+
+/** The published repayment's state, read from testnet when the page opens and on request. */
+export function useLive(): [Reading, () => void] {
+  const [reading, setReading] = useState<Reading>({ state: "loading" });
+  const load = useCallback(() => {
+    setReading({ state: "loading" });
+    readLive().then(
+      (live) => setReading({ state: "ready", live, at: new Date() }),
+      () => setReading({ state: "failed" }),
+    );
+  }, []);
+  useEffect(load, [load]);
+  return [reading, load];
+}
+
+export function ReadingStatus({ reading, retry }: { reading: Reading; retry: () => void }) {
+  return (
+    <p className="reading" role="status">
+      {reading.state === "loading" && "Reading the contract on testnet."}
+      {reading.state === "ready" &&
+        `Read from the contract on testnet at ${reading.at.toLocaleTimeString()}. `}
+      {reading.state === "failed" &&
+        "Testnet did not answer, so what was paid here is not shown. The published table is still below. "}
+      {reading.state !== "loading" && (
+        <button type="button" className="plain" onClick={retry}>
+          Read again
+        </button>
+      )}
+    </p>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "second-round",
+  "compatibility_date": "2026-12-01",
+  // Static files only. No code runs on a server.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
