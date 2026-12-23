@@ -58,6 +58,7 @@ const payee = (claimants: { destination: string }[]) =>
   claimants.find((c) => c.destination !== PAYER)?.destination ?? "";
 const nameOf = (o: { asset_code?: string; asset_issuer?: string }) =>
   `${o.asset_code}:${o.asset_issuer}`;
+// Horizon's record of a creation has no balance ID. No two of these balances share all three.
 const keyOf = (asset: string, to: string, amount: string) => `${asset} ${to} ${amount}`;
 
 /** Reads round one from Horizon, and what has happened to its claimable balances since. */

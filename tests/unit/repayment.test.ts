@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Client } from "../../src/generated/client";
+import { toTable, toUnits } from "../../src/lib/debts";
 import { UserError } from "../../src/lib/errors";
-import { claimAll, deliver, type Pool } from "../../src/lib/repayment";
+import { hashOf, toJson } from "../../src/lib/file";
+import { checkTable, claimAll, deliver, type Pool } from "../../src/lib/repayment";
+import { buildTable } from "../../src/lib/table";
 
 const person = () => Keypair.random().publicKey();
 const [ANA, BEN, CAM] = [person(), person(), person()];
@@ -112,4 +115,38 @@ test("any other refusal stops at once", async () => {
   const failure = await collect(pool("CA", ANA), pool("CB", ANA)).catch((error) => error);
   expect(failure).toBeInstanceOf(UserError);
   expect(asked).toHaveLength(1);
+});
+
+/** A published table, and a contract that was given its hash and possibly other rows. */
+function published(owedInContract: string) {
+  const asset = `MOCK:${person()}`;
+  const table = (owed: string) =>
+    toTable(
+      {
+        name: "Test",
+        network: "testnet",
+        sources: [],
+        excluded: [],
+        roundOne: { [asset]: { paid: "0", of: "1" } },
+      },
+      [{ asset, claimant: ANA, payTo: ANA, owed: toUnits(owed), paid: 0n }],
+    );
+  const text = toJson(table("100"));
+  const { root, owed, catchUp } = buildTable(table(owedInContract).assets[0]?.rows ?? []).table;
+  const client = {
+    config: async () => ({ result: { file_hash: hashOf(text) } }),
+    asset: async () => ({ result: [{ root, owed, catch_up: catchUp }, {}] }),
+  } as unknown as Client;
+  return { client, text };
+}
+
+test("a table is accepted only if the contract has its hash and its rows", async () => {
+  const honest = published("100");
+  expect((await checkTable(honest.client, honest.text)).table.name).toBe("Test");
+  const edited = honest.text.replace('"Test"', '"Best"');
+  expect(checkTable(honest.client, edited)).rejects.toThrow("not the table file");
+
+  // The lead gives the hash and the rows separately, so they can disagree.
+  const mixed = published("1");
+  expect(checkTable(mixed.client, mixed.text)).rejects.toThrow("other rows");
 });

@@ -1,6 +1,6 @@
 import csv from "../../examples/debts.csv?raw";
 import incident from "../../examples/incident.json";
-import { problems } from "../../src/lib/check";
+import { type LeftOut, leftOut, problems } from "../../src/lib/check";
 import { type Incident, parseDebts, toTable } from "../../src/lib/debts";
 import { hashOf, parseTable, TableError, toJson } from "../../src/lib/file";
 import { buildTable } from "../../src/lib/table";
@@ -10,6 +10,7 @@ const hex = (bytes: Uint8Array) =>
 
 export type Report = {
   problems: string[];
+  leftOut: LeftOut[];
   hash: string;
   assets: { code: string; people: number; root: string }[];
 };
@@ -17,8 +18,10 @@ export type Report = {
 /** The same checks as `bun run check-table`. Throws a TableError for a file it cannot read. */
 export function check(table: string, source: string): Report {
   const file = read(table);
+  const debts = parseDebts(source);
   return {
-    problems: problems(file, parseDebts(source)),
+    problems: problems(file, debts),
+    leftOut: leftOut(file, debts),
     hash: hex(hashOf(table)),
     assets: file.assets.map(({ asset, rows }) => ({
       code: asset.split(":")[0] ?? asset,
