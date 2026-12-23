@@ -8,19 +8,15 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { KeypairSigner } from "@stellar/stellar-sdk/contract";
+import { HORIZON_URL, RPC_URL } from "./endpoints";
 import { UserError } from "./errors";
 
-export const RPC_URL = "https://soroban-testnet.stellar.org";
-export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+export * from "./endpoints";
 export const PASSPHRASE = Networks.TESTNET;
 export const server = new rpc.Server(RPC_URL);
 
 /** The most a transaction may cost, in stroops. Unused resource fees are refunded. */
 const MAX_FEE = "10000000";
-
-export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
-export const contractLink = (id: string) =>
-  `https://stellar.expert/explorer/testnet/contract/${id}`;
 
 export const contractId = (asset: Asset) => asset.contractId(PASSPHRASE);
 

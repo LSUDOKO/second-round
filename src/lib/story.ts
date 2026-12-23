@@ -10,11 +10,29 @@ import { claim, create, deliver, type Pool, send, toPools } from "./repayment";
 const DEMO_NOTICE_SECONDS = 20n;
 const DEMO_BUDGET_SECONDS = 365n * 24n * 60n * 60n;
 
-export type Say = (line: string) => void;
+/** One thing that happened. The command prints it and the site draws it. */
+export type Step = {
+  text: string;
+  /** This step opens a new part of the story. */
+  chapter?: true;
+  /** The transaction or contract on a public explorer. */
+  link?: string;
+  /** What each person has received from the contract so far. */
+  received?: Record<string, bigint>;
+};
+export type Say = (step: Step) => void;
 export type Published = {
   contract: string;
   table: TableFile;
   transactions: { step: string; hash: string }[];
+};
+
+/** Someone who can sign for one address. */
+export type Person = {
+  address: string;
+  signAuthEntry: SignAuthEntry;
+  /** Resolves when they are ready to sign. The site waits for a click here. */
+  ready?: () => Promise<void>;
 };
 
 /** Signs the way a browser wallet does: hash the request, sign it, return base64. */
@@ -29,22 +47,31 @@ export const signWith =
     };
   };
 
+export const personWith = (key: Keypair): Person => ({
+  address: key.publicKey(),
+  signAuthEntry: signWith(key),
+});
+
 /**
  * A whole repayment on testnet, with throwaway accounts and a mock asset.
  *
  * Four people are each owed 100. Round one, before this contract, paid Ana and Ben 40 each.
- * It skipped Cam, who has no trustline, and Dee, who has no account.
+ * It skipped Cam, who has no trustline, and Dee, who has no account. A visitor can play Dee.
  */
-export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
+export async function runStory(
+  wasm: Uint8Array,
+  say: Say,
+  dee: Person = personWith(Keypair.random()),
+): Promise<Published> {
   const transactions: Published["transactions"] = [];
   const did = (step: string, tx: string) => {
     transactions.push({ step, hash: tx });
-    say(`  ${step}\n    ${txLink(tx)}`);
+    say({ text: step, link: txLink(tx) });
   };
+  const chapter = (text: string) => say({ text, chapter: true });
 
-  say("Setting up throwaway accounts and a MOCK asset");
-  const [lead, issuer, ana, ben, cam, dee] = Array.from({ length: 6 }, () => Keypair.random()) as [
-    Keypair,
+  chapter("Setting up throwaway accounts and a MOCK asset");
+  const [lead, issuer, ana, ben, cam] = Array.from({ length: 5 }, () => Keypair.random()) as [
     Keypair,
     Keypair,
     Keypair,
@@ -54,7 +81,7 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
   const mock = new Asset("MOCK", issuer.publicKey());
   const token = contractId(mock);
   await server.fundAddress(lead.publicKey());
-  await submit(
+  const accounts = await submit(
     lead,
     [
       ...[issuer, ana, ben, cam].map((key) =>
@@ -72,9 +99,11 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
     ],
     [issuer, ana, ben],
   );
-  await submit(lead, [Operation.createStellarAssetContract({ asset: mock })]);
+  did("Opened the accounts and issued 1000 MOCK", accounts.hash);
+  const wrapped = await submit(lead, [Operation.createStellarAssetContract({ asset: mock })]);
+  did("Made MOCK usable by contracts", wrapped.hash);
 
-  say("\nPublishing who is owed what");
+  chapter("Publishing who is owed what");
   const name = `MOCK:${issuer.publicKey()}`;
   const incident: Incident = {
     name: "Demo repayment (MOCK money, throwaway accounts)",
@@ -83,13 +112,18 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
     excluded: [],
     roundOne: { [name]: { paid: "40", of: "100" } },
   };
-  const people = { Ana: [ana, "40"], Ben: [ben, "40"], Cam: [cam, "0"], Dee: [dee, "0"] } as const;
-  const debts = Object.values(people).map(([key, paid]) => ({
+  const people = {
+    Ana: { ...personWith(ana), before: "40" },
+    Ben: { ...personWith(ben), before: "40" },
+    Cam: { ...personWith(cam), before: "0" },
+    Dee: { ...dee, before: "0" },
+  };
+  const debts = Object.values(people).map(({ address, before }) => ({
     asset: name,
-    claimant: key.publicKey(),
-    payTo: key.publicKey(),
+    claimant: address,
+    payTo: address,
     owed: toUnits("100"),
-    paid: toUnits(paid),
+    paid: toUnits(before),
   }));
   const table = toTable(incident, debts);
   const [pool] = toPools(table) as [Pool];
@@ -100,18 +134,19 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
   });
   const contract = client.options.contractId;
   did("Created the repayment", created);
-  say(`  Contract ${contractLink(contract)}`);
+  say({ text: `Contract ${contract}`, link: contractLink(contract) });
 
   const balances = async () => {
     const held = await Promise.all(
-      Object.entries(people).map(async ([person, [key]]) => {
+      Object.entries(people).map(async ([name, { address }]) => {
         const { balanceEntry } = await server
-          .getAssetBalance(key.publicKey(), mock, PASSPHRASE)
+          .getAssetBalance(address, mock, PASSPHRASE)
           .catch(() => ({ balanceEntry: undefined }));
-        return `${person} ${fromUnits(BigInt(balanceEntry?.amount ?? 0))}`;
+        return [name, BigInt(balanceEntry?.amount ?? 0)] as const;
       }),
     );
-    say(`  Received here so far: ${held.join(", ")}`);
+    const list = held.map(([name, amount]) => `${name} ${fromUnits(amount)}`).join(", ");
+    say({ text: `Received here so far: ${list}`, received: Object.fromEntries(held) });
   };
   const deposit = (amount: string) =>
     send(client.deposit({ from: lead.publicKey(), asset: token, amount: toUnits(amount) }));
@@ -121,46 +156,51 @@ export async function runStory(wasm: Uint8Array, say: Say): Promise<Published> {
       (error: unknown) => error,
     );
     if (!(error instanceof UserError)) throw error ?? new Error(`${what} was not refused`);
-    say(`  Refused: ${what}. ${error.message}`);
+    say({ text: `Refused: ${what}. ${error.message}` });
   };
 
   await refused("a deposit during the notice period", deposit("80"));
   await waitUntil((await client.config()).result.locks_at);
-  say("  The table is now locked. The lead has no power left");
+  say({ text: "The table is now locked. The lead has no power left" });
 
-  say("\nFirst recovery: 80 MOCK comes back");
+  chapter("First recovery: 80 MOCK comes back");
   did("Deposited 80 MOCK", (await deposit("80")).hash);
   const budget = client.top_up({ from: lead.publicKey(), amount: toUnits("5") });
   did("Added 5 XLM to open accounts and trustlines", (await send(budget)).hash);
   for (const { skipped } of await deliver(client, pool)) {
-    say(`  Tried to pay everyone: ${skipped.length} people cannot receive MOCK yet`);
+    say({ text: `Tried to pay everyone: ${skipped.length} people cannot receive MOCK yet` });
   }
-  for (const [person, key] of [
-    ["Cam", cam],
-    ["Dee", dee],
-  ] as const) {
-    const claimed = await claim(client, [pool], key.publicKey(), signWith(key), toUnits("1.5"));
-    did(
-      `${person} signed once and was paid, with ${fromUnits(claimed.xlm)} XLM of help`,
-      claimed.hash,
-    );
-  }
+  const collect = async (name: "Cam" | "Dee"): Promise<void> => {
+    const { address, signAuthEntry, ready } = people[name];
+    await ready?.();
+    try {
+      const { hash: tx, xlm } = await claim(client, [pool], address, signAuthEntry, toUnits("1.5"));
+      did(`${name} signed once and was paid, with ${fromUnits(xlm)} XLM of help`, tx);
+    } catch (error) {
+      if (!ready || !(error instanceof UserError) || error.code !== "WalletDeclined") throw error;
+      say({ text: `${name} did not sign, so nothing moved. Signing again is safe` });
+      await collect(name);
+    }
+  };
+  await collect("Cam");
+  await collect("Dee");
   await balances();
-  say("  Cam and Dee were skipped in round one, so they were brought level first");
+  say({ text: "Cam and Dee were skipped in round one, so they were brought level first" });
 
-  say("\nSecond recovery: 120 MOCK comes back");
+  chapter("Second recovery: 120 MOCK comes back");
   did("Deposited 120 MOCK", (await deposit("120")).hash);
   for (const { hash: tx, paid } of await deliver(client, pool)) {
     if (tx) did(`Paid everyone ${fromUnits(paid)} MOCK in one transaction, no signatures`, tx);
   }
   await balances();
 
-  say("\nTrying to break it");
+  chapter("Trying to break it");
   const again = await deliver(client, pool);
-  say(`  Delivered again: ${fromUnits(again.reduce((sum, d) => sum + d.paid, 0n))} MOCK paid`);
+  const extra = again.reduce((sum, d) => sum + d.paid, 0n);
+  say({ text: `Delivered again: ${fromUnits(extra)} MOCK paid` });
   const forged = pool.rows.map((row) => ({ ...row, owed: row.owed * 2n }));
   await refused("a table with doubled debts", deliver(client, { ...pool, rows: forged }));
-  await refused("claiming twice", claim(client, [pool], dee.publicKey(), signWith(dee), 0n));
+  await refused("claiming twice", claim(client, [pool], dee.address, dee.signAuthEntry, 0n));
 
   return { contract, table, transactions };
 }
