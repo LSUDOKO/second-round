@@ -1,0 +1,94 @@
+import { expect, test } from "bun:test";
+import { StrKey } from "@stellar/stellar-sdk";
+import { problems } from "../../src/lib/check";
+import { fromUnits, type Incident, parseDebts, toTable, toUnits } from "../../src/lib/debts";
+import { parseTable, type TableFile, toJson } from "../../src/lib/file";
+import { due } from "../../src/lib/rule";
+import { buildTable, type Row } from "../../src/lib/table";
+import { shares } from "../../src/reference/calculator";
+
+const account = (n: number) => StrKey.encodeEd25519PublicKey(Buffer.alloc(32, n));
+const ISSUER = account(200);
+const ASSET = `MOCK:${ISSUER}`;
+const [ANA, BEN, CAM, DEE] = [account(1), account(2), account(3), account(4)];
+
+const incident: Incident = {
+  name: "Example",
+  network: "testnet",
+  sources: [],
+  excluded: [{ asset: ASSET, claimant: DEE, reason: "Asked to be left out" }],
+  roundOne: { [ASSET]: { paid: "40", of: "100" } },
+};
+const debts = parseDebts(`asset,claimant,pay_to,owed,paid
+${ASSET},${ANA},,100,40
+${ASSET},${BEN},${CAM},100,0
+${ASSET},${CAM},,50.5,20.2
+${ASSET},${DEE},,10,0
+`);
+const good = toTable(incident, debts);
+
+/** The good table with one edit to its rows. */
+function edited(edit: (rows: Row[]) => void): TableFile {
+  const file = structuredClone(good);
+  edit(file.assets[0]?.rows as Row[]);
+  return file;
+}
+const first = (rows: Row[]) => rows[0] as Row;
+
+test("a table built from its source has no problems and survives a round trip", () => {
+  expect(problems(good, debts)).toEqual([]);
+  expect(parseTable(toJson(good))).toEqual(good);
+  expect(good.assets[0]?.rows.map((r) => fromUnits(r.catchUp))).toEqual(["0", "40", "0"]);
+});
+
+test("the checker finds what the contract cannot see", () => {
+  const phantom = { claimant: account(9), payTo: account(9), owed: 9n, prior: 0n, catchUp: 3n };
+  const cases: [string, (rows: Row[]) => void][] = [
+    ["in the table twice", (rows) => rows.push(first(rows))],
+    ["not in the source", (rows) => rows.push(phantom)],
+    ["missing, with no reason", (rows) => rows.shift()],
+    ["owed a different amount", (rows) => (first(rows).owed += 1n)],
+    ["already paid a different amount", (rows) => (first(rows).prior -= 1n)],
+    ["wrong catch-up", (rows) => (first(rows).catchUp = 5n)],
+    ["different address", (rows) => (first(rows).payTo = BEN)],
+    ["destroys the tokens", (rows) => (first(rows).payTo = ISSUER)],
+  ];
+  for (const [problem, edit] of cases) {
+    expect(problems(edited(edit), debts).join("\n")).toContain(problem);
+  }
+});
+
+test("unusable records are refused with the line number", () => {
+  const line = (text: string) => () => parseDebts(`asset,claimant,pay_to,owed,paid\n${text}`);
+  const muxed = StrKey.encodeMed25519PublicKey(Buffer.alloc(40, 1));
+  expect(line(`${ASSET},${muxed},,1,0`)).toThrow("Line 2: M");
+  expect(line(`${ASSET},nobody,,1,0`)).toThrow("not a Stellar address");
+  expect(line(`MOCK,${ANA},,1,0`)).toThrow("not an asset");
+  expect(line(`${ASSET},${ANA},,1.12345678,0`)).toThrow("seven decimals");
+  expect(line(`${ASSET},${ANA},,-1,0`)).toThrow("not an amount");
+  expect(line(`${ASSET},${ANA},,1`)).toThrow("five columns");
+  expect(() => parseDebts("who,what")).toThrow("first line");
+});
+
+test("amounts keep every digit", () => {
+  for (const text of ["0", "1", "0.0000001", "922337203685.4775807", "12.5"]) {
+    expect(fromUnits(toUnits(text))).toBe(text);
+  }
+});
+
+test("the separate calculator agrees at every amount of new money", () => {
+  const { rows } = good.assets[0] as { rows: Row[] };
+  const { table } = buildTable(rows);
+  const published = JSON.parse(toJson(good));
+  for (let i = 0n; i <= 1000n; i++) {
+    const money = (table.owed * i) / 1000n;
+    expect(shares(published, ASSET, money)).toEqual(rows.map((row) => due(table, row, money)));
+  }
+});
+
+test("the separate calculator shares no code with the product", async () => {
+  const source = await Bun.file(
+    new URL("../../src/reference/calculator.ts", import.meta.url),
+  ).text();
+  expect(new Bun.Transpiler({ loader: "ts" }).scanImports(source)).toEqual([]);
+});

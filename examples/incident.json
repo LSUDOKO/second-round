@@ -1,0 +1,12 @@
+{
+  "name": "Example",
+  "network": "testnet",
+  "sources": ["examples/debts.csv"],
+  "excluded": [],
+  "roundOne": {
+    "MOCK:GDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRQIQ": {
+      "paid": "40",
+      "of": "100"
+    }
+  }
+}
