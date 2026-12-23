@@ -50,6 +50,15 @@ export function parseDebts(csv: string): Debt[] {
   });
 }
 
+export const toCsv = (debts: Debt[]): string =>
+  [
+    COLUMNS.join(","),
+    ...debts.map((d) =>
+      [d.asset, d.claimant, d.payTo, fromUnits(d.owed), fromUnits(d.paid)].join(","),
+    ),
+    "",
+  ].join("\n");
+
 export type Incident = Omit<TableFile, "assets"> & {
   /** For each asset, the share round one reached, in any unit: { paid: "41", of: "100" }. */
   roundOne: Record<string, { paid: string; of: string }>;

@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!fixtures", "!target", "!deployments", "!src/generated"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!fixtures",
+      "!target",
+      "!deployments",
+      "!data",
+      "!src/generated"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

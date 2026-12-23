@@ -15,6 +15,7 @@
     "test": "bun test tests/unit",
     "build-table": "bun src/cli/build-table.ts",
     "check-table": "bun src/cli/check-table.ts",
+    "import-comet": "bun src/cli/import-comet.ts",
     "generate": "stellar-js generate --wasm deployments/second_round.wasm --output-dir target/client --contract-name second-round --overwrite && cp target/client/src/*.ts src/generated/"
   },
   "devDependencies": {
