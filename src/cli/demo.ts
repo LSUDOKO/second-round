@@ -1,6 +1,7 @@
 import { explain, UserError } from "../lib/errors";
 import { toJson } from "../lib/file";
 import { runStory } from "../lib/story";
+import { report } from "./report";
 
 const SAVED = new URL("../../deployments/testnet.json", import.meta.url);
 const TABLE = new URL("../../deployments/testnet-table.json", import.meta.url);
@@ -24,7 +25,10 @@ try {
   }
 } catch (failure) {
   const error = explain(failure);
-  if (!(error instanceof UserError)) throw error;
+  if (!(error instanceof UserError)) {
+    await report(error);
+    throw error;
+  }
   console.error(`\n${error.message}`);
   if (error.code !== "NetworkDown" && error.code !== "NetworkBusy") process.exit(1);
   const saved: { date: string; lines: string[] } = await Bun.file(SAVED).json();
