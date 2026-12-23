@@ -4,6 +4,7 @@ import { getNetworkDetails, isConnected, requestAccess, signAuthEntry } from "@s
 import wasmUrl from "../../deployments/second_round.wasm?url";
 import { explain, UserError } from "../../src/lib/errors";
 import { type Person, personWith, runStory, type Say } from "../../src/lib/story";
+import { report } from "../report";
 
 /** Something about the wallet that the visitor can put right. */
 class WalletProblem extends Error {}
@@ -39,5 +40,6 @@ export function describe(thrown: unknown): string {
   const error = explain(thrown);
   if (error instanceof UserError || error instanceof WalletProblem) return error.message;
   console.error(error);
+  report(error);
   return "Something failed that we did not expect. The details are in the browser console.";
 }

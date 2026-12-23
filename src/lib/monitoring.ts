@@ -29,7 +29,9 @@ function beforeSend(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
   if (isExpected(hint.originalException)) return null;
   // sdkProcessingMetadata stays on this machine, and it can contain itself.
   const { sdkProcessingMetadata, server_name, ...rest } = event;
-  return { ...scrub(rest), sdkProcessingMetadata };
+  // Sentry adds a city worked out from the connection, unless there is a place already.
+  const user = { geo: { region: "not recorded" } };
+  return { ...scrub(rest), user, sdkProcessingMetadata };
 }
 
 const off = { inputs: false, outputs: false };

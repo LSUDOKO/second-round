@@ -45,4 +45,6 @@ removing a check, and at least one test failed each time.
 ## Data we collect
 
 None by default. If you set a Sentry DSN, bugs are reported after keys, addresses, signatures and hashes are
-removed. `tests/unit/monitoring.test.ts` checks the bytes that are sent.
+removed. `tests/unit/monitoring.test.ts` checks the bytes that are sent. The site
+downloads Sentry only when a bug happens. No city, address or visit is recorded.
+
