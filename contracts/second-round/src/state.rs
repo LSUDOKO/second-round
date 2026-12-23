@@ -44,6 +44,16 @@ enum Key {
     Pool(Address),
     /// Sent so far to (asset, row).
     Paid(Address, u32),
+    Granted(Grant),
+}
+
+/// Help from the XLM budget that each payee can get once.
+#[contracttype]
+#[derive(Clone)]
+pub enum Grant {
+    Account(Address),
+    /// (asset, payee)
+    Trustline(Address, Address),
 }
 
 impl Config {
@@ -127,6 +137,14 @@ pub fn paid(env: &Env, asset: &Address, row: u32) -> i64 {
 
 pub fn save_paid(env: &Env, asset: &Address, row: u32, total: i64) {
     save_forever(env, &Key::Paid(asset.clone(), row), &total);
+}
+
+pub fn is_granted(env: &Env, grant: &Grant) -> bool {
+    env.storage().persistent().has(&Key::Granted(grant.clone()))
+}
+
+pub fn save_grant(env: &Env, grant: &Grant) {
+    save_forever(env, &Key::Granted(grant.clone()), &());
 }
 
 /// Persistent entries are archived when they lapse, never deleted, so a paid record cannot

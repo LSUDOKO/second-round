@@ -5,6 +5,7 @@
 #[cfg(test)]
 extern crate std;
 
+mod claim;
 mod error;
 mod event;
 mod pay;
@@ -19,8 +20,9 @@ use soroban_sdk::{
     BytesN, Env, Executable, String, Vec,
 };
 
+pub use claim::Claim;
 pub use error::RepayError;
-use event::{CancelledEvent, Counted, Delivered, Published};
+use event::{Cancelled, Counted, Delivered, Published};
 use pay::{pay, pending, send};
 pub use state::{Config, Pool};
 use table::STEP;
@@ -115,7 +117,7 @@ impl SecondRound {
             ..config
         }
         .save(&env);
-        CancelledEvent {}.publish(&env);
+        Cancelled {}.publish(&env);
     }
 
     /// Adds money. Takes at most what is still owed, and returns what it took.
@@ -215,6 +217,13 @@ impl SecondRound {
         }
         .publish(&env);
         Delivery { paid, skipped }
+    }
+
+    /// Pays every listed row to `pay_to`, opening the account and trustlines it needs.
+    /// `pay_to` signs and anyone can send it. All or nothing, except that rows with nothing due
+    /// are passed over. `max_xlm` limits the budget used, and the result is what was used.
+    pub fn claim(env: Env, pay_to: Address, claims: Vec<Claim>, max_xlm: i64) -> i64 {
+        claim::claim(&env, pay_to, claims, max_xlm)
     }
 
     /// Adds XLM that opens accounts and trustlines for payees.

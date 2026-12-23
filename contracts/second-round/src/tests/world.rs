@@ -1,6 +1,6 @@
 //! A small ledger for contract tests: native XLM, one repaid asset, and people.
 use soroban_sdk::{
-    testutils::{Address as _, IssuerFlags, Ledger as _},
+    testutils::{Address as _, EnvTestConfig, IssuerFlags, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{
@@ -43,9 +43,14 @@ pub struct World<'a> {
 }
 
 pub fn new_env() -> Env {
-    let env = Env::default();
+    let env = Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
     env.mock_all_auths();
     env.cost_estimate().budget().reset_unlimited();
+    // The test ledger starts with no reserve. Both public networks use half an XLM.
+    env.ledger()
+        .with_mut(|ledger| ledger.base_reserve = (XLM / 2) as u32);
     env
 }
 
@@ -220,3 +225,10 @@ impl World<'_> {
 pub fn file_hash(env: &Env, n: u8) -> BytesN<32> {
     BytesN::from_array(env, &[n; 32])
 }
+
+/// Stands in for a payee that is a contract, such as a lockup or a multisig wallet.
+#[soroban_sdk::contract]
+pub struct Vault;
+
+#[soroban_sdk::contractimpl]
+impl Vault {}

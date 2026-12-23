@@ -8,7 +8,7 @@ pub struct Published {
 }
 
 #[contractevent]
-pub struct CancelledEvent {}
+pub struct Cancelled {}
 
 /// New money was added to a pool. `returned` is what was above the debt.
 #[contractevent]
@@ -28,4 +28,12 @@ pub struct Delivered {
     pub asset: Address,
     pub paid: i64,
     pub skipped: Vec<(u32, u32)>,
+}
+
+/// A payee collected what they were due. `xlm` is what the budget gave them.
+#[contractevent]
+pub struct Claimed {
+    #[topic]
+    pub pay_to: Address,
+    pub xlm: i64,
 }
