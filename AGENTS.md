@@ -24,7 +24,7 @@ For people and coding agents.
 1. `stellar contract build --locked`, then copy the wasm to `deployments/second_round.wasm`.
 2. `bun run generate` rewrites `src/generated`. Do not edit that folder by hand.
 3. `bun run demo --save` publishes a new run, and `bun run verify` checks it.
-4. `bun run rehearse` does the same at full size.
+4. `bun run rehearse` does the same at full size and saves it for `verify`.
 
 CI fails if the committed wasm or client does not match the source.
 

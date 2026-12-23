@@ -57,8 +57,8 @@ flowchart LR
 | Claim | How to check it | Expect |
 |---|---|---|
 | It works from start to finish | `bun run demo` | A new contract and 7 linked transactions |
-| The deployed code is this code | `bun run verify` | 15 lines starting with PASS |
-| It handles a real incident's size | The last two lines of `bun run verify`, or run it again with `bun run rehearse` | 570 throwaway accounts paid twice, 10 transactions each time |
+| The deployed code is this code, and the ledger shows who was paid what | `bun run verify` | PASS on every line, for two saved runs |
+| It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
 | The contract keeps its money rules | `cargo test --locked` | 36 tests, one of them random calls in random order |
@@ -74,6 +74,7 @@ bun run check-table table.json debts.csv                 # anyone can compare th
 bun run repay create table.json                          # publish it
 bun run repay deposit <contract> <asset> <amount>
 bun run repay deliver <contract> table.json
+bun run repay claim <contract> table.json                # for someone who could not be paid
 ```
 
 ## What is real, and what is not

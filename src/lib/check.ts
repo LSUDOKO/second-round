@@ -9,6 +9,12 @@ export function problems(file: TableFile, debts: Debt[]): string[] {
   const found: string[] = [];
   const excluded = new Set(file.excluded.map((e) => `${e.asset} ${e.claimant}`));
 
+  const listed = new Set(file.assets.map((a) => a.asset));
+  if (listed.size !== file.assets.length) found.push("An asset is in the table twice");
+  for (const asset of new Set(debts.map((d) => d.asset))) {
+    if (!listed.has(asset)) found.push(`${asset} is in the source but not in the table`);
+  }
+
   for (const { asset, roundOne, rows } of file.assets) {
     const issuer = toAsset(asset).getIssuer();
     const code = asset.split(":")[0];

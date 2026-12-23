@@ -107,6 +107,9 @@ export async function deliver(
   return done;
 }
 
+const toSkips = (delivery: { skipped: [number, number][] }) =>
+  delivery.skipped.map(([row, code]) => ({ row, code }));
+
 async function deliverBatch(
   client: Client,
   { asset, rows }: Pool,
@@ -122,12 +125,13 @@ async function deliverBatch(
 
   for (let tries = 1; ; tries++) {
     const trial = read(await call(batch));
-    const skipped = trial.skipped.map(([row, code]) => ({ row, code }));
+    const skipped = toSkips(trial);
     if (trial.paid === 0n) return { paid: 0n, skipped };
     const payable = batch.filter((i) => !skipped.some(({ row }) => row === i));
     try {
       const { hash, result } = await send(call(payable));
-      return { hash, paid: result.paid, skipped };
+      // Something may have changed since the simulation, so the real result counts too.
+      return { hash, paid: result.paid, skipped: [...skipped, ...toSkips(result)] };
     } catch (error) {
       // A payee who adds a trustline after the simulation changes what the batch touches, and
       // the network then refuses all of it. Nothing was paid, so start again.

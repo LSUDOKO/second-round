@@ -62,6 +62,22 @@ export async function submit(
   return { hash: sent.hash, value: done.returnValue };
 }
 
+/** Reads from Horizon, which keeps transactions for longer than the RPC does. */
+export async function horizon<T>(path: string): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      const response = await fetch(HORIZON_URL + path, { signal: AbortSignal.timeout(15_000) });
+      if (response.status === 404) throw new UserError("NotFound");
+      if (response.ok) return (await response.json()) as T;
+      throw new Error(`Horizon answered ${response.status}`);
+    } catch (cause) {
+      if (cause instanceof UserError) throw cause;
+      if (tries === 4) throw new UserError("NetworkBusy", { cause });
+      await sleep(tries * 1000);
+    }
+  }
+}
+
 /** Waits until the ledger's own clock passes `time`, in seconds. */
 export async function waitUntil(time: bigint): Promise<void> {
   while (BigInt((await server.getLatestLedger()).closeTime) < time) await sleep(2000);
