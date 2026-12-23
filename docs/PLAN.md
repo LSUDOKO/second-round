@@ -108,7 +108,7 @@ Files: `src/lib/{errors,monitoring}.ts` and one entry per runtime.
 Change: real bugs are reported. Expected errors get a plain sentence and are not sent.
 - [x] Without a DSN, nothing leaves the machine.
 - [x] Planted addresses, keys and signatures are absent from the raw bytes sent.
-- [ ] A test error arrives in the real project with a readable stack trace.
+- [x] A test error arrives in the real project with a readable stack trace.
 
 ## 11. Documentation and security
 

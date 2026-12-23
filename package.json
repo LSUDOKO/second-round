@@ -24,12 +24,14 @@
     "preview": "vite preview --configLoader native --port 4180 --strictPort",
     "e2e": "playwright test --grep-invert @testnet",
     "e2e:testnet": "playwright test --grep @testnet",
-    "check:web": "bun run lint && bun run typecheck && bun run test && bun run build"
+    "check:web": "bun run lint && bun run typecheck && bun run test && bun run build",
+    "release": "bun run build && sentry sourcemap upload dist && find dist -name '*.map' -delete && bunx wrangler@4.177.0 deploy"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.66.1",
+    "@sentry/browser": "11.29.0",
     "@stellar/varial-sdk": "7.0.0",
     "@types/bun": "1.5.0",
     "@types/react": "19.3.4",

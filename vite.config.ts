@@ -4,6 +4,8 @@ import { HORIZON_URL, RPC_URL } from "./src/lib/endpoints";
 import { contractReads } from "./web/reads";
 
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
+/** Without one, the site cannot report errors at all. */
+const dsn = process.env.VITE_SENTRY_DSN;
 
 /**
  * Encodes the contract reads of the published repayment when the site is built. The pages that
@@ -30,7 +32,7 @@ const policy: Plugin = {
         "http-equiv": "Content-Security-Policy",
         content: [
           "default-src 'self'",
-          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${FRIENDBOT_URL}`,
+          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${FRIENDBOT_URL} ${dsn ? new URL(dsn).origin : ""}`,
           "object-src 'none'",
           "base-uri 'none'",
         ].join("; "),
@@ -49,6 +51,8 @@ export default defineConfig({
   build: {
     outDir: "../dist",
     emptyOutDir: true,
+    // `bun run release` sends these to Sentry and then deletes them.
+    sourcemap: dsn ? "hidden" : false,
     // The Stellar SDK is larger than the default limit. It is only loaded for a run or a check.
     chunkSizeWarningLimit: 600,
     rolldownOptions: {

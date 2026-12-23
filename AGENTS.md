@@ -10,6 +10,9 @@ For people and coding agents.
   `bun run build && PW_CHANNEL=chrome bun run e2e`. `bun run e2e:testnet` makes one real repayment.
 - The first page must not import the Stellar SDK. A browser test enforces it.
 
+- `bun run release` builds the site, sends its source maps to Sentry and publishes it. It needs `VITE_SENTRY_DSN`
+  and a login for Sentry and Cloudflare. Without a DSN the site cannot report errors at all.
+
 ## Where a rule lives
 
 | Rule | Contract | Client | Kept the same by |

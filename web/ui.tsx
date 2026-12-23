@@ -1,6 +1,7 @@
 import { type ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type Live, readLive } from "./chain";
+import { watch } from "./report";
 import { addressLink, type Published, percent, portion, short } from "./tables";
 import "./site.css";
 
@@ -14,7 +15,12 @@ const PAGES = [
 export function mount(path: string, page: ReactNode) {
   const root = document.getElementById("root");
   if (!root) throw new Error("The page has no root element");
-  createRoot(root).render(
+  watch();
+  const onUncaughtError = (error: unknown) => {
+    reportError(error);
+    root.textContent = "This page failed. Reload it to try again.";
+  };
+  createRoot(root, { onUncaughtError }).render(
     <StrictMode>
       <a className="skip" href="#main">
         Skip to content
