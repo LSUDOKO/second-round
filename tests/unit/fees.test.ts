@@ -9,10 +9,13 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
+import open from "../../deployments/open.json";
 import saved from "../../deployments/testnet.json";
+import { FORWARDER } from "../../src/lib/bridge";
 import { PASSPHRASE } from "../../src/lib/network";
 import { OBJECTIONS } from "../../src/lib/objections";
 import { parseCall } from "../../worker/fees";
+import crossed from "./circle-message.json";
 
 const me = Keypair.random().publicKey();
 const func = (name: string, contract = saved.contract) =>
@@ -72,6 +75,22 @@ test("the service pays for an objection, but only in the contract that keeps the
     );
   expect(parseCall(to(OBJECTIONS)).name).toBe("object");
   expect(() => parseCall(to(saved.contract))).toThrow("only pays the fee");
+});
+
+test("the service brings in money from another chain, but only for the repayment it names", () => {
+  const crossing = (contract: string, message: string) =>
+    envelope(
+      Operation.invokeContractFunction({
+        contract,
+        function: "mint_and_forward",
+        args: [message, crossed.attestation].map((one) =>
+          xdr.ScVal.scvBytes(Uint8Array.fromHex(one.slice(2))),
+        ),
+      }),
+    );
+  expect(parseCall(crossing(FORWARDER, crossed.message)).contract).toBe(open.contract);
+  expect(() => parseCall(crossing(FORWARDER, "0x00"))).toThrow("does not say where");
+  expect(() => parseCall(crossing(saved.contract, crossed.message))).toThrow("only pays the fee");
 });
 
 test("the service pays for nothing else, and never signs as itself for someone", () => {
