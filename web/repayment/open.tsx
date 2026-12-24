@@ -235,6 +235,14 @@ function Facts({ contract, opened }: { contract: string; opened: Opened }) {
               ? `In its notice period until ${locksAt.toLocaleString()}. The lead can still change the table.`
               : "Locked. The table can no longer change, and the lead has no power left."}
         </dd>
+        <dt>Objections</dt>
+        <dd>
+          <a href={`/check/?do=object&contract=${contract}`}>
+            {locksAt > new Date()
+              ? "Read them, or object"
+              : "Read what people said before it locked"}
+          </a>
+        </dd>
         <dt>XLM left to help people open accounts and trustlines</dt>
         <dd>{money(budget)}</dd>
         <dt>Table hash (SHA-256)</dt>

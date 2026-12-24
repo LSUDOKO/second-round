@@ -782,6 +782,26 @@ summary {
   font-size: 1.25rem;
 }
 
+/* Objections */
+.said {
+  display: grid;
+  gap: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.said li {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+blockquote {
+  margin: 0;
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+}
+
 /* Check or build a table */
 .claim input[type="file"] {
   margin-bottom: 0.6rem;
