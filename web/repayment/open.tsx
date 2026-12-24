@@ -4,6 +4,7 @@ import columns from "../art/columns.webp";
 import { BLOCKED } from "../standing";
 import { type Debts, money } from "../tables";
 import { Address, Intro } from "../ui";
+import { Audit } from "./audit";
 import { Asset, Hash, Rule } from "./parts";
 import type { Opened } from "./tools";
 
@@ -70,6 +71,7 @@ export function Open({ contract }: { contract: string }) {
           {ready.table.assets.map((debts, i) => (
             <Asset key={debts.asset} table={ready.table} debts={debts} pool={ready.pools[i]} />
           ))}
+          <Audit contract={contract} table={ready.table.text} />
           <Rule table={ready.table} />
           <Facts contract={contract} opened={ready} />
         </>

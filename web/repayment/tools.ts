@@ -1,3 +1,4 @@
+import { audit } from "../../src/lib/audit";
 import { toAsset } from "../../src/lib/file";
 import { contractId } from "../../src/lib/network";
 import { checkRepayment, connect, deliver, read } from "../../src/lib/repayment";
@@ -48,3 +49,6 @@ export async function sendTo(
   );
   return { hash: sent?.hash, paid: sent?.paid ?? 0n };
 }
+
+export const auditOf = async (contract: string, text: string, progress: (found: number) => void) =>
+  audit(contract, text, await wasm(), progress);
