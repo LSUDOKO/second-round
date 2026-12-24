@@ -8,6 +8,7 @@ declare module "cloudflare:workers" {
   type DurableStorage = {
     get<T>(key: string): Promise<T | undefined>;
     put(key: string, value: unknown): Promise<void>;
+    setAlarm(time: number): Promise<void>;
   };
 }
 declare module "*.wasm" {

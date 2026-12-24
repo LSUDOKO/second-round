@@ -2,8 +2,11 @@ import { DurableObject } from "cloudflare:workers";
 import wasm from "../deployments/second_round.wasm";
 import { explain, UserError } from "../src/lib/errors";
 import { hashOf, TableError } from "../src/lib/file";
-import { checkRepayment } from "../src/lib/repayment";
+import { submit } from "../src/lib/network";
+import { BATCH, checkRepayment, type Payer } from "../src/lib/repayment";
+import { sendWaiting } from "../src/lib/state";
 import { account, pay } from "./fees";
+import { patrol, watch } from "./patrol";
 
 type Env = {
   DESK: { getByName(name: string): Desk };
@@ -19,11 +22,13 @@ const MAX_WAITING = 10;
 const BUSY = { status: 503, body: { error: "Many people are waiting. Try again in a minute." } };
 
 /**
- * Keeps published tables, so that a link is enough to claim, and pays network fees, so that a
- * person with no XLM can. It cannot change a table: it is found by its hash, and whoever reads it
+ * Keeps published tables, so that a link is enough to claim. Pays network fees, so that a person
+ * with no XLM can. Sends money that is waiting, so that nobody has to press a button. It cannot
+ * change a table: it is found by its hash, and whoever reads it
  * compares that hash with the contract's.
  */
 export class Desk extends DurableObject<Env> {
+  /** An account can only send one call at a time, so each waits for the one before. */
   private last: Promise<unknown> = Promise.resolve();
   private waiting = 0;
 
@@ -33,19 +38,38 @@ export class Desk extends DurableObject<Env> {
       await checkRepayment(contract, text, new Uint8Array(wasm));
       const hash = hashOf(text).toHex();
       await this.ctx.storage.put(`table ${hash}`, text);
+      await watch(this.ctx.storage, { contract, hash });
       return { hash };
     });
   }
 
-  /** Pays the fee of one claim or delivery. An account can only send one call at a time. */
+  /** Pays people in the shared repayments when money arrives, or when they open a trustline. */
+  async alarm(): Promise<void> {
+    await patrol(this.ctx.storage, async ({ contract, hash }) => {
+      const text = (await this.table(hash)) ?? "";
+      const { config, table } = await checkRepayment(contract, text, new Uint8Array(wasm));
+      if (config.cancelled) return "over";
+      if (Number(config.locks_at) * 1000 > Date.now()) return "quiet";
+      const payer: Payer = (call) =>
+        this.inTurn(async () => submit(await account(this.ctx.storage), [call]));
+      // One transaction for each asset, so that a visit stays short.
+      return (await sendWaiting(contract, table, payer, BATCH)).length ? "paid" : "quiet";
+    });
+  }
+
+  /** Pays the fee of one claim or delivery. */
   async pay(text: string): Promise<Answer> {
     if (this.waiting >= MAX_WAITING) return BUSY;
     this.waiting++;
-    const turn = this.last.then(() =>
+    return this.inTurn(() =>
       answer(async () => pay(await account(this.ctx.storage), text, new Uint8Array(wasm))),
-    );
-    this.last = turn;
-    return turn.finally(() => this.waiting--);
+    ).finally(() => this.waiting--);
+  }
+
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const turn = this.last.then(work);
+    this.last = turn.catch(() => {});
+    return turn;
   }
 
   async table(hash: string): Promise<string | undefined> {

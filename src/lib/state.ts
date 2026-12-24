@@ -4,7 +4,7 @@ import { UserError } from "./errors";
 import type { TableFile } from "./file";
 import { inBatches, server } from "./network";
 import { type Block, blockedBy } from "./receive";
-import { connect, read, toPools } from "./repayment";
+import { connect, deliver, type Payer, type Pool, read, toPools } from "./repayment";
 import { due } from "./rule";
 
 export type PoolState = {
@@ -86,4 +86,28 @@ export async function readState(contract: string, table: TableFile) {
     const pool = pools[i] as PoolState;
     return { ...pool, waiting: findWaiting(debts, pool, payees) };
   });
+}
+
+/**
+ * Sends everyone who can receive it what is waiting for them, up to `most` people for each asset.
+ * It keeps no record of its own: the contract knows who was paid, so running it again is safe.
+ */
+export async function sendWaiting(
+  contract: string,
+  table: TableFile,
+  payer: Payer,
+  most = Number.POSITIVE_INFINITY,
+): Promise<{ asset: string; hash: string; paid: bigint }[]> {
+  const pools = toPools(table);
+  const sent: { asset: string; hash: string; paid: bigint }[] = [];
+  for (const [i, { waiting }] of (await readState(contract, table)).entries()) {
+    const ready = waiting.filter(({ block }) => !block).map(({ row }) => row);
+    if (!ready.length) continue;
+    const pool = pools[i] as Pool;
+    const done = await deliver(connect(contract), pool, ready.slice(0, most), payer);
+    for (const { hash, paid } of done) {
+      if (hash) sent.push({ asset: table.assets[i]?.asset ?? "", hash, paid });
+    }
+  }
+  return sent;
 }

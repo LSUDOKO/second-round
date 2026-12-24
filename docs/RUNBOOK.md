@@ -73,8 +73,11 @@ bun run repay status <contract> table.json
 `deliver` pays 60 people in each transaction. It lists people who could not be paid and why. Their share waits.
 Running it twice is safe: the second run pays nothing.
 
-Someone who cannot receive yet can collect on the site: send them `/claim/?contract=<contract>` and the table
-file. Their account does not have to exist. The same from the command line:
+You can also leave this to a machine. Once `repay share` has put the table online, our service looks at the
+repayment every few minutes and pays whoever can be paid, also someone who opens a trustline later. It looks after the
+20 repayments that were shared last. `bun run repay watch <contract> table.json` does the same from your own computer.
+
+Someone who cannot receive yet can collect on the site: send them `/claim/?contract=<contract>`. Their account does not have to exist. The same from the command line:
 
 ```bash
 export SECOND_ROUND_PAYEE_SECRET=...   # the key of the person who is owed
