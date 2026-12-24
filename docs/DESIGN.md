@@ -83,7 +83,7 @@ table before it locks. The repayment does not know about it, so a mistake there 
 - An objection needs the signature of the address it names. That address does not have to be in the table.
 - It is only taken while the table can still change, which the contract reads from the repayment itself.
 - It stores the hash of the table it is about, so a reader can see whether the lead has changed the table since.
-- Only the repayment's lead can answer. Nobody can delete an objection. Its author can mark it as settled.
+- Only the repayment's lead can answer. Nobody else can change or delete an objection. Its author can mark it as settled, or replace it with a new text, which also removes the answer.
 - Each address has one objection for each repayment. This limits spam to one entry for each account, but does not stop it.
 - An objection does not block the lock. If it did, one person could stop everyone's repayment.
 
@@ -119,12 +119,12 @@ We considered OpenZeppelin's Stellar distributor. It records "claimed" as yes or
 
 | Project | What it does | What differs here |
 |---|---|---|
-| [Merkl](https://merkl.xyz) | Live on Stellar. Paid a compensation list in November 2026. The operator posts a new list each round and people claim | The debts are fixed once. Nobody posts a new list, and payments can be pushed to people |
+| [Merkl](https://merkl.xyz) | Live on Stellar. Paid a compensation list on 17 September and another on 19 November 2026. The operator posts a new list each round and people claim | The debts are fixed once. Nobody posts a new list, and payments can be pushed to people |
 | Claimable balances | Built into Stellar. Comet used them for people who could not receive | No shared debt table or rule for the next deposit |
 | OpenZeppelin distributor | One claim per row | Counts earlier payments and pays in rounds |
 | Stellar Disbursement Platform | An organisation sends payouts | Needs an operator for every round |
 
-Ostium and Trevee repaid people in rounds on other chains, so rounds are not a new idea. We found no exploit repayment on Stellar that completed a second round, and no Stellar contract that fixes the debts, counts what was already paid and lets anyone deliver each new deposit up to the amount owed.
+Ostium and Trevee repaid people in rounds on other chains, so rounds are not a new idea. Merkl's two lists were both called "earnUSDC compensation". We do not know what the loss was, or whether the second list continued the first. We found no other repayment on Stellar with a second round, and no Stellar contract that fixes the debts, counts what was already paid and lets anyone deliver each new deposit up to the amount owed.
 
 ## Known limits
 

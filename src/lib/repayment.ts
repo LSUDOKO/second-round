@@ -66,9 +66,10 @@ export async function checkCode(contract: string, wasm: Uint8Array) {
     throw new TableError(`"${contract}" is not a contract address. It starts with C.`);
   }
   const code = await server.getContractWasmByContractId(contract).catch((error: unknown) => {
-    const known = explain(error);
-    if (known instanceof UserError) throw known;
-    return new Uint8Array();
+    // Only the network's own answer that this is not such a contract says something about the code.
+    const { code } = error as { code?: unknown };
+    if (code === 404 || code === 400) return new Uint8Array();
+    throw explain(error);
   });
   if (!same(code, wasm)) {
     throw new TableError(

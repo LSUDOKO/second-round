@@ -25,6 +25,9 @@ test("network trouble is told apart from bugs", () => {
   expect(code("Failed to fetch")).toBe("NetworkDown"); // Chrome
   expect(code("NetworkError when attempting to fetch resource.")).toBe("NetworkDown"); // Firefox
   expect(code("Load failed")).toBe("NetworkDown"); // Safari
+  expect(code("socket hang up")).toBe("NetworkDown");
+  expect(code("The operation timed out.")).toBe("NetworkDown");
+  expect(code("Request failed with status code 429")).toBe("NetworkBusy");
   expect(code("TRY_AGAIN_LATER")).toBe("NetworkBusy");
   const bug = new TypeError("undefined is not an object");
   expect(explain(bug)).toBe(bug);

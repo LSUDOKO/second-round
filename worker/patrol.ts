@@ -1,4 +1,5 @@
 import { explain, UserError } from "../src/lib/errors";
+import { TableError } from "../src/lib/file";
 
 /** How many repayments the service looks after. A new one takes the place of the oldest. */
 const MOST = 20;
@@ -31,10 +32,10 @@ export async function patrol(storage: Storage, visit: Visit): Promise<void> {
   if (!next) return;
   const outcome = await visit(next).catch((thrown: unknown): Awaited<ReturnType<Visit>> => {
     const error = explain(thrown);
-    // The network may answer next time. Anything else will not get better by itself.
-    if (error instanceof UserError) return "quiet";
-    console.error(error);
-    return "over";
+    // Another table or other code does not get better by itself. Anything else may, next time.
+    if (error instanceof TableError) return "over";
+    if (!(error instanceof UserError)) console.error(error);
+    return "quiet";
   });
   // Read again, because someone may have shared a table during the visit.
   const list = (await storage.get<Watched[]>("watched")) ?? [];
