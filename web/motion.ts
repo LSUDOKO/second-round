@@ -17,10 +17,14 @@ function flight(index: number) {
   const length = Math.hypot(x, y) || 1;
   const wobble = Math.sin(index * 12.9898) * 0.5;
   const reach = 0.34 + 0.22 * Math.abs(wobble) + length * 0.3;
+  const down = (y / length) * reach;
+  // The bars are below the coin, so a piece that would land on them goes sideways instead.
+  const over = Math.max(0, y + down - 0.36);
+  // The words are on the left, so fewer pieces go there.
+  const side = x < 0 ? -0.55 : 1;
   return {
-    // The words are on the left, so fewer pieces go there.
-    x: (x / length) * reach * (x < 0 ? 0.55 : 1) + wobble * 0.12,
-    y: (y / length) * reach,
+    x: Math.abs(x / length) * reach * side + wobble * 0.12 + over * side,
+    y: down - over,
     z: 0.5 * wobble,
     rotationX: 150 * wobble,
     rotationY: -190 * Math.sin(index * 78.233),
