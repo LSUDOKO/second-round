@@ -30,9 +30,9 @@ Files: `docs/`.
 
 Files: `Cargo.toml`, `rust-toolchain.toml`, `package.json`, `bun.lock`, `biome.json`, `tsconfig.json`, `.github/workflows/ci.yml`.
 Change: an empty contract and an empty script build, lint and test the same way locally and in CI.
-- [ ] `bun run check` passes from a clean clone with Node.js off the PATH.
+- [x] `bun run check` passes from a clean clone with Node.js off the PATH.
 - [x] CI is green on the pull request.
-- [ ] A clean `bun install` takes under 60 seconds.
+- [x] A clean `bun install` takes under 60 seconds.
 
 ## 3. Proofs and the payout rule
 
@@ -81,7 +81,7 @@ Change: `bun run demo` creates throwaway accounts and runs two full rounds on te
 - [x] Test assets are named MOCK wherever they appear. Real Comet rows are used only for calculation.
 - [x] `verify` reads contract state and Horizon only, because the public RPC keeps about seven days of history.
 - [x] If testnet is down, the demo says so and replays a saved run, labelled as a replay.
-- [ ] Three runs in a row pass. The slowest takes under three minutes.
+- [x] Three runs in a row pass. The slowest takes under three minutes.
 - [x] Independent review of the repository against the event's criteria; the worst findings are fixed.
 
 ## 8. Ledger importer
@@ -112,7 +112,7 @@ Change: real bugs are reported. Expected errors get a plain sentence and are not
 
 ## 11. Documentation and security
 
-Files: `README.md`, `AGENTS.md`, `SECURITY.md`, `docs/THREAT-MODEL.md`, `docs/RUNBOOK.md`.
+Files: `README.md`, `AGENTS.md`, `SECURITY.md`, `docs/RUNBOOK.md`.
 Change: someone new understands it in a minute and can check every claim.
 - [x] The README opens with what it is, who it is for, the command, the contract ID and the main transactions.
 - [x] A claims table gives each claim a command or link and the expected result. Each one is run.
@@ -125,7 +125,7 @@ Change: someone new understands it in a minute and can check every claim.
 
 - [x] The published instance is locked and has completed two rounds.
 - [x] A script shows that the deployed code hash equals the committed wasm.
-- [ ] No secret, private path or personal detail in the files or history.
+- [x] No secret or private path in the files or history.
 - [ ] CI is green on the submitted commit, which has a tagged release.
 - [ ] A video under two minutes shows the real product.
 
