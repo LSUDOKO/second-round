@@ -21,6 +21,7 @@ const TEXT = {
   NetworkBusy: "The network is busy. Try again in a minute.",
   NetworkDown: "The network cannot be reached.",
   NotFound: "Testnet has no record of this. It may have been reset.",
+  CostsTooMuch: "The service does not pay this much for one call. Send it yourself.",
   WalletDeclined: "The wallet did not sign.",
 } as const;
 

@@ -1,8 +1,7 @@
-import { Keypair } from "@stellar/stellar-sdk";
 import wasmUrl from "../../deployments/second_round.wasm?url";
 import { toUnits } from "../../src/lib/amount";
 import { toAsset } from "../../src/lib/file";
-import { contractId, server } from "../../src/lib/network";
+import { contractId } from "../../src/lib/network";
 import type { Account } from "../../src/lib/receive";
 import {
   type Claimed,
@@ -14,7 +13,7 @@ import {
   toPools,
 } from "../../src/lib/repayment";
 import { due } from "../../src/lib/rule";
-import { findTable } from "../../src/lib/shared";
+import { findTable, sponsored } from "../../src/lib/shared";
 import { readAccount } from "../chain";
 import { type Debts, fromJson, short } from "../tables";
 import { varial, WalletProblem } from "../wallet";
@@ -83,9 +82,7 @@ export async function collect(
       `Varial is using ${short(address)}, but this money is for ${short(payTo)}. Choose that account in Varial and try again.`,
     );
   }
-  // The person may have no account, so someone else must send the transaction. On testnet that is
-  // a new account from Friendbot. A real repayment needs a person or a service that pays this fee.
-  const sender = Keypair.random();
-  await server.fundAddress(sender.publicKey());
-  return claimAll(connect(contract, sender), toPools(table), payTo, signAuthEntry, MAX_XLM);
+  // The person may have no account, so someone else must send the transaction.
+  const payer = sponsored();
+  return claimAll(connect(contract), toPools(table), payTo, signAuthEntry, MAX_XLM, payer);
 }

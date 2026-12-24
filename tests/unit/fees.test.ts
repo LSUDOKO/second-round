@@ -1,0 +1,76 @@
+import { expect, test } from "bun:test";
+import {
+  Account,
+  Address,
+  Asset,
+  Keypair,
+  nativeToScVal,
+  Operation,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+import saved from "../../deployments/testnet.json";
+import { PASSPHRASE } from "../../src/lib/network";
+import { parseCall } from "../../worker/fees";
+
+const me = Keypair.random().publicKey();
+const func = (name: string) =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({
+      contractAddress: Address.fromString(saved.contract).toScAddress(),
+      functionName: name,
+      args: [nativeToScVal(1n, { type: "i64" })],
+    }),
+  );
+const signedBy = (credentials: xdr.SorobanCredentials, name: string) => [
+  new xdr.SorobanAuthorizationEntry({
+    credentials,
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        (func(name) as xdr.HostFunctionInvokeContract).invokeContract,
+      ),
+      subInvocations: [],
+    }),
+  }),
+];
+const payee = xdr.SorobanCredentials.sorobanCredentialsAddress(
+  new xdr.SorobanAddressCredentials({
+    address: Address.fromString(me).toScAddress(),
+    nonce: 1n,
+    signatureExpirationLedger: 1,
+    signature: xdr.ScVal.scvVoid(),
+  }),
+);
+const service = xdr.SorobanCredentials.sorobanCredentialsSourceAccount();
+
+const envelope = (...operations: ReturnType<typeof Operation.payment>[]) => {
+  const source = new Account(me, "0");
+  const tx = new TransactionBuilder(source, { fee: "0", networkPassphrase: PASSPHRASE });
+  for (const operation of operations) tx.addOperation(operation);
+  return tx.setTimeout(0).build().toXDR();
+};
+const call = (name: string, auth: xdr.SorobanAuthorizationEntry[] = [], source?: string) =>
+  Operation.invokeHostFunction({ func: func(name), auth, source });
+
+test("the service pays for a signed claim and for a delivery", () => {
+  expect(parseCall(envelope(call("claim", signedBy(payee, "claim"))))).toMatchObject({
+    contract: saved.contract,
+    name: "claim",
+  });
+  expect(parseCall(envelope(call("deliver"))).name).toBe("deliver");
+});
+
+test("the service pays for nothing else, and never signs as itself for someone", () => {
+  const payment = Operation.payment({ destination: me, asset: Asset.native(), amount: "1" });
+  for (const text of [
+    "junk",
+    envelope(payment),
+    envelope(call("deposit", signedBy(payee, "deposit"))),
+    envelope(call("claim", signedBy(service, "claim"))),
+    envelope(call("deliver", signedBy(service, "deliver"))),
+    envelope(call("deliver", [], me)),
+    envelope(call("deliver"), call("deliver")),
+  ]) {
+    expect(() => parseCall(text)).toThrow("only pays the fee of a claim or a delivery");
+  }
+});

@@ -1,4 +1,12 @@
-import { Asset, type Keypair, Operation, rpc, StrKey, scValToNative } from "@stellar/stellar-sdk";
+import {
+  Asset,
+  type Keypair,
+  Operation,
+  rpc,
+  StrKey,
+  scValToNative,
+  type xdr,
+} from "@stellar/stellar-sdk";
 import type { AssembledTransaction, SignAuthEntry } from "@stellar/stellar-sdk/contract";
 import { Client } from "../generated/client";
 import { explain, UserError } from "./errors";
@@ -147,12 +155,25 @@ export function read<T>(tx: AssembledTransaction<T>): T {
   return tx.result;
 }
 
+/** Sends one contract call and pays its network fee. */
+export type Payer = (
+  call: ReturnType<typeof Operation.invokeHostFunction>,
+) => Promise<{ hash: string; value?: xdr.ScVal }>;
+
+/** Sends a call from the client's own account, or lets `payer` send it. */
 export async function send<T>(
   pending: Promise<AssembledTransaction<T>>,
+  payer?: Payer,
 ): Promise<{ hash: string; result: T }> {
   try {
     const tx = await pending;
     read(tx);
+    if (payer) {
+      const call = tx.built?.operations[0];
+      if (call?.type !== "invokeHostFunction") throw new Error("This is not a contract call");
+      const { hash, value } = await payer(Operation.invokeHostFunction(call));
+      return { hash, result: tx.options.parseResultXdr(value as xdr.ScVal) };
+    }
     const sent = await tx.signAndSend();
     return { hash: sent.sendTransactionResponse?.hash ?? "", result: sent.result };
   } catch (error) {
@@ -165,12 +186,13 @@ export async function deliver(
   client: Client,
   pool: Pool,
   indexes = pool.rows.map((_, i) => i),
+  payer?: Payer,
 ): Promise<Delivery[]> {
   const { proof } = buildTable(pool.rows);
   const done: Delivery[] = [];
   for (let start = 0; start < indexes.length; start += BATCH) {
     const batch = indexes.slice(start, start + BATCH);
-    done.push(await deliverBatch(client, pool, proof, batch));
+    done.push(await deliverBatch(client, pool, proof, batch, payer));
   }
   return done;
 }
@@ -183,6 +205,7 @@ async function deliverBatch(
   { asset, rows }: Pool,
   proof: (index: number) => Uint8Array,
   batch: number[],
+  payer?: Payer,
 ): Promise<Delivery> {
   const call = (indexes: number[]) =>
     client.deliver({
@@ -197,7 +220,7 @@ async function deliverBatch(
     if (trial.paid === 0n) return { paid: 0n, skipped };
     const payable = batch.filter((i) => !skipped.some(({ row }) => row === i));
     try {
-      const { hash, result } = await send(call(payable));
+      const { hash, result } = await send(call(payable), payer);
       // Something may have changed since the simulation, so the real result counts too.
       return { hash, paid: result.paid, skipped: [...skipped, ...toSkips(result)] };
     } catch (error) {
@@ -215,6 +238,7 @@ export async function claim(
   payTo: string,
   signAuthEntry: SignAuthEntry,
   maxXlm: bigint,
+  payer?: Payer,
 ): Promise<{ hash: string; xlm: bigint }> {
   const claims = pools.flatMap(({ asset, rows }) => {
     const { proof } = buildTable(rows);
@@ -227,7 +251,7 @@ export async function claim(
     read(tx);
     await tx.signAuthEntries({ address: payTo, signAuthEntry });
     await tx.simulate(); // The signature changes what the transaction costs.
-    const { hash, result } = await send(Promise.resolve(tx));
+    const { hash, result } = await send(Promise.resolve(tx), payer);
     return { hash, xlm: result };
   } catch (error) {
     throw explain(error);
@@ -250,11 +274,12 @@ export async function claimAll(
   payTo: string,
   signAuthEntry: SignAuthEntry,
   maxXlm: bigint,
+  payer?: Payer,
 ): Promise<Claimed[]> {
   const theirs = pools.filter(({ rows }) => rows.some((row) => row.payTo === payTo));
   const collect = async (some: Pool[]): Promise<Claimed> => ({
     assets: some.map(({ asset }) => asset),
-    ...(await claim(client, some, payTo, signAuthEntry, maxXlm)),
+    ...(await claim(client, some, payTo, signAuthEntry, maxXlm, payer)),
   });
   try {
     return [await collect(theirs)];

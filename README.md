@@ -109,14 +109,14 @@ flowchart LR
 
 It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
 use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
-read the network directly. One small service of ours, in `worker/`, keeps published tables so that a link is enough to
-claim. It cannot change one, because the contract knows the hash of the right table.
+read the network directly. One small service of ours, in `worker/`, does two things. It keeps published tables, so that a
+link is enough to claim, and it pays the network fee of a claim, so that a person with no XLM can make one. It can
+change neither: the contract knows the hash of the right table, and the payee's signature covers the claim.
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
-  before Varial opens. On testnet a throwaway account pays the fee. Real money would need someone
-  to pay it.
+  before Varial opens. Our service pays the network fee.
 - **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
   take it back. You can practise collecting some on testnet with one signature and no account.
@@ -186,7 +186,7 @@ team again each time.
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
 | `web` | The site |
-| `worker` | The service that keeps published tables |
+| `worker` | The service that keeps published tables and pays network fees |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
 | `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [picture prompts](docs/brand/PROMPTS.md) |
