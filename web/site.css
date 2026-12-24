@@ -115,6 +115,10 @@ a:hover {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
+/* Pieces of the coin may fly past the edge of a phone, but the page stays as wide as the screen. */
+#root {
+  overflow-x: clip;
+}
 main:focus {
   outline: none;
 }
