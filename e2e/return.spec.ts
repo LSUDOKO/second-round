@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import crossed from "../deployments/cross-chain.json";
 import open from "../deployments/open.json";
 
@@ -55,11 +55,11 @@ test("money from another chain says what is wrong before anything is sent", asyn
   await expect(page.getByText("does not say where on Stellar")).toBeVisible();
 });
 
-test("a browser wallet is asked for exactly the burn that reaches the repayment", async ({
-  page,
-}) => {
+/** A browser wallet that signs nothing, and remembers what it was asked. */
+async function addWallet(page: Page) {
   await page.addInitScript((hash) => {
     const sent: { to: string; data: string }[] = [];
+    const asked: string[] = [];
     const answers: Record<string, (params: { to: string; data: string }[]) => unknown> = {
       eth_requestAccounts: () => ["0xd8fa6c9dd18dd91bfc345b336c1ea697550bf6dd"],
       eth_chainId: () => "0x4cef52",
@@ -78,8 +78,10 @@ test("a browser wallet is asked for exactly the burn that reaches the repayment"
     };
     Object.assign(window, {
       sent,
+      asked,
       ethereum: {
         request: async ({ method, params }: { method: string; params: never }) => {
+          asked.push(method);
           const answer = answers[method];
           if (!answer) throw Object.assign(new Error(`${method} is not supported`), { code: 4200 });
           return answer(params);
@@ -87,6 +89,12 @@ test("a browser wallet is asked for exactly the burn that reaches the repayment"
       },
     });
   }, burned);
+}
+
+test("a browser wallet is asked for exactly the burn that reaches the repayment @testnet", async ({
+  page,
+}) => {
+  await addWallet(page);
   let asked = "";
   await page.route("https://iris-api-sandbox.circle.com/**", (route) => {
     asked = route.request().url();
@@ -95,7 +103,7 @@ test("a browser wallet is asked for exactly the burn that reaches the repayment"
   await page.goto("/return/");
   await page.getByLabel("Test USDC to send").fill("2.5");
   await page.getByRole("button", { name: "Send it with my browser wallet" }).click();
-  await expect(page.getByText("The network is busy.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("The network is busy.")).toBeVisible({ timeout: 45_000 });
   expect(asked).toContain(`/v2/messages/26?transactionHash=${burned}`);
   const sent = await page.evaluate(
     () => (window as never as { sent: { to: string; data: string }[] }).sent,
@@ -106,6 +114,23 @@ test("a browser wallet is asked for exactly the burn that reaches the repayment"
   expect(sent[1]?.to.toLowerCase()).toBe("0x8fe6b999dc680ccfdd5bf7eb0974218be2542daa");
   expect(sent[1]?.data).toContain(amount);
   expect(sent[1]?.data).toContain(Buffer.from(crossed.contract).toString("hex"));
+});
+
+test("a wallet is asked for nothing if the repayment could not use the money @testnet", async ({
+  page,
+}) => {
+  await addWallet(page);
+  await page.goto("/return/");
+  const send = page.getByRole("button", { name: "Send it with my browser wallet" });
+  await page.getByLabel("Which repayment gets it").fill(open.contract); // It owes only XLM.
+  await send.click();
+  await expect(page.getByText("does not owe test USDC")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByLabel("Which repayment gets it").fill(crossed.contract);
+  await page.getByLabel("Test USDC to send").fill("1000001");
+  await send.click();
+  await expect(page.getByText("can only take")).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => (window as never as { asked: string[] }).asked)).toEqual([]);
 });
 
 test("a return from Arc shows where it came from and where it went @testnet", async ({ page }) => {

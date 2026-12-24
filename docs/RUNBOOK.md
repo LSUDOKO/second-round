@@ -95,7 +95,8 @@ repayment every few minutes and pays whoever can be paid, also someone who opens
 **When the money is on another chain**, it has to be USDC, and the repayment has to owe USDC. Whoever holds it opens
 `/return/`, chooses the chain and sends it with a browser wallet. If someone else has to finish it, they paste the
 transaction into the same page. Never send it through Circle by hand: a burn that does not name Circle's forwarder on
-Stellar as both the recipient and the caller is lost for good. The page fills in both. This works on test networks
+Stellar as both the recipient and the caller is lost for good. The page fills in both, and first checks that the
+repayment owes USDC and has room for the amount. This works on test networks
 only, and only the way from Arc Testnet was tried with real transactions.
 
 **Every five months**, run `bun run repay renew <contract> table.json`. The network archives a record that nobody
