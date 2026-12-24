@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Step } from "../../src/lib/story";
+import coin from "../art/coin.webp";
 import { money } from "../tables";
-import { Bar, Key, mount } from "../ui";
+import { Bar, Intro, Key, mount } from "../ui";
 
 type Chapter = { title: string; steps: Step[] };
 type Phase = "idle" | "running" | "sign" | "done" | "failed";
@@ -76,7 +77,7 @@ function Try() {
   return (
     <>
       <form
-        className="play"
+        className="play glass"
         onSubmit={(event) => {
           event.preventDefault();
           if (phase === "sign") sign.current();
@@ -163,12 +164,13 @@ function Try() {
 mount(
   "/try/",
   <>
-    <h1>Run a whole repayment, and play the person with no account</h1>
-    <p>
-      Your browser creates a new contract on testnet, publishes a table of four people, waits out a
-      short notice period, and pays them as 200 MOCK comes back in two parts. MOCK is pretend money.
-      You are Dee, who has no trustline for it and perhaps no Stellar account at all.
-    </p>
+    <Intro title="Run a whole repayment" art={coin}>
+      <p>
+        Your browser creates a new contract on testnet, publishes a table of four people, waits out
+        a short notice period, and pays them as 200 MOCK comes back in two parts. MOCK is pretend
+        money. You are Dee, who has no trustline for it and perhaps no Stellar account at all.
+      </p>
+    </Intro>
     <Try />
   </>,
 );

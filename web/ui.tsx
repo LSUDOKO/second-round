@@ -1,22 +1,45 @@
 import { type ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import bun from "./brands/bun.svg";
+import cloudflare from "./brands/cloudflare.svg";
+import sentry from "./brands/sentry.svg";
+import stellar from "./brands/stellar.svg";
+import varial from "./brands/varial.svg";
 import { type Live, readLive } from "./chain";
 import { watch } from "./report";
 import { addressLink, type Published, percent, portion, short } from "./tables";
 import "./site.css";
 
 const PAGES = [
-  ["/", "Look up"],
+  ["/look-up/", "Look up"],
   ["/try/", "Try it"],
   ["/claim/", "Claim"],
   ["/repayment/", "Repayment"],
   ["/check/", "Check a table"],
 ] as const;
 
+const BRANDS = Object.entries({
+  Stellar: stellar,
+  Varial: varial,
+  Bun: bun,
+  Cloudflare: cloudflare,
+  Sentry: sentry,
+});
+
+/** Moves the light on the glass under the pointer. */
+function light({ target, clientX, clientY }: PointerEvent) {
+  const glass = target instanceof Element && target.closest<HTMLElement>(".glass");
+  if (!glass) return;
+  const { left, top } = glass.getBoundingClientRect();
+  glass.style.setProperty("--x", `${clientX - left}px`);
+  glass.style.setProperty("--y", `${clientY - top}px`);
+}
+
 export function mount(path: string, page: ReactNode) {
   const root = document.getElementById("root");
   if (!root) throw new Error("The page has no root element");
   watch();
+  addEventListener("pointermove", light, { passive: true });
   const onUncaughtError = (error: unknown) => {
     reportError(error);
     root.textContent = "This page failed. Reload it to try again.";
@@ -29,11 +52,15 @@ export function mount(path: string, page: ReactNode) {
       <aside className="warning" aria-label="Warning">
         Unaudited hackathon software, testnet only
       </aside>
-      <header className="top">
+      <header className="top glass">
         <a className="name" href="/">
+          <img src="/icon.svg" alt="" width="34" height="34" />
           Second Round
         </a>
-        <nav aria-label="Pages">
+        <button type="button" className="menu second" popoverTarget="pages">
+          Menu
+        </button>
+        <nav id="pages" aria-label="Pages" popover="auto">
           {PAGES.map(([href, label]) => (
             <a key={href} href={href} aria-current={href === path ? "page" : undefined}>
               {label}
@@ -45,15 +72,49 @@ export function mount(path: string, page: ReactNode) {
         {page}
       </main>
       <footer>
-        <p>
-          A hackathon project for Stellar. No recovery team runs it or has agreed to use it. Do not
-          send it real money.
-        </p>
-        <p>
-          <a href="https://github.com/LSUDOKO/second-round">Source code</a>
-        </p>
+        <div className="foot">
+          <p>
+            A hackathon project for Stellar. No recovery team runs it or has agreed to use it. Do
+            not send it real money.
+          </p>
+          <p>
+            <a href="https://github.com/LSUDOKO/second-round">Source code</a>
+          </p>
+        </div>
+        <div className="foot">
+          <p id="brands">Built with these. None of them is a partner.</p>
+          <ul className="brands" aria-labelledby="brands">
+            {BRANDS.map(([name, logo]) => (
+              <li key={name}>
+                <img src={logo} alt="" />
+                {name}
+              </li>
+            ))}
+          </ul>
+        </div>
       </footer>
     </StrictMode>,
+  );
+}
+
+/** The top of a page: what it is for, and the object that stands for it. */
+export function Intro({
+  title,
+  art,
+  children,
+}: {
+  title: string;
+  art: string;
+  children: ReactNode;
+}) {
+  return (
+    <header className="intro">
+      <div>
+        <h1>{title}</h1>
+        {children}
+      </div>
+      <img src={art} alt="" width="640" height="640" />
+    </header>
   );
 }
 

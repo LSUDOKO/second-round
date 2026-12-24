@@ -3,6 +3,7 @@ import testnetUrl from "../../deployments/testnet-table.json?url";
 import { toUnits } from "../../src/lib/amount";
 import { contractLink, txLink } from "../../src/lib/endpoints";
 import { due } from "../../src/lib/rule";
+import columns from "../art/columns.webp";
 import type { LivePool } from "../chain";
 import {
   column,
@@ -15,7 +16,7 @@ import {
   sha256,
   TESTNET,
 } from "../tables";
-import { Address, Bar, Key, mount, ReadingStatus, useLive } from "../ui";
+import { Address, Bar, Intro, Key, mount, ReadingStatus, useLive } from "../ui";
 
 /** The real incident's table. The site works without the file, and only sends it when asked. */
 const [COMET] = Object.values(
@@ -67,7 +68,7 @@ function Asset({ table, debts, pool }: { table: Published; debts: Debts; pool?: 
       </p>
       <Bar owed={owed} prior={before} paid={pool?.delivered} more={extra} level={debts.level} />
 
-      <div className="whatif">
+      <div className="whatif glass">
         <label htmlFor={id("more")}>What if this much more {debts.code} comes back?</label>
         <div className="field">
           <input
@@ -221,11 +222,12 @@ function Testnet() {
   const locked = live && live.locksAt * 1000n <= BigInt(Date.now());
   return (
     <>
-      <h1>The testnet repayment</h1>
-      <p>
-        A finished run of the demo, with four throwaway accounts and MOCK, which is pretend money.
-        The table below is the file the contract was created with.
-      </p>
+      <Intro title="The testnet repayment" art={columns}>
+        <p>
+          A finished run of the demo, with four throwaway accounts and MOCK, which is pretend money.
+          The table below is the file the contract was created with.
+        </p>
+      </Intro>
       <ReadingStatus reading={reading} retry={retry} />
       {table.assets.map((debts, i) => (
         <Asset key={debts.asset} table={table} debts={debts} pool={live?.pools[i]} />
@@ -285,7 +287,12 @@ function Comet({ url }: { url: string }) {
 
   return (
     <>
-      <h1>The Comet exploit, worked out as a second round</h1>
+      <Intro title="Comet, worked out as a second round" art={columns}>
+        <p>
+          What our rule would do for the real people hurt in the exploit of 25 August 2026, if more
+          money came back.
+        </p>
+      </Intro>
       <p className="notice">
         <strong>This is a calculation on public data, not a repayment.</strong> Nobody can claim
         anything here. No money has moved, no contract exists for it, and we have no connection to
@@ -372,7 +379,7 @@ mount(
   "/repayment/",
   <>
     {COMET && (
-      <nav className="tabs" aria-label="Tables">
+      <nav className="tabs glass" aria-label="Tables">
         <a href="/repayment/" aria-current={comet ? undefined : "page"}>
           Testnet repayment
         </a>

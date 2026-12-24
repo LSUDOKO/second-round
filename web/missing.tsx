@@ -5,7 +5,7 @@ mount(
   <>
     <h1>This page does not exist</h1>
     <p>
-      <a href="/">Look up an address</a> instead.
+      <a href="/">Start at the first page</a>, or <a href="/look-up/">look up an address</a>.
     </p>
   </>,
 );
