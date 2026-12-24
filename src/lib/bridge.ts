@@ -1,9 +1,10 @@
 import { Operation, StrKey, xdr } from "@stellar/stellar-sdk";
-import { TableError } from "./amount";
+import { fromUnits, TableError } from "./amount";
 import { CIRCLE_URL } from "./endpoints";
-import { UserError } from "./errors";
-import { sleep } from "./network";
-import type { Payer } from "./repayment";
+import { explain, UserError } from "./errors";
+import { toAsset } from "./file";
+import { contractId, server, sleep } from "./network";
+import { checkCode, connect, type Payer, read } from "./repayment";
 
 /**
  * USDC on another chain reaches a repayment through Circle's Cross-Chain Transfer Protocol. It is
@@ -66,6 +67,34 @@ export function parseMessage(message: Uint8Array) {
     sender: hex(message.slice(SENDER + 12, SENDER + 32)),
     to: new TextDecoder().decode(message.slice(HOOK + 32, HOOK + 32 + length)),
   };
+}
+
+/**
+ * Refuses a burn whose money the repayment could not use. A burn cannot be undone, so this comes
+ * before the wallet is asked for anything.
+ */
+export async function checkTarget(contract: string, units: bigint, wasm: Uint8Array) {
+  await checkCode(contract, wasm);
+  const client = connect(contract);
+  const { cancelled, locks_at } = read(await client.config());
+  if (cancelled) throw new UserError("Cancelled");
+  if (BigInt((await server.getLatestLedger()).closeTime) < locks_at)
+    throw new UserError("NotLocked");
+  const asset = contractId(toAsset(USDC));
+  const totals = await client
+    .asset({ asset })
+    .then(read)
+    .catch((failure: unknown) => {
+      const error = explain(failure);
+      if (!(error instanceof UserError && error.code === "NoTable")) throw error;
+      throw new TableError(
+        "This repayment does not owe test USDC, so it could not use this money.",
+      );
+    });
+  const [{ owed }, { counted }] = totals;
+  if (units > owed - counted) {
+    throw new TableError(`This repayment can only take ${fromUnits(owed - counted)} more USDC.`);
+  }
 }
 
 type Signed = { message: Uint8Array; attestation: Uint8Array };

@@ -52,7 +52,7 @@ export function Bridge() {
     attempt(async (tools) => {
       setView({
         state: "busy",
-        text: "Your wallet asks twice: to allow the USDC, and to send it.",
+        text: "Checking that the repayment can use it. Then your wallet asks twice: to allow the USDC, and to send it.",
       });
       const { burnWithWallet } = await import("./wallet");
       const burned = await burnWithWallet(chain, repayment, amount.trim());

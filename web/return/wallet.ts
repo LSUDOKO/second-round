@@ -1,8 +1,10 @@
 import { custom, type EIP1193Provider } from "viem";
 import { toUnits } from "../../src/lib/amount";
+import { checkTarget } from "../../src/lib/bridge";
 import type { Chain } from "../../src/lib/chains";
 import { burn } from "../../src/lib/evm";
 import { TableError } from "../../src/lib/file";
+import { wasm } from "../shared-table";
 
 /** Asks the visitor's browser wallet to burn test USDC for a repayment on Stellar. */
 export async function burnWithWallet(chain: Chain, contract: string, amount: string) {
@@ -12,6 +14,7 @@ export async function burnWithWallet(chain: Chain, contract: string, amount: str
   if (units <= 0n || units % 10n) {
     throw new TableError("Write an amount above 0, with at most six decimals.");
   }
+  await checkTarget(contract, units, await wasm());
   try {
     const [account] = await ethereum.request({ method: "eth_requestAccounts" });
     if (!account) throw new TableError("The wallet did not share an address.");
