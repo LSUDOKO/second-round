@@ -1,0 +1,40 @@
+{
+ "name": "A table that is not locked yet (test XLM)",
+ "network": "testnet",
+ "sources": [
+  "Throwaway testnet addresses made by scripts/objections.ts"
+ ],
+ "excluded": [],
+ "assets": [
+  {
+   "asset": "native",
+   "roundOne": {
+    "paid": "0",
+    "of": "10000000"
+   },
+   "rows": [
+    {
+     "claimant": "GB7SOQJEEF7YZGWSGWQ3M7DI47QCNINMJANS3MPXGVRPGMY7B6NDYVMU",
+     "payTo": "GB7SOQJEEF7YZGWSGWQ3M7DI47QCNINMJANS3MPXGVRPGMY7B6NDYVMU",
+     "owed": "5000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GCQEB6TA4V4BFY5AUYZGYQGEUDUOQUL3TDXNJJUHWYH6RPJGD5KT2B6O",
+     "payTo": "GCQEB6TA4V4BFY5AUYZGYQGEUDUOQUL3TDXNJJUHWYH6RPJGD5KT2B6O",
+     "owed": "3000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDCVIHOMLKT4EWNSMDU32FVGJBJWZDEOZWY5ZOF2MEK33BYNKEAN55MA",
+     "payTo": "GDCVIHOMLKT4EWNSMDU32FVGJBJWZDEOZWY5ZOF2MEK33BYNKEAN55MA",
+     "owed": "2000000000",
+     "prior": "0",
+     "catchUp": "0"
+    }
+   ]
+  }
+ ]
+}

@@ -27,7 +27,7 @@ const tables: Plugin = {
   name: "saved-tables",
   apply: "build",
   async generateBundle() {
-    for (const name of ["testnet", "comet-size", "unfinished", "open"]) {
+    for (const name of ["testnet", "comet-size", "unfinished", "open", "objections"]) {
       const source = await readFile(`deployments/${name}-table.json`);
       const hash = createHash("sha256").update(source).digest("hex");
       this.emitFile({ type: "asset", fileName: `api/tables/${hash}`, source });

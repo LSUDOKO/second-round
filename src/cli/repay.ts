@@ -5,6 +5,7 @@ import { fromUnits, toUnits } from "../lib/debts";
 import { explain, UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, SITE_URL, sleep, submit, txLink } from "../lib/network";
+import { answer, readObjections } from "../lib/objections";
 import {
   checkCode,
   checkRepayment,
@@ -38,6 +39,8 @@ const USAGE = `bun run repay <command>
   count   <contract> <asset>         adds tokens that were sent straight to the contract
   end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
+  objections <contract>              what people said about the table before it locked
+  answer  <contract> <number> <text> reply to an objection
   return-address <contract> <name>   the address to give one source, such as an exchange
   receipt <contract> <table.json> <transaction>
                                      whose share that money raised
@@ -45,7 +48,7 @@ const USAGE = `bun run repay <command>
   share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
 Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status, audit, share,
-return-address and receipt need no key. deliver and watch let our fee service pay if there is none.
+return-address, receipt and objections need no key. deliver and watch let our fee service pay if there is none.
 Only the key that created a repayment can replace or cancel it.
 claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
 not have to exist. The other key sends the transaction and pays its fee.
@@ -105,6 +108,9 @@ function open(contract = "", key?: Keypair) {
   }
   return connect(contract, key);
 }
+
+/** Strangers write objections, and control characters could make a terminal lie. */
+const plain = (text: string) => text.replace(/\p{C}/gu, " ");
 
 const ARRIVED = {
   counted: "Counted. It raised what these people get:",
@@ -240,6 +246,25 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async share([contract = "", path = ""]) {
     await shareTable(contract, await Bun.file(path).text(), SITE_URL);
     console.log(`Anyone can now claim at\n${SITE_URL}/claim/?contract=${contract}`);
+  },
+
+  async objections([contract = ""]) {
+    const { locksAt, cancelled, made } = await readObjections(contract);
+    const until = locksAt.toISOString();
+    if (cancelled) console.log("This repayment was cancelled");
+    else if (locksAt > new Date()) console.log(`People can object until ${until}`);
+    else console.log(`Locked since ${until}`);
+    for (const { number, who, text, answer, current, withdrawn } of made) {
+      const about = `${current ? "" : ", about an earlier table"}${withdrawn ? ", withdrawn" : ""}`;
+      console.log(`\n${number}  ${who}${about}\n   ${plain(text)}`);
+      if (answer) console.log(`   Answer: ${plain(answer)}`);
+    }
+  },
+
+  async answer([contract = "", number = "", ...words]) {
+    if (!/^\d+$/.test(number)) throw new TableError("Give the number that `objections` shows.");
+    const { hash } = await answer(signer(), contract, Number(number), words.join(" "));
+    console.log(`Answered  ${txLink(hash)}`);
   },
 
   async "return-address"([contract = "", ...name]) {

@@ -49,6 +49,11 @@ run("bun run verify", 0, async () => {
   };
   const wasm = hex(hashOf(await at("second_round.wasm").bytes()));
 
+  const { contract: objections } = await at("objections.json").json();
+  const theirs = hex(hashOf(await server.getContractWasmByContractId(objections)));
+  const ours = hex(hashOf(await at("objections.wasm").bytes()));
+  check("The objections contract runs the committed wasm", theirs === ours, objections);
+
   for (const name of ["testnet", "comet-size"]) {
     const saved: Saved = await at(`${name}.json`).json();
     const tableText = await at(`${name}-table.json`).text();

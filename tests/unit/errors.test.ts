@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { AssembledTransaction } from "@stellar/stellar-sdk/contract";
+import { ObjectionError } from "../../src/generated/objections/types";
 import { RepayError } from "../../src/generated/types";
 import { explain, UserError } from "../../src/lib/errors";
 
@@ -32,4 +33,12 @@ test("network trouble is told apart from bugs", () => {
 test("a declined signature is not a bug", () => {
   const declined = new AssembledTransaction.Errors.UserRejected("User declined access");
   expect(explain(declined)).toMatchObject({ code: "WalletDeclined" });
+});
+
+test("the two contracts never use the same error number", () => {
+  const theirs = new Set(Object.keys(ObjectionError));
+  expect(Object.keys(RepayError).filter((number) => theirs.has(number))).toEqual([]);
+  const refused = (number: number) => explain(new Error(`HostError: Error(Contract, #${number})`));
+  expect(refused(101)).toMatchObject({ code: "BadConfig" });
+  expect(refused(202)).toMatchObject({ code: "TooLate" });
 });

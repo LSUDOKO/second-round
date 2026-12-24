@@ -11,13 +11,14 @@ import {
 } from "@stellar/stellar-sdk";
 import saved from "../../deployments/testnet.json";
 import { PASSPHRASE } from "../../src/lib/network";
+import { OBJECTIONS } from "../../src/lib/objections";
 import { parseCall } from "../../worker/fees";
 
 const me = Keypair.random().publicKey();
-const func = (name: string) =>
+const func = (name: string, contract = saved.contract) =>
   xdr.HostFunction.hostFunctionTypeInvokeContract(
     new xdr.InvokeContractArgs({
-      contractAddress: Address.fromString(saved.contract).toScAddress(),
+      contractAddress: Address.fromString(contract).toScAddress(),
       functionName: name,
       args: [nativeToScVal(1n, { type: "i64" })],
     }),
@@ -59,6 +60,18 @@ test("the service pays for a signed claim, a count and a delivery", () => {
   });
   expect(parseCall(envelope(call("deliver"))).name).toBe("deliver");
   expect(parseCall(envelope(call("count"))).name).toBe("count");
+});
+
+test("the service pays for an objection, but only in the contract that keeps them", () => {
+  const to = (contract: string) =>
+    envelope(
+      Operation.invokeHostFunction({
+        func: func("object", contract),
+        auth: signedBy(payee, "object"),
+      }),
+    );
+  expect(parseCall(to(OBJECTIONS)).name).toBe("object");
+  expect(() => parseCall(to(saved.contract))).toThrow("only pays the fee");
 });
 
 test("the service pays for nothing else, and never signs as itself for someone", () => {

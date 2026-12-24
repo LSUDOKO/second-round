@@ -60,7 +60,7 @@ export class Desk extends DurableObject<Env> {
     });
   }
 
-  /** Pays the fee of one claim or delivery. */
+  /** Pays the fee of one call. */
   async pay(text: string): Promise<Answer> {
     if (this.waiting >= MAX_WAITING) return BUSY;
     this.waiting++;
