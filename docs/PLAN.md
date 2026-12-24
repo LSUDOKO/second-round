@@ -115,16 +115,16 @@ Change: real bugs are reported. Expected errors get a plain sentence and are not
 Files: `README.md`, `AGENTS.md`, `SECURITY.md`, `docs/THREAT-MODEL.md`, `docs/RUNBOOK.md`.
 Change: someone new understands it in a minute and can check every claim.
 - [x] The README opens with what it is, who it is for, the command, the contract ID and the main transactions.
-- [ ] A claims table gives each claim a command or link and the expected result. Each one is run.
-- [ ] A section lists what is real, what is mock and what is not done.
+- [x] A claims table gives each claim a command or link and the expected result. Each one is run.
+- [x] A section lists what is real, what is mock and what is not done.
 - [x] A clean container with only Bun runs the README's commands.
 - [x] Security review of the final code. Nothing serious is left open.
 - [ ] Second independent review against the event's criteria.
 
 ## 12. Release
 
-- [ ] The published instance is locked and has completed two rounds.
-- [ ] A script shows that the deployed code hash equals the committed wasm.
+- [x] The published instance is locked and has completed two rounds.
+- [x] A script shows that the deployed code hash equals the committed wasm.
 - [ ] No secret, private path or personal detail in the files or history.
 - [ ] CI is green on the submitted commit, which has a tagged release.
 - [ ] A video under two minutes shows the real product.
