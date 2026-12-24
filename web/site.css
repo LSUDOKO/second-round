@@ -1,45 +1,46 @@
 @font-face {
-  font-family: "Besley";
-  src: url("./fonts/besley.woff2") format("woff2");
-  font-weight: 400 900;
+  font-family: "Outfit";
+  src: url("./fonts/outfit.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("./fonts/atkinson-hyperlegible-next.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Mono";
-  src: url("./fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
   font-display: swap;
 }
 
-/* The green of old ledger paper, which was chosen to be easy to read for hours. */
+@view-transition {
+  navigation: auto;
+}
+
+/* Black, glass and silver. Gold is only for money that came back. */
 :root {
-  color-scheme: light dark;
-  --page: light-dark(#e9f0e6, #101815);
-  --sheet: light-dark(#f8fbf6, #18231e);
-  --rule: light-dark(#c3d2c3, #2f3f37);
-  --edge: light-dark(#6f8577, #7d9386);
-  --ink: light-dark(#17261f, #e3ece5);
-  --quiet: light-dark(#4a5d53, #a9bab0);
-  --before: light-dark(#93aa9b, #62796d);
-  --here: light-dark(#1f5f43, #63bd90);
-  --on-here: light-dark(#f8fbf6, #101815);
-  --due: light-dark(#b97a00, #e2b23f);
-  --bad: light-dark(#9c3022, #f19a8b);
-  --strip: light-dark(#17261f, #e3ece5);
-  --on-strip: light-dark(#f8fbf6, #101815);
+  color-scheme: dark;
+  --page: #000;
+  --sheet: #0c0d0f;
+  --rule: rgb(255 255 255 / 0.13);
+  --edge: #7c828b;
+  --ink: #f2f3f5;
+  --quiet: #a9afb8;
+  --silver: #c9ced5;
+  --gold: #ffc24a;
+  --gold-deep: #b8741a;
+  --on-gold: #1a1000;
+  --bad: #ff9b90;
+  --strip: 1.9rem;
+  --round: 1.5rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --silver-fill: linear-gradient(#f4f6f8, #b4bac2 55%, #8f96a0);
+  --gold-fill: linear-gradient(#ffe0a0, #ffc24a 50%, #d08a1e);
 }
 
 * {
   box-sizing: border-box;
 }
 html {
-  scroll-padding-top: 3.5rem;
+  scroll-padding-top: 7rem;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -47,54 +48,72 @@ body {
   background: var(--page);
   color: var(--ink);
   font:
-    1.0625rem / 1.55 "Atkinson Hyperlegible Next",
+    400 1.0625rem / 1.6 "Outfit",
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 h1,
-h2 {
-  font-family: "Besley", Georgia, serif;
-  line-height: 1.18;
-  text-wrap: balance;
+h2,
+h3 {
   margin: 0;
+  font-weight: 500;
+  text-wrap: balance;
 }
 h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: 600;
-  letter-spacing: -0.012em;
-  max-width: 31ch;
+  max-width: 18ch;
+  padding-bottom: 0.08em;
+  font-size: clamp(2.25rem, 1.3rem + 4vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
 }
 h2 {
-  font-size: 1.4375rem;
-  font-weight: 600;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 h3 {
-  font-size: 1.0625rem;
-  margin: 0;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+/* Polished metal, lit from above. */
+h1,
+.metal {
+  background: linear-gradient(#fff 25%, #c2c8d0 82%, #eceef1);
+  background-clip: text;
+  color: transparent;
 }
 p,
 ul,
 ol,
 dl,
-dd {
+dd,
+figure {
   margin: 0;
 }
 p,
 section > ul:not(.key),
 .terms dd {
-  max-width: 68ch;
+  max-width: 62ch;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 a {
-  color: var(--here);
-  text-underline-offset: 0.18em;
+  color: var(--ink);
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
 }
 a:hover {
   text-decoration-thickness: 2px;
 }
 :focus-visible {
-  outline: 3px solid var(--due);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 main:focus {
   outline: none;
@@ -102,10 +121,10 @@ main:focus {
 .mono,
 .address,
 code {
-  font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 .mono {
-  font-size: 0.94em;
+  font-size: 0.88em;
 }
 .whole,
 .problems {
@@ -122,10 +141,10 @@ small {
 }
 .problem {
   color: var(--bad);
-  font-weight: 600;
+  font-weight: 500;
 }
 .good {
-  color: var(--here);
+  color: var(--gold);
 }
 .hidden {
   position: absolute;
@@ -135,101 +154,207 @@ small {
   clip-path: inset(50%);
 }
 .skip {
-  position: absolute;
+  position: fixed;
   left: 1rem;
   top: -4rem;
-  z-index: 2;
-  padding: 0.5rem 1rem;
-  background: var(--sheet);
+  z-index: 5;
+  padding: 0.6rem 1.1rem;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: #000;
 }
 .skip:focus {
-  top: 0;
+  top: 0.5rem;
 }
 
+/* Liquid glass. --x and --y follow the pointer, so the light moves across it. */
+.glass {
+  --x: 30%;
+  --y: 0%;
+  background:
+    radial-gradient(
+      14rem 9rem at var(--x) var(--y),
+      rgb(255 255 255 / 0.2),
+      rgb(255 255 255 / 0) 70%
+    ),
+    linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.025) 55%, rgb(255 255 255 / 0.05));
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 -14px 28px -14px rgb(255 255 255 / 0.12),
+    0 18px 44px -18px #000;
+}
+
+/* The shell */
 .warning {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 3;
+  display: grid;
+  place-items: center;
   max-width: none;
-  padding: 0.35rem 1rem;
-  background: var(--strip);
-  color: var(--on-strip);
+  min-height: var(--strip);
+  padding: 0.2rem 1rem;
+  background: #000;
+  border-bottom: 1px solid var(--rule);
+  color: var(--gold);
   text-align: center;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.top,
-main,
-footer {
-  width: min(100% - 2rem, 66rem);
-  margin-inline: auto;
+  font-size: 0.875rem;
 }
 .top {
+  position: sticky;
+  top: calc(var(--strip) + 0.6rem);
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.25rem 2rem;
-  padding-block: 1rem;
+  gap: 1rem;
+  width: min(100% - 1.5rem, 68rem);
+  margin: 0.6rem auto 0;
+  padding: 0.45rem 0.6rem 0.45rem 0.7rem;
+  border-radius: 99rem;
+  view-transition-name: top;
+}
+/* The page behind must not fight with the words on the bar. */
+.top.glass {
+  background-color: rgb(0 0 0 / 0.62);
 }
 .name {
-  font:
-    600 1.1875rem "Besley",
-    Georgia,
-    serif;
-  color: var(--ink);
-  text-decoration: none;
-}
-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 clamp(0.75rem, 3vw, 1.25rem);
-}
-nav a {
-  padding-block: 0.35rem;
-  color: var(--quiet);
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   text-decoration: none;
-  border-bottom: 3px solid transparent;
+  white-space: nowrap;
 }
-nav a:hover {
+/* A popover on small screens, and always open on large ones. */
+.top nav {
+  position: static;
+  display: flex;
+  gap: 0.15rem;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+.top nav a {
+  padding: 0.4rem 0.85rem;
+  border-radius: 99rem;
+  color: var(--quiet);
+  font-size: 0.9688rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.top nav a:hover {
   color: var(--ink);
-  border-color: var(--rule);
 }
-nav a[aria-current] {
+.top nav a[aria-current] {
+  background: rgb(255 255 255 / 0.14);
   color: var(--ink);
-  font-weight: 600;
-  border-color: var(--here);
 }
-.tabs {
-  border-bottom: 1px solid var(--rule);
+/* Hides what scrolls past between the warning and the bar. */
+.warning::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 4.5rem;
+  background: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
 }
-.tabs a {
-  margin-bottom: -1px;
+.menu {
+  display: none;
+}
+main,
+footer {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
 }
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  padding-block: 1.5rem 4rem;
+  gap: 1.75rem;
+  padding-block: clamp(2rem, 6vw, 4rem) 6rem;
 }
-section,
-.opening {
+section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 main > section {
-  margin-top: 1.75rem;
+  margin-top: 2.5rem;
 }
 footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding-block: 1.5rem 2.5rem;
+  display: grid;
+  gap: 2rem;
+  padding-block: 2.5rem;
   border-top: 1px solid var(--rule);
   color: var(--quiet);
   font-size: 0.9375rem;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+.foot p {
+  max-width: 46ch;
+}
+.brands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+.brands li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.brands img {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The top of a page: what it is for, and the object that stands for it. */
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(12rem, 26vw, 20rem);
+  align-items: center;
+  gap: 1rem 3rem;
+}
+.intro > div {
+  display: grid;
+  gap: 1.1rem;
+}
+.intro img {
+  animation: settle 1.1s var(--ease) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) translateY(2rem) rotateY(-38deg) rotateZ(-8deg) scale(0.86);
+  }
+}
+.intro p {
+  color: var(--quiet);
+  font-size: 1.1875rem;
+}
+.intro h1 {
+  font-size: clamp(2.125rem, 1.3rem + 3vw, 3.5rem);
 }
 
 /* Controls */
@@ -238,62 +363,77 @@ input {
   font: inherit;
   color: inherit;
 }
-button {
-  min-height: 2.75rem;
-  padding: 0.4rem 1.15rem;
-  border: 1px solid var(--here);
-  border-radius: 3px;
-  background: var(--here);
-  color: var(--on-here);
-  font-weight: 600;
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--gold-fill);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -8px 14px -8px rgb(120 66 0 / 0.6),
+    0 10px 30px -12px rgb(255 194 74 / 0.55);
+  color: var(--on-gold);
+  font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
+  transition:
+    scale 0.25s var(--ease),
+    filter 0.2s;
 }
-button:hover {
-  filter: brightness(1.12);
+button:hover,
+.button:hover {
+  filter: brightness(1.07);
 }
-button:active {
-  translate: 0 1px;
+button:active,
+.button:active {
+  scale: 0.97;
+}
+button.second,
+button.sample,
+.button.glass,
+button[aria-disabled="true"],
+::file-selector-button {
+  background: linear-gradient(rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.04));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  color: var(--ink);
 }
 button[aria-disabled="true"] {
-  background: transparent;
-  border-color: var(--edge);
   color: var(--quiet);
   cursor: default;
   filter: none;
 }
-button.second:hover,
-button.sample:hover {
-  border-color: var(--ink);
-  filter: none;
-}
-button.second,
 button.sample {
-  background: transparent;
-  color: var(--here);
-}
-button.sample {
-  border-color: var(--rule);
+  min-height: 2.5rem;
+  padding-inline: 1.1rem;
   font-weight: 400;
-  color: var(--ink);
 }
 button.plain {
   min-height: 1.75rem;
   padding: 0;
-  border: 0;
+  border-radius: 0;
   background: none;
-  color: var(--here);
+  box-shadow: none;
+  color: var(--ink);
   font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  text-decoration: underline var(--gold) 1px;
+  text-underline-offset: 0.22em;
 }
 input:not([type="radio"], [type="file"]) {
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.75rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: var(--page);
+  border-radius: 0.9rem;
+  background: rgb(0 0 0 / 0.55);
 }
 input[aria-invalid="true"] {
   border-color: var(--bad);
@@ -304,13 +444,13 @@ input[aria-invalid="true"] {
 }
 label,
 legend {
-  font-weight: 600;
+  font-weight: 500;
 }
 .field {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-block: 0.4rem;
+  margin-block: 0.5rem;
 }
 .field input {
   flex: 1 1 14rem;
@@ -318,19 +458,17 @@ legend {
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 
-/* A sheet lies on the page. Only things to fill in or read as one record are sheets. */
+/* A glass sheet. Only things to fill in or read as one record are sheets. */
 .lookup,
 .whatif,
 .play,
 .claim,
 .drops {
-  padding: clamp(1rem, 3vw, 1.75rem);
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border-radius: var(--round);
 }
 main > .lookup {
   margin-top: 0;
@@ -339,19 +477,18 @@ main > .lookup {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
   padding: 0;
   list-style: none;
 }
 .notice {
   max-width: 68ch;
-  padding: 1rem 1.25rem;
-  border: 2px solid var(--due);
-  border-radius: 3px;
+  padding: 1.1rem 1.35rem;
+  border: 1px solid var(--gold);
+  border-radius: var(--round);
 }
 .lookup .answer h2 {
   font-size: 1rem;
-  font-weight: 600;
 }
 .answer {
   display: grid;
@@ -365,19 +502,29 @@ main > .lookup {
 article {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 1.1rem;
+}
+.answer > * {
+  animation: arrive 0.6s var(--ease) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
 }
 .figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0.75rem 1.5rem;
 }
 .figures dt {
   color: var(--quiet);
 }
 .figures dd {
-  font-size: 1.375rem;
-  font-weight: 600;
+  font-size: 1.625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 .next,
 .facts,
@@ -388,22 +535,30 @@ article {
 .next dt,
 .facts dt,
 .terms dt {
-  font-weight: 600;
+  font-weight: 500;
 }
 .next dd,
 .facts dd {
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.8rem;
+  color: var(--quiet);
 }
 .facts strong {
   display: block;
+  font-weight: 500;
 }
-
 .terms {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: 1.25rem 3rem;
+  gap: 2rem 4rem;
+}
+.terms dt {
+  margin-bottom: 0.35rem;
+  font-size: 1.1875rem;
+}
+.terms dd {
+  color: var(--quiet);
 }
 
-/* The debt bar */
+/* The debt bar. Each state has its own surface, so none depends on colour alone. */
 .bar {
   position: relative;
   display: block;
@@ -411,32 +566,39 @@ article {
 }
 .fill {
   display: flex;
-  height: 1.125rem;
+  height: 0.95rem;
   overflow: hidden;
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  border-radius: 99rem;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 0 3px 5px rgb(0 0 0 / 0.7);
+}
+.fill > span {
+  transition: width 0.9s var(--ease);
 }
 .before {
-  background: var(--before);
+  background: var(--silver-fill);
 }
 .here {
-  background: var(--here);
+  background: var(--gold-fill);
 }
 .due {
-  background: var(--due);
+  background: rgb(255 194 74 / 0.12);
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 .more {
-  background: repeating-linear-gradient(-45deg, var(--here) 0 2px, transparent 2px 6px);
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 2px, transparent 2px 6px);
 }
 span.level {
   position: absolute;
   inset-block: 0;
-  border-left: 2px dashed var(--ink);
+  border-left: 2px dashed #fff;
 }
 .key {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.25rem 1.35rem;
   padding: 0;
   list-style: none;
   color: var(--quiet);
@@ -444,17 +606,17 @@ span.level {
 }
 .swatch {
   display: inline-block;
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 0.8rem;
+  height: 0.8rem;
   margin-right: 0.35rem;
-  vertical-align: -0.08em;
-  box-shadow: inset 0 0 0 1px var(--edge);
+  border-radius: 99rem;
+  vertical-align: -0.06em;
 }
 .swatch.level {
   position: static;
   width: 0;
+  border-radius: 0;
   margin-inline: 0.4rem 0.6rem;
-  box-shadow: none;
 }
 .people {
   padding: 0;
@@ -467,7 +629,7 @@ span.level {
   gap: 0 1rem;
 }
 .who {
-  font-weight: 600;
+  font-weight: 500;
 }
 .sum {
   text-align: right;
@@ -484,7 +646,7 @@ table {
 }
 th,
 td {
-  padding: 0.35rem 0 0.35rem 1.25rem;
+  padding: 0.45rem 0 0.45rem 1.25rem;
   text-align: right;
   font-weight: 400;
 }
@@ -492,7 +654,7 @@ thead th {
   color: var(--quiet);
   font-size: 0.9375rem;
   vertical-align: bottom;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--edge);
 }
 th:first-child {
   padding-left: 0;
@@ -515,41 +677,62 @@ th.wide {
   text-align: left;
 }
 .address {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .filter p {
   min-height: 1.5rem;
 }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-self: start;
+  padding: 0.3rem;
+  border-radius: 99rem;
+}
+.tabs a {
+  padding: 0.4rem 1.1rem;
+  border-radius: 99rem;
+  color: var(--quiet);
+  text-decoration: none;
+}
+.tabs a[aria-current] {
+  background: rgb(255 255 255 / 0.15);
+  color: var(--ink);
+}
 
 /* Try it */
 fieldset {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.85rem;
   margin: 0;
   padding: 0;
   border: 0;
 }
 legend {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
 }
 fieldset label {
   display: grid;
-  grid-template-columns: 1.5rem 1fr;
+  grid-template-columns: 1.75rem 1fr;
   font-weight: 400;
 }
 input[type="radio"] {
   width: 1.15rem;
   height: 1.15rem;
   margin: 0.25rem 0 0;
-  accent-color: var(--here);
+  accent-color: var(--gold);
 }
 .play {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.35rem;
+}
+.claim label {
+  display: block;
 }
 .claim > :is(label:not(:first-child), button) {
-  margin-top: 1.25rem;
+  margin-top: 1.35rem;
 }
 .go {
   display: flex;
@@ -574,8 +757,11 @@ input[type="radio"] {
   gap: 0.4rem;
   padding-left: 1.5rem;
 }
+.story li {
+  animation: arrive 0.5s var(--ease) both;
+}
 .story h2 {
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
 }
 
 /* Check a table */
@@ -588,29 +774,57 @@ input[type="file"] {
   width: 100%;
   margin-top: 0.6rem;
   padding: 1.25rem 1rem;
-  border: 2px dashed var(--edge);
-  border-radius: 3px;
+  border: 1px dashed var(--edge);
+  border-radius: 1.1rem;
   font-size: 0.9375rem;
 }
 ::file-selector-button {
   margin-right: 0.75rem;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--here);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--here);
+  padding: 0.45rem 1.1rem;
+  border: 0;
+  border-radius: 99rem;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 code {
-  font-size: 0.9em;
+  font-size: 0.86em;
   overflow-wrap: anywhere;
 }
 
+@media (width < 60rem) {
+  .menu {
+    display: inline-flex;
+    min-height: 2.25rem;
+    padding-inline: 1rem;
+  }
+  .top nav {
+    position: fixed;
+    inset: calc(var(--strip) + 4.4rem) 0.75rem auto;
+    padding: 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--round);
+    background: #101113;
+  }
+  .top nav:popover-open {
+    display: grid;
+  }
+  .top nav:not(:popover-open) {
+    display: none;
+  }
+  .top nav a {
+    padding: 0.7rem 1rem;
+    font-size: 1.125rem;
+  }
+}
+
 @media (width < 48rem) {
-  nav {
-    font-size: 1rem;
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intro img {
+    width: 11rem;
+    order: -1;
   }
   .people li {
     grid-template-columns: 1fr auto;
@@ -657,7 +871,38 @@ code {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  .answer > *,
+  .intro img,
+  .story li {
+    animation: none;
+  }
+  .fill > span,
+  .top nav a,
+  button,
+  .button {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .top.glass {
+    background: #15171a;
+    backdrop-filter: none;
+  }
+}
 @media (forced-colors: active) {
+  h1,
+  .metal {
+    background: none;
+    color: CanvasText;
+  }
+  .glass {
+    border: 1px solid CanvasText;
+  }
   .fill span,
   .swatch {
     forced-color-adjust: none;
