@@ -499,6 +499,9 @@ main > .lookup {
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
+.glass + .answer:not(:empty) {
+  margin-top: 1.5rem;
+}
 .lookup .answer {
   padding-top: 1.25rem;
   border-top: 1px solid var(--rule);

@@ -15,6 +15,7 @@ const PAGES = [
   ["/try/", "Try it"],
   ["/claim/", "Claim"],
   ["/repayment/", "Repayment"],
+  ["/return/", "Return"],
   ["/unclaimed/", "Unclaimed"],
   ["/check/", "Check a table"],
 ] as const;

@@ -10,6 +10,7 @@ const PAGES = [
   "/repayment/?table=comet",
   "/check/",
   "/unclaimed/",
+  "/return/",
 ];
 /** Claims this project must not make, and a dash that its plain style avoids. */
 const BANNED = /trustless|production-ready|\bsecure\b|\bfair\b|endorse|\u2014/i;
