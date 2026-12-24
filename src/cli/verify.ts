@@ -1,7 +1,7 @@
 import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, toAsset } from "../lib/file";
 import { contractId, contractLink, horizon, server } from "../lib/network";
-import { connect } from "../lib/repayment";
+import { connect, toPools } from "../lib/repayment";
 import { buildTable } from "../lib/table";
 import { shares } from "../reference/calculator";
 import { run } from "./run";
@@ -64,6 +64,11 @@ run("bun run verify", 0, async () => {
       "The table file is the one the contract names",
       hex(config.file_hash) === hex(hashOf(tableText)),
       `sha256 ${hex(config.file_hash).slice(0, 16)}...`,
+    );
+
+    check(
+      "The table file lists every asset the contract repays",
+      `${config.assets}` === `${toPools(file).map(({ asset }) => asset)}`,
     );
 
     const onLedger: Transfer[] = [];

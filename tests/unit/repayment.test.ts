@@ -3,7 +3,8 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Client } from "../../src/generated/client";
 import { toTable, toUnits } from "../../src/lib/debts";
 import { UserError } from "../../src/lib/errors";
-import { hashOf, toJson } from "../../src/lib/file";
+import { hashOf, toAsset, toJson } from "../../src/lib/file";
+import { contractId } from "../../src/lib/network";
 import { checkTable, claimAll, deliver, type Pool } from "../../src/lib/repayment";
 import { buildTable } from "../../src/lib/table";
 
@@ -117,8 +118,8 @@ test("any other refusal stops at once", async () => {
   expect(asked).toHaveLength(1);
 });
 
-/** A published table, and a contract that was given its hash and possibly other rows. */
-function published(owedInContract: string) {
+/** A published table, and a contract that was given its hash and possibly other rows or assets. */
+function published(owedInContract: string, extra: string[] = []) {
   const asset = `MOCK:${person()}`;
   const table = (owed: string) =>
     toTable(
@@ -134,7 +135,9 @@ function published(owedInContract: string) {
   const text = toJson(table("100"));
   const { root, owed, catchUp } = buildTable(table(owedInContract).assets[0]?.rows ?? []).table;
   const client = {
-    config: async () => ({ result: { file_hash: hashOf(text) } }),
+    config: async () => ({
+      result: { file_hash: hashOf(text), assets: [contractId(toAsset(asset)), ...extra] },
+    }),
     asset: async () => ({ result: [{ root, owed, catch_up: catchUp }, {}] }),
   } as unknown as Client;
   return { client, text };
@@ -149,4 +152,8 @@ test("a table is accepted only if the contract has its hash and its rows", async
   // The lead gives the hash and the rows separately, so they can disagree.
   const mixed = published("1");
   expect(checkTable(mixed.client, mixed.text)).rejects.toThrow("other rows");
+
+  // Nor does the hash prove that the file lists every asset.
+  const hiding = published("100", ["CHIDDEN"]);
+  expect(checkTable(hiding.client, hiding.text)).rejects.toThrow("other assets");
 });
