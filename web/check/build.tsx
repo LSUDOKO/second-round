@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { Save } from "../save";
 import { money } from "../tables";
 import type { Made } from "./checker";
 import { Safe } from "./safe";
@@ -195,19 +196,5 @@ function Ready({ table, records, hash, assets, notes, matchesComet }: Made) {
       </dl>
       <Safe table={table} />
     </>
-  );
-}
-
-function Save({ name, type, text, label }: Record<"name" | "type" | "text" | "label", string>) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const made = URL.createObjectURL(new Blob([text], { type }));
-    setUrl(made);
-    return () => URL.revokeObjectURL(made);
-  }, [text, type]);
-  return (
-    <a className="button second" href={url} download={name}>
-      {label}
-    </a>
   );
 }

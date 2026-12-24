@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { fromUnits } from "../../src/lib/amount";
+import { useState } from "react";
 import type { Audit as Report } from "../../src/lib/audit";
 import { txLink } from "../../src/lib/endpoints";
+import { Save, toCsv } from "../save";
 import { money } from "../tables";
 import { Address } from "../ui";
 
@@ -90,21 +90,14 @@ function Findings({ findings, transfers, contract }: Report & { contract: string
 }
 
 function Download({ transfers }: Pick<Report, "transfers">) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const lines = transfers.map(({ at, asset, from, to, amount, hash }) =>
-      [at, asset, from, to, fromUnits(amount), hash].join(),
-    );
-    const csv = ["time,asset,from,to,amount,transaction", ...lines, ""].join("\n");
-    const made = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    setUrl(made);
-    return () => URL.revokeObjectURL(made);
-  }, [transfers]);
   return (
     <p>
-      <a href={url} download="transfers.csv">
-        Download all {transfers.length} transfers as a spreadsheet
-      </a>
+      <Save
+        name="transfers.csv"
+        type="text/csv"
+        text={toCsv(transfers)}
+        label={`Download all ${transfers.length} transfers as a spreadsheet`}
+      />
     </p>
   );
 }

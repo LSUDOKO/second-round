@@ -1,9 +1,12 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { txLink } from "../../src/lib/endpoints";
+import type { Transfer } from "../../src/lib/history";
 import type { Claimed } from "../../src/lib/repayment";
 import { wrong } from "../address";
 import key from "../art/key.webp";
 import { Entry } from "../entry";
+import { Save, toCsv } from "../save";
+import { money } from "../tables";
 import { Address, Intro, mount } from "../ui";
 import type { Mine } from "./collect";
 
@@ -148,7 +151,7 @@ type FoundProps = Extract<View, { state: "found" }> & {
   collect: (payTo: string) => void;
 };
 
-function Found({ query: { address }, found, cancelled, signing, collect }: FoundProps) {
+function Found({ query: { address, contract }, found, cancelled, signing, collect }: FoundProps) {
   const waiting = found.filter(({ due }) => due > 0n);
   const payees = [...new Set(waiting.map(({ debts, index }) => debts.rows[index]?.payTo ?? ""))];
   return (
@@ -196,6 +199,15 @@ function Found({ query: { address }, found, cancelled, signing, collect }: Found
           {signing.text}
         </p>
       )}
+      {found
+        .filter(
+          ({ now, debts, index }) => now.paid > 0n && debts.rows[index]?.payTo.startsWith("G"),
+        )
+        .map(({ debts, index }) => debts.rows[index]?.payTo ?? "")
+        .filter((payTo, i, all) => all.indexOf(payTo) === i)
+        .map((payTo) => (
+          <Receipt key={payTo} payTo={payTo} contract={contract} found={found} />
+        ))}
       {signing.state === "done" && (
         <ul className="claims">
           {signing.claims.map((claim) => (
@@ -209,6 +221,75 @@ function Found({ query: { address }, found, cancelled, signing, collect }: Found
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+type ReceiptProps = { payTo: string; contract: string; found: Mine[] };
+
+/** What the ledger says this person got, to keep or to show to someone else. */
+function Receipt({ payTo, contract, found }: ReceiptProps) {
+  const [payments, setPayments] = useState<Transfer[]>();
+  const [problem, setProblem] = useState<string>();
+  // Paid again means there is one more to show.
+  const paid = found.reduce((sum, { now }) => sum + now.paid, 0n);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new total means a new payment
+  useEffect(() => {
+    let wanted = true;
+    attempt((tools) => tools.paymentsTo(payTo, contract)).then(({ value, problem }) => {
+      if (!wanted) return;
+      setPayments(value);
+      setProblem(problem);
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [payTo, contract, paid]);
+  if (problem) return <p className="problem">The payments could not be listed. {problem}</p>;
+  if (!payments) return <p>Reading the payments from the ledger.</p>;
+  const helped =
+    payments.some(({ asset }) => asset === "native") &&
+    !found.some(({ debts }) => debts.asset === "native");
+  const code = (asset: string) => (asset === "native" ? "XLM" : asset.split(":")[0]);
+  return (
+    <>
+      <h3>Payments you got</h3>
+      <table>
+        <caption className="hidden">Payments you got</caption>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Proof</th>
+          </tr>
+        </thead>
+        <tbody>
+          {payments.map((one) => (
+            <tr key={one.id}>
+              <th scope="row">{new Date(one.at).toLocaleString()}</th>
+              <td data-label="Amount">
+                {money(one.amount)} {code(one.asset)}
+              </td>
+              <td data-label="Proof">
+                <a href={txLink(one.hash)}>Transaction</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {helped && (
+        <p className="hint">
+          The XLM came from the repayment's budget. It opened your account or a trustline.
+        </p>
+      )}
+      <p>
+        <Save
+          name="payments.csv"
+          type="text/csv"
+          text={toCsv(payments)}
+          label="Download them as a spreadsheet"
+        />
+      </p>
     </>
   );
 }

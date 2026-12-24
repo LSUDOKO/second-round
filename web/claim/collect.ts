@@ -1,5 +1,6 @@
 import { toUnits } from "../../src/lib/amount";
 import { toAsset } from "../../src/lib/file";
+import { type Transfer, transfersOf } from "../../src/lib/history";
 import { contractId } from "../../src/lib/network";
 import type { Account } from "../../src/lib/receive";
 import {
@@ -25,6 +26,12 @@ export { describe } from "../wallet";
  * an account and a trustline for each of the eight assets a repayment can have.
  */
 const MAX_XLM = toUnits("5");
+
+/** Each payment the ledger shows from this repayment to one address, oldest first. */
+export async function paymentsTo(payTo: string, contract: string): Promise<Transfer[]> {
+  const transfers = await transfersOf(payTo, contract);
+  return transfers.filter(({ to }) => to === payTo).reverse();
+}
 
 export type Mine = {
   debts: Debts;
