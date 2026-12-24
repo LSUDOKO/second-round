@@ -1,0 +1,54 @@
+{
+ "name": "An open repayment (test XLM)",
+ "network": "testnet",
+ "sources": [
+  "Throwaway testnet addresses made by scripts/open.ts"
+ ],
+ "excluded": [],
+ "assets": [
+  {
+   "asset": "native",
+   "roundOne": {
+    "paid": "0",
+    "of": "10000000"
+   },
+   "rows": [
+    {
+     "claimant": "GARN7PRTZWCROHV5L7RVR26W5R4VNJDWZAKVML3GBM5ZB2IQC6EJRWEL",
+     "payTo": "GARN7PRTZWCROHV5L7RVR26W5R4VNJDWZAKVML3GBM5ZB2IQC6EJRWEL",
+     "owed": "50000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GCAFQTS6EJR6I6HTFDM7EM2XZETB4OBBKBVNBA6UBZ5GEITHHNM6MKON",
+     "payTo": "GCAFQTS6EJR6I6HTFDM7EM2XZETB4OBBKBVNBA6UBZ5GEITHHNM6MKON",
+     "owed": "30000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDSXVDDKS4J4G2LDLSDY5TDMXWDRMTLFD5D6GQIOM6Z4GJICP2L3XRRV",
+     "payTo": "GDSXVDDKS4J4G2LDLSDY5TDMXWDRMTLFD5D6GQIOM6Z4GJICP2L3XRRV",
+     "owed": "15000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDMKAGZR4FXWPEND5KJ2AM4TH4W6ZAR2ZOOT4QJ66KGSHJ7GV265PUUZ",
+     "payTo": "GDMKAGZR4FXWPEND5KJ2AM4TH4W6ZAR2ZOOT4QJ66KGSHJ7GV265PUUZ",
+     "owed": "4000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GB7ELEMGXP3DA5NAV4TNZ5KXUUU5LGQ5F7TIDJAMT66TOGSR2TL4TME2",
+     "payTo": "GB7ELEMGXP3DA5NAV4TNZ5KXUUU5LGQ5F7TIDJAMT66TOGSR2TL4TME2",
+     "owed": "1000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    }
+   ]
+  }
+ ]
+}

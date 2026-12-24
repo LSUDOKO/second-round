@@ -12,6 +12,9 @@ export type Account = {
   }[];
 };
 
+/** The least XLM that opens an account, in its smallest unit. */
+const NEW_ACCOUNT = 10_000_000n;
+
 export type Block = "no account" | "no trustline" | "frozen" | "full";
 
 /** Why the token would refuse this payment, or undefined if nothing stops it. */
@@ -22,8 +25,9 @@ export function blockedBy(
   account: Account | undefined,
 ): Block | undefined {
   if (payTo.startsWith("C")) return undefined; // A contract needs no account or trustline.
+  // Enough XLM opens the account by itself.
+  if (asset === "native") return account || amount >= NEW_ACCOUNT ? undefined : "no account";
   if (!account) return "no account";
-  if (asset === "native") return undefined;
   const [code, issuer] = asset.split(":");
   const line = account.balances.find((b) => b.asset_code === code && b.asset_issuer === issuer);
   if (!line) return "no trustline";

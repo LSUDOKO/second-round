@@ -17,6 +17,7 @@ import {
   send,
   toPools,
 } from "../lib/repayment";
+import { countArrived, readReceipt, returnAddress } from "../lib/returns";
 import { checkSafety, warnings } from "../lib/safety";
 import { shareTable, sponsored } from "../lib/shared";
 import { readState, sendWaiting } from "../lib/state";
@@ -37,11 +38,14 @@ const USAGE = `bun run repay <command>
   count   <contract> <asset>         adds tokens that were sent straight to the contract
   end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
+  return-address <contract> <name>   the address to give one source, such as an exchange
+  receipt <contract> <table.json> <transaction>
+                                     whose share that money raised
   audit   <contract> <table.json>    compares the contract with the ledger's own transfers
   share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
-Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status, audit and
-share need no key. deliver and watch let our fee service pay if there is none.
+Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status, audit, share,
+return-address and receipt need no key. deliver and watch let our fee service pay if there is none.
 Only the key that created a repayment can replace or cancel it.
 claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
 not have to exist. The other key sends the transaction and pays its fee.
@@ -101,6 +105,13 @@ function open(contract = "", key?: Keypair) {
   }
   return connect(contract, key);
 }
+
+const ARRIVED = {
+  counted: "Counted. It raised what these people get:",
+  budget: "It helps people open accounts and trustlines",
+  arrived: "Not counted yet. Anyone can run: repay count",
+  old: "The network no longer says when it was counted, because that was over a week ago",
+};
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   async create([path]) {
@@ -178,6 +189,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log("Watching. Press Ctrl+C to stop");
     for (;;) {
       try {
+        for (const { asset, hash } of await countArrived(contract, table, payer)) {
+          console.log(`Counted ${asset.split(":")[0]} that was sent here  ${txLink(hash)}`);
+        }
         for (const { asset, hash, paid } of await sendWaiting(contract, table, payer)) {
           console.log(`Paid ${fromUnits(paid)} ${asset.split(":")[0]}  ${txLink(hash)}`);
         }
@@ -226,6 +240,20 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async share([contract = "", path = ""]) {
     await shareTable(contract, await Bun.file(path).text(), SITE_URL);
     console.log(`Anyone can now claim at\n${SITE_URL}/claim/?contract=${contract}`);
+  },
+
+  async "return-address"([contract = "", ...name]) {
+    console.log(returnAddress(contract, name.join(" ")));
+  },
+
+  async receipt([contract = "", path, transaction = ""]) {
+    for (const one of await readReceipt(contract, await readTable(path), transaction)) {
+      const mark = one.source === undefined ? "" : `, marked ${one.source}`;
+      const code = one.asset.split(":")[0];
+      console.log(`${one.at}  ${fromUnits(one.amount)} ${code} from ${one.from}${mark}`);
+      console.log(`  ${ARRIVED[one.state]}`);
+      for (const { payTo, amount } of one.shares) console.log(`  ${payTo}  ${fromUnits(amount)}`);
+    }
   },
 
   async audit([contract = "", path = ""]) {
