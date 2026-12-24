@@ -20,10 +20,12 @@ type Call = Parameters<Payer>[0];
 
 /**
  * Takes the one call out of an unsigned transaction. The service pays only for `claim`, which the
- * payee has signed, and `deliver`, which needs no signature. It never lends its own authority.
+ * payee has signed, and for `count` and `deliver`, which need no signature. It never lends its own
+ * authority.
  */
 export function parseCall(text: string): { contract: string; name: string; call: Call } {
-  const refuse = () => new TableError("The service only pays the fee of a claim or a delivery.");
+  const refuse = () =>
+    new TableError("The service only pays the fee of a claim, a count or a delivery.");
   let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
   try {
     tx = TransactionBuilder.fromXDR(text, PASSPHRASE);
@@ -37,7 +39,8 @@ export function parseCall(text: string): { contract: string; name: string; call:
   const name = functionName.toString();
   const auth = call.auth ?? [];
   const borrows = auth.some(({ credentials }) => credentials.type.endsWith("SourceAccount"));
-  if (!(name === "claim" || (name === "deliver" && !auth.length)) || borrows) throw refuse();
+  const open = (name === "count" || name === "deliver") && auth.length === 0;
+  if (!(open || name === "claim") || borrows) throw refuse();
   return {
     contract: Address.fromScAddress(contractAddress).toString(),
     name,
@@ -60,7 +63,7 @@ export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
   );
   if (rpc.Api.isSimulationError(trial)) throw explain(new Error(trial.error));
   if (BigInt(trial.minResourceFee) > MAX_COST) throw new UserError("CostsTooMuch");
-  // A claim that pays nothing is refused by the contract. A delivery is not.
+  // The contract refuses a claim that pays nothing and a count that finds nothing.
   const result = trial.result && scValToNative(trial.result.retval);
   if (name === "deliver" && !result?.paid) throw new UserError("NothingDue");
   const { hash, value } = await submit(from, [call]);

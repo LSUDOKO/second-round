@@ -4,6 +4,7 @@ import { explain, UserError } from "../src/lib/errors";
 import { hashOf, TableError } from "../src/lib/file";
 import { submit } from "../src/lib/network";
 import { BATCH, checkRepayment, type Payer } from "../src/lib/repayment";
+import { countArrived } from "../src/lib/returns";
 import { sendWaiting } from "../src/lib/state";
 import { account, pay } from "./fees";
 import { patrol, watch } from "./patrol";
@@ -52,8 +53,10 @@ export class Desk extends DurableObject<Env> {
       if (Number(config.locks_at) * 1000 > Date.now()) return "quiet";
       const payer: Payer = (call) =>
         this.inTurn(async () => submit(await account(this.ctx.storage), [call]));
+      const found = await countArrived(contract, table, payer);
       // One transaction for each asset, so that a visit stays short.
-      return (await sendWaiting(contract, table, payer, BATCH)).length ? "paid" : "quiet";
+      const sent = await sendWaiting(contract, table, payer, BATCH);
+      return found.length + sent.length ? "paid" : "quiet";
     });
   }
 

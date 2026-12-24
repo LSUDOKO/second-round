@@ -52,12 +52,13 @@ const envelope = (...operations: ReturnType<typeof Operation.payment>[]) => {
 const call = (name: string, auth: xdr.SorobanAuthorizationEntry[] = [], source?: string) =>
   Operation.invokeHostFunction({ func: func(name), auth, source });
 
-test("the service pays for a signed claim and for a delivery", () => {
+test("the service pays for a signed claim, a count and a delivery", () => {
   expect(parseCall(envelope(call("claim", signedBy(payee, "claim"))))).toMatchObject({
     contract: saved.contract,
     name: "claim",
   });
   expect(parseCall(envelope(call("deliver"))).name).toBe("deliver");
+  expect(parseCall(envelope(call("count"))).name).toBe("count");
 });
 
 test("the service pays for nothing else, and never signs as itself for someone", () => {
@@ -71,6 +72,6 @@ test("the service pays for nothing else, and never signs as itself for someone",
     envelope(call("deliver", [], me)),
     envelope(call("deliver"), call("deliver")),
   ]) {
-    expect(() => parseCall(text)).toThrow("only pays the fee of a claim or a delivery");
+    expect(() => parseCall(text)).toThrow("only pays the fee of a claim");
   }
 });
