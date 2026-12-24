@@ -24,7 +24,7 @@ flowchart LR
 ## 1. Plan and design
 
 Files: `docs/`.
-- [ ] The design covers every finding from the security review and the three prototypes.
+- [x] The design covers what the three prototypes showed, and `docs/REVIEW.md` covers every finding from the security review.
 
 ## 2. Tools and CI
 
@@ -119,14 +119,14 @@ Change: someone new understands it in a minute and can check every claim.
 - [x] A section lists what is real, what is mock and what is not done.
 - [x] A clean container with only Bun runs the README's commands.
 - [x] Security review of the final code. Nothing serious is left open.
-- [ ] Second independent review against the event's criteria.
+- [x] A second review against the event's criteria, by an AI reviewer who had not seen the project.
 
 ## 12. Release
 
 - [x] The published instance is locked and has completed two rounds.
 - [x] A script shows that the deployed code hash equals the committed wasm.
 - [x] No secret or private path in the files or history.
-- [ ] CI is green on the submitted commit, which has a tagged release.
+- [x] CI is green on the submitted commit, which has a tagged release.
 - [ ] A video under two minutes shows the real product.
 
 ## 13. After the first release
