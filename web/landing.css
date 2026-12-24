@@ -1,0 +1,358 @@
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(5rem, 10vw, 8rem);
+}
+
+/* The words scroll past a coin that stays in place. */
+.tale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0 3rem;
+  margin-top: clamp(-9rem, -12vw, -4rem);
+}
+.words {
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+}
+.words > * {
+  display: grid;
+  align-content: center;
+  gap: 1.35rem;
+  min-height: 100svh;
+}
+.words p {
+  max-width: 40ch;
+  color: var(--quiet);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.words h2 {
+  max-width: 17ch;
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.875rem);
+  line-height: 1.08;
+}
+.opening h1 {
+  max-width: 11ch;
+  font-size: clamp(2.75rem, 1.4rem + 5vw, 5.5rem);
+  line-height: 0.98;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 100svh;
+  padding-top: 4rem;
+}
+.space {
+  width: min(100%, 58svh);
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+.coin {
+  position: relative;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+.whole-coin,
+.seams {
+  position: absolute;
+  inset: 0;
+}
+.whole-coin {
+  width: 100%;
+  height: 100%;
+  transform: translateZ(2px);
+}
+.shard {
+  position: absolute;
+  background-repeat: no-repeat;
+}
+.seams {
+  overflow: visible;
+  transform: translateZ(1px);
+}
+.seams path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.55;
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 0.8px #ff9d1c) drop-shadow(0 0 2.2px rgb(255 160 40 / 0.8));
+}
+.seams path[data-part="0"] {
+  stroke: #eef1f4;
+  filter: drop-shadow(0 0 1.2px rgb(220 230 245 / 0.8));
+}
+.outline {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-width: 0.3;
+  stroke-dasharray: 1.4 1.4;
+  opacity: 0;
+}
+.tally {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 25rem);
+  margin-top: 1rem;
+  opacity: 0;
+}
+.tally .people li {
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+}
+.tally .bar {
+  padding-block: 0.22rem;
+}
+.tally .fill > span {
+  transform-origin: left;
+}
+.tally p {
+  margin-top: 0.35rem;
+  color: var(--quiet);
+  text-align: right;
+}
+
+/* 113 payments, and the seven that were collected. */
+.real {
+  gap: 2.5rem;
+}
+.real h2,
+.last h2 {
+  max-width: 16ch;
+  padding-bottom: 0.1em;
+  font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.waiting {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr));
+  gap: 0.7rem;
+}
+.waiting i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.42),
+    inset 0 5px 9px rgb(255 255 255 / 0.14);
+}
+.waiting .collected {
+  background: var(--gold-fill);
+  box-shadow: 0 0 18px -3px rgb(255 194 74 / 0.8);
+}
+.facing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem 4rem;
+  font-size: 1.1875rem;
+}
+.facing strong {
+  font-weight: 500;
+}
+.facing > p {
+  color: var(--quiet);
+}
+.facing > p strong {
+  color: var(--ink);
+}
+
+/* Five tools, five objects. The one to start with is the largest. */
+.landing .tools {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: none;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.tool {
+  position: relative;
+  grid-column: span 2;
+  display: grid;
+  align-content: end;
+  min-height: 24rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: var(--round);
+  isolation: isolate;
+}
+.tool:nth-child(1) {
+  grid-column: span 4;
+}
+.tool img {
+  position: absolute;
+  z-index: -1;
+  top: 1rem;
+  left: 50%;
+  width: min(13.5rem, 76%);
+  height: auto;
+  translate: -50% 0;
+}
+.tool:nth-child(1) img {
+  top: -4.5rem;
+  left: auto;
+  right: -4rem;
+  width: 26rem;
+  translate: none;
+}
+.tool h3 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.tool a {
+  text-decoration: none;
+}
+.tool a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tool:hover a {
+  text-decoration: underline var(--gold) 1px;
+}
+.tool a:focus-visible {
+  outline: none;
+}
+.tool:has(a:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.tool p {
+  max-width: 34ch;
+  color: var(--quiet);
+}
+
+.landing .proof ul {
+  max-width: none;
+  padding: 0;
+  list-style: none;
+}
+.proof li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: baseline;
+  gap: 0.25rem 3rem;
+  padding-block: 1.15rem;
+  border-top: 1px solid var(--rule);
+}
+.proof a {
+  font-size: 1.1875rem;
+}
+.proof li p {
+  color: var(--quiet);
+}
+
+.rivals {
+  display: grid;
+  margin-block: 0.75rem;
+}
+.rivals > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  gap: 0.35rem 2.5rem;
+  padding-block: 1.15rem;
+  border-top: 1px solid var(--rule);
+}
+.rivals dt {
+  font-size: 1.1875rem;
+  font-weight: 500;
+}
+.rivals dd {
+  color: var(--quiet);
+}
+.rivals span {
+  color: var(--ink);
+}
+.limits .terms {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.last {
+  justify-items: center;
+  gap: 1.5rem;
+  padding-block: 2rem 4rem;
+  text-align: center;
+}
+
+@media (width < 60rem) {
+  .tale {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: -7.5rem;
+  }
+  /* The words pass under the coin here, not beside it. */
+  .stage {
+    z-index: 1;
+    grid-column: 1;
+    height: calc(44svh + 5rem);
+    padding-top: 5rem;
+    background: linear-gradient(#000 94%, transparent);
+  }
+  .space {
+    width: min(72%, 25svh);
+  }
+  .tally {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  .tally .people .bar {
+    grid-area: auto;
+  }
+  .tally .bar {
+    padding-block: 0.1rem;
+  }
+  .words {
+    z-index: 0;
+    grid-row: 2;
+  }
+  .words > * {
+    align-content: start;
+    min-height: 80svh;
+    padding-top: 1rem;
+  }
+  .words .button {
+    padding-inline: 1rem;
+    font-size: 0.9375rem;
+  }
+  .words p {
+    font-size: 1.125rem;
+  }
+  .facing,
+  .proof li,
+  .rivals > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tool,
+  .tool:nth-child(1) {
+    grid-column: span 3;
+  }
+  .tool:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 40rem) {
+  .tool,
+  .tool:nth-child(1) {
+    grid-column: 1 / -1;
+    min-height: 21rem;
+  }
+  .tool:nth-child(1) img {
+    top: -3.5rem;
+    right: -4.5rem;
+    width: 17rem;
+  }
+}
+/* Without movement the words need no room to scroll past the coin. */
+@media (prefers-reduced-motion: reduce) and (width >= 60rem) {
+  .words > section {
+    min-height: 0;
+    padding-block: 2rem;
+  }
+}
