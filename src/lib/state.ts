@@ -21,6 +21,22 @@ export type PoolState = {
 /** A row that money is waiting for. Without a `block`, anyone can send it now. */
 export type Waiting = { row: number; claimant: string; payTo: string; due: bigint; block?: Block };
 
+/** Where the contract keeps what each row was paid. */
+export const paidKeys = (contract: string, { asset, rows }: Pool) =>
+  rows.map((_, row) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(contract).toScAddress(),
+        durability: xdr.ContractDataDurability.persistent,
+        key: xdr.ScVal.scvVec([
+          xdr.ScVal.scvSymbol("Paid"),
+          new Address(asset).toScVal(),
+          xdr.ScVal.scvU32(row),
+        ]),
+      }),
+    ),
+  );
+
 /**
  * Reads what every row was paid, straight from the ledger's state. A row that was never paid has
  * no record, but neither has one that the network archived, so the total must agree.
@@ -28,20 +44,9 @@ export type Waiting = { row: number; claimant: string; payTo: string; due: bigin
 export async function readPools(contract: string, table: TableFile): Promise<PoolState[]> {
   const client = connect(contract);
   return Promise.all(
-    toPools(table).map(async ({ asset, rows }) => {
-      const keys = rows.map((_, row) =>
-        xdr.LedgerKey.contractData(
-          new xdr.LedgerKeyContractData({
-            contract: new Address(contract).toScAddress(),
-            durability: xdr.ContractDataDurability.persistent,
-            key: xdr.ScVal.scvVec([
-              xdr.ScVal.scvSymbol("Paid"),
-              new Address(asset).toScVal(),
-              xdr.ScVal.scvU32(row),
-            ]),
-          }),
-        ),
-      );
+    toPools(table).map(async (pool) => {
+      const { asset } = pool;
+      const keys = paidKeys(contract, pool);
       const [totals, entries] = await Promise.all([
         client.asset({ asset }),
         inBatches(keys, (some) => server.getLedgerEntries(...some)),

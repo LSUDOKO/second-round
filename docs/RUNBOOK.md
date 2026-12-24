@@ -98,6 +98,10 @@ transaction into the same page. Never send it through Circle by hand: a burn tha
 Stellar as both the recipient and the caller is lost for good. The page fills in both. This works on test networks
 only, and only the way from Arc Testnet was tried with real transactions.
 
+**Every five months**, run `bun run repay renew <contract> table.json`. The network archives a record that nobody
+touched for a while, first after 120 days and after a renewal 180 days. Nothing is lost then, and claims still work,
+but `status` and the audit stop until the records are back: `stellar contract restore` does that, one record at a time.
+
 Someone who cannot receive yet can collect on the site: send them `/claim/?contract=<contract>`. Their account does not have to exist. The same from the command line:
 
 ```bash
