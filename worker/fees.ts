@@ -6,6 +6,7 @@ import {
   scValToNative,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
+import { FORWARDER, parseMessage } from "../src/lib/bridge";
 import { explain, UserError } from "../src/lib/errors";
 import { TableError } from "../src/lib/file";
 import { PASSPHRASE, server, submit } from "../src/lib/network";
@@ -21,13 +22,13 @@ type Call = Parameters<Payer>[0];
 
 /**
  * Takes the one call out of an unsigned transaction. The service pays only for `claim`, which the
- * payee has signed, for `count` and `deliver`, which need no signature, and for a signed objection. It never lends its own
- * authority.
+ * payee has signed, for `count` and `deliver`, which need no signature, for a signed objection, and
+ * for bringing USDC from another chain into a repayment. It never lends its own authority.
  */
 export function parseCall(text: string): { contract: string; name: string; call: Call } {
   const refuse = () =>
     new TableError(
-      "The service only pays the fee of a claim, a count, a delivery or an objection.",
+      "The service only pays the fee of a claim, a count, a delivery, an objection or a crossing.",
     );
   let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
   try {
@@ -44,6 +45,17 @@ export function parseCall(text: string): { contract: string; name: string; call:
   const borrows = auth.some(({ credentials }) => credentials.type.endsWith("SourceAccount"));
   const open = (name === "count" || name === "deliver") && auth.length === 0;
   const contract = Address.fromScAddress(contractAddress).toString();
+  if (contract === FORWARDER && name === "mint_and_forward" && !auth.length) {
+    // Circle checks its own signature. Here only the repayment that gets the money matters.
+    const [message] = call.func.invokeContract.args;
+    const bytes = message && scValToNative(message);
+    if (!(bytes instanceof Uint8Array)) throw refuse();
+    return {
+      contract: parseMessage(bytes).to,
+      name,
+      call: Operation.invokeHostFunction(call),
+    };
+  }
   const objects = contract === OBJECTIONS && (name === "object" || name === "withdraw");
   if (!(open || name === "claim" || objects) || borrows) throw refuse();
   return {
