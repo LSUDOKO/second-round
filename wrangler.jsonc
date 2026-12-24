@@ -3,7 +3,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The pages are static files. Only /api/ runs code: it keeps published tables and pays network fees.
+  // The pages are static files. Only /api/ runs code: it keeps published tables, pays network fees
+  // and delivers money that is waiting.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

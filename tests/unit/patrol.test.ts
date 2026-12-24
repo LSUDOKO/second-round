@@ -1,0 +1,61 @@
+import { expect, spyOn, test } from "bun:test";
+import { UserError } from "../../src/lib/errors";
+import { patrol, type Storage, type Visit, watch } from "../../worker/patrol";
+
+function memory() {
+  const kept = new Map<string, unknown>();
+  const alarms: number[] = [];
+  const storage: Storage = {
+    get: async <T>(key: string) => kept.get(key) as T | undefined,
+    put: async (key, value) => void kept.set(key, value),
+    setAlarm: async (time) => void alarms.push(time - Date.now()),
+  };
+  const names = () => (kept.get("watched") as { contract: string }[]).map((one) => one.contract);
+  return { storage, alarms, names };
+}
+const one = (contract: string) => ({ contract, hash: contract });
+
+test("repayments take turns, and one with people left to pay goes first", async () => {
+  const { storage, alarms, names } = memory();
+  await watch(storage, one("A"));
+  await watch(storage, one("B"));
+  await watch(storage, one("A"));
+  expect(names()).toEqual(["A", "B"]);
+
+  const visits: string[] = [];
+  const saying = (answer: Awaited<ReturnType<Visit>>): Visit => {
+    return async ({ contract }) => {
+      visits.push(contract);
+      return answer;
+    };
+  };
+  await patrol(storage, saying("paid"));
+  expect(alarms.at(-1)).toBeLessThan(2000);
+  await patrol(storage, saying("quiet"));
+  expect(alarms.at(-1)).toBeGreaterThan(50_000);
+  await patrol(storage, saying("over"));
+  expect([visits, names()]).toEqual([["A", "A", "B"], ["A"]]);
+});
+
+test("a busy network is tried again, and a broken repayment is dropped", async () => {
+  const { storage, names } = memory();
+  const logged = spyOn(console, "error").mockImplementation(() => {});
+  await watch(storage, one("A"));
+  await patrol(storage, () => Promise.reject(new UserError("NetworkBusy")));
+  expect(names()).toEqual(["A"]);
+  await patrol(storage, () => Promise.reject(new Error("a bug")));
+  expect(names()).toEqual([]);
+  await patrol(storage, () => Promise.reject(new Error("never called")));
+  expect(logged).toHaveBeenCalledTimes(1);
+  logged.mockRestore();
+});
+
+test("a table shared during a visit is not lost", async () => {
+  const { storage, names } = memory();
+  await watch(storage, one("A"));
+  await patrol(storage, async () => {
+    await watch(storage, one("NEW"));
+    return "quiet";
+  });
+  expect(names()).toEqual(["NEW", "A"]);
+});

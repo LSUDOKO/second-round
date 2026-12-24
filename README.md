@@ -90,7 +90,7 @@ people who could not receive it. That is what this does.
 1. The recovery lead publishes a table: who is owed what, and what they already got. Everyone can check it
    during a notice period. Then it locks for good, and the lead has no power left.
 2. Anyone can send recovered money to the contract. It refuses more than is owed.
-3. Anyone can press deliver. People who can receive are paid without doing anything.
+3. Our service delivers the money of every shared repayment, and anyone else can too. People who can receive are paid without doing anything.
 4. Someone with no trustline, or no account, signs once. The contract opens what is missing from a small
    XLM budget and pays them in the same transaction.
 
@@ -109,9 +109,11 @@ flowchart LR
 
 It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
 use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
-read the network directly. One small service of ours, in `worker/`, does two things. It keeps published tables, so that a
-link is enough to claim, and it pays the network fee of a claim, so that a person with no XLM can make one. It can
-change neither: the contract knows the hash of the right table, and the payee's signature covers the claim.
+read the network directly. One small service of ours, in `worker/`, does three things. It keeps published tables, so that
+a link is enough to claim. It pays the network fee of a claim, so that a person with no XLM can make one. And it
+looks at each shared repayment every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
+contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
+gets what.
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
@@ -152,7 +154,7 @@ bun run safety table.json                                # who could not be paid
 bun run repay create table.json                          # publish it
 bun run repay share <contract> table.json               # makes a link that is enough to claim
 bun run repay deposit <contract> <asset> <amount>
-bun run repay deliver <contract> table.json
+bun run repay watch   <contract> table.json             # pays people as money and trustlines arrive
 bun run repay claim <contract> table.json                # for someone who could not be paid
 ```
 
@@ -189,7 +191,7 @@ team again each time.
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
 | `web` | The site |
-| `worker` | The service that keeps published tables and pays network fees |
+| `worker` | The service that keeps published tables, pays network fees and delivers by itself |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
 | `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [picture prompts](docs/brand/PROMPTS.md) |

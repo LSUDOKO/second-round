@@ -1,8 +1,9 @@
 import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { fromUnits, toUnits } from "../lib/debts";
+import { explain, UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
-import { contractId, contractLink, SITE_URL, txLink } from "../lib/network";
+import { contractId, contractLink, SITE_URL, sleep, submit, txLink } from "../lib/network";
 import {
   checkCode,
   checkRepayment,
@@ -11,12 +12,13 @@ import {
   connect,
   create,
   deliver,
+  type Payer,
   send,
   toPools,
 } from "../lib/repayment";
 import { checkSafety, warnings } from "../lib/safety";
-import { shareTable } from "../lib/shared";
-import { readState } from "../lib/state";
+import { shareTable, sponsored } from "../lib/shared";
+import { readState, sendWaiting } from "../lib/state";
 import { signWith } from "../lib/story";
 import { run } from "./run";
 
@@ -28,13 +30,16 @@ const USAGE = `bun run repay <command>
   deposit <contract> <asset> <amount>
   top-up  <contract> <xlm>
   deliver <contract> <table.json>
+  watch   <contract> <table.json> [--every <seconds>]
+                                     delivers whenever money or a trustline arrives
   claim   <contract> <table.json> [--max-xlm <xlm>]
   count   <contract> <asset>         adds tokens that were sent straight to the contract
   end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
   share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
-Testnet only. Every command except status and share needs SECOND_ROUND_SECRET, the key that signs and pays.
+Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status and share
+need no key. deliver and watch let our fee service pay if there is none.
 Only the key that created a repayment can replace or cancel it.
 claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
 not have to exist. The other key sends the transaction and pays its fee.
@@ -48,6 +53,7 @@ const { values, positionals } = parseArgs({
   options: {
     notice: { type: "string", default: "72" },
     budget: { type: "string", default: "180" },
+    every: { type: "string", default: "60" },
     "return-to": { type: "string" },
     "max-xlm": { type: "string", default: "5" },
   },
@@ -61,6 +67,13 @@ function signer(name = "SECOND_ROUND_SECRET"): Keypair {
   } catch {
     throw new TableError(`${name} is not a Stellar secret key.`);
   }
+}
+
+/** The key that is set, or our service. Nobody has to sign a delivery. */
+function whoPays(): Payer {
+  if (!process.env.SECOND_ROUND_SECRET) return sponsored(SITE_URL);
+  const key = signer();
+  return (call) => submit(key, [call]);
 }
 
 function seconds(text: string, unit: number): bigint {
@@ -140,17 +153,39 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async deliver([contract, path]) {
-    const client = open(contract, signer());
+    const client = open(contract);
+    const payer = whoPays();
     const table = await readTable(path);
     for (const [i, pool] of toPools(table).entries()) {
       console.log(table.assets[i]?.asset);
-      for (const { hash, paid, skipped } of await deliver(client, pool)) {
+      for (const { hash, paid, skipped } of await deliver(client, pool, undefined, payer)) {
         if (!hash && !skipped.length) console.log("  nothing is due");
         if (hash) console.log(`  paid ${fromUnits(paid)}  ${txLink(hash)}`);
         for (const { row, code } of skipped) {
           console.log(`  could not pay ${pool.rows[row]?.payTo} (token error ${code})`);
         }
       }
+    }
+  },
+
+  async watch([contract = "", path]) {
+    open(contract);
+    const table = await readTable(path);
+    const every = Number(seconds(values.every, 1)) * 1000;
+    const payer = whoPays();
+    console.log("Watching. Press Ctrl+C to stop");
+    for (;;) {
+      try {
+        for (const { asset, hash, paid } of await sendWaiting(contract, table, payer)) {
+          console.log(`Paid ${fromUnits(paid)} ${asset.split(":")[0]}  ${txLink(hash)}`);
+        }
+      } catch (error) {
+        // The network may be back at the next look. Anything else needs a person.
+        const known = explain(error);
+        if (!(known instanceof UserError)) throw error;
+        console.log(known.message);
+      }
+      await sleep(every);
     }
   },
 
