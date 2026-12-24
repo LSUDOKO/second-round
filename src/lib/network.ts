@@ -16,6 +16,22 @@ export * from "./endpoints";
 export const PASSPHRASE = Networks.TESTNET;
 export const server = new rpc.Server(RPC_URL);
 
+// The public network sometimes drops a connection. Asking again is safe, even for a transaction,
+// because the network knows one that it already has.
+const post = server.httpClient.post.bind(server.httpClient);
+server.httpClient.post = async (...request) => {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await post(...request);
+    } catch (error) {
+      if ((error as { response?: unknown }).response || tries === 3) throw error;
+      await sleep(tries * 500);
+    }
+  }
+};
+
+export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 /** The most a transaction may cost, in stroops. Unused resource fees are refunded. */
 const MAX_FEE = "10000000";
 
@@ -24,6 +40,7 @@ export const contractId = (asset: Asset) => asset.contractId(PASSPHRASE);
 /** Options for a generated client. Without a `source` it can only read. */
 export const clientOptions = (source?: Keypair) => ({
   rpcUrl: RPC_URL,
+  server,
   networkPassphrase: PASSPHRASE,
   fee: MAX_FEE,
   ...(source && {
@@ -96,5 +113,3 @@ export async function horizon<T>(path: string): Promise<T> {
 export async function waitUntil(time: bigint): Promise<void> {
   while (BigInt((await server.getLatestLedger()).closeTime) < time) await sleep(2000);
 }
-
-export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
