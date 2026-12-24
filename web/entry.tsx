@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Account } from "./chain";
+import type { Account } from "../src/lib/receive";
 import { standing } from "./standing";
 import { type Debts, money, type Published } from "./tables";
 import { Address, Bar } from "./ui";

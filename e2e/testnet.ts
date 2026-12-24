@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test as base, expect } from "@playwright/test";
 import saved from "../deployments/testnet-table.json";
-import type { Account } from "../web/chain";
+import type { Account } from "../src/lib/receive";
 import { contractReads } from "../web/reads";
 
 export { expect };
