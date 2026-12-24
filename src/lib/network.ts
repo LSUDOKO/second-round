@@ -94,10 +94,10 @@ async function signaturesFrom({ address, signTransaction }: Signer, tx: Transact
 }
 
 /** Reads from Horizon, which keeps transactions for longer than the RPC does. */
-export async function horizon<T>(path: string): Promise<T> {
+export async function horizon<T>(path: string, site = HORIZON_URL): Promise<T> {
   for (let tries = 1; ; tries++) {
     try {
-      const response = await fetch(HORIZON_URL + path, { signal: AbortSignal.timeout(15_000) });
+      const response = await fetch(site + path, { signal: AbortSignal.timeout(15_000) });
       if (response.status === 404) throw new UserError("NotFound");
       if (response.ok) return (await response.json()) as T;
       throw new Error(`Horizon answered ${response.status}`);

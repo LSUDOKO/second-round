@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { toIncident } from "../../src/comet/entitlements";
-import { type Payment, received, toPayments } from "../../src/comet/ledger";
 import { problems } from "../../src/lib/check";
 import { parseDebts, toCsv, toTable } from "../../src/lib/debts";
 import { parseTable, toJson } from "../../src/lib/file";
+import { type Payment, received, toPayments } from "../../src/lib/payouts";
 import { due } from "../../src/lib/rule";
 import { buildTable } from "../../src/lib/table";
 import { shares } from "../../src/reference/calculator";
@@ -46,6 +46,7 @@ test("money taken back was never a payment", () => {
     claimants: [{ destination: PAYER }, { destination: to }],
   });
   const found = toPayments(
+    PAYER,
     [operation("1", "ANA"), operation("2", "BEN"), operation("3", "CAM")],
     new Set(["BLND:ISSUER ANA 5.0000000"]),
     new Set(["3"]),
