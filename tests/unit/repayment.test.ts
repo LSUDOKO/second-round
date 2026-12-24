@@ -1,11 +1,19 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { Keypair } from "@stellar/stellar-sdk";
+import saved from "../../deployments/testnet.json";
 import type { Client } from "../../src/generated/client";
 import { toTable, toUnits } from "../../src/lib/debts";
 import { UserError } from "../../src/lib/errors";
 import { hashOf, parseTable, toAsset, toJson } from "../../src/lib/file";
-import { contractId } from "../../src/lib/network";
-import { checkTable, claimAll, create, deliver, type Pool } from "../../src/lib/repayment";
+import { contractId, server } from "../../src/lib/network";
+import {
+  checkCode,
+  checkTable,
+  claimAll,
+  create,
+  deliver,
+  type Pool,
+} from "../../src/lib/repayment";
 import { buildTable } from "../../src/lib/table";
 
 const person = () => Keypair.random().publicKey();
@@ -165,4 +173,14 @@ test("the return address cannot be the issuer, because that would destroy the to
   const terms = { returnTo, notice: 1n, budgetPeriod: 1n };
   const made = create(Keypair.random(), table, new Uint8Array(), terms);
   expect(made).rejects.toThrow("issues one of the tokens");
+});
+
+test("a network that does not answer is not mistaken for a contract with other code", async () => {
+  const reading = spyOn(server, "getContractWasmByContractId");
+  const check = () => checkCode(saved.contract, new Uint8Array([1]));
+  reading.mockRejectedValueOnce({ code: 404, message: "Could not obtain contract instance" });
+  await expect(check()).rejects.toThrow("Do not sign anything for it");
+  reading.mockRejectedValueOnce(new Error("Request failed with status code 429"));
+  await expect(check()).rejects.toMatchObject({ code: "NetworkBusy" });
+  reading.mockRestore();
 });

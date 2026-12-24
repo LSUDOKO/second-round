@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { UserError } from "../../src/lib/errors";
+import { TableError } from "../../src/lib/file";
 import { patrol, type Storage, type Visit, watch } from "../../worker/patrol";
 
 function memory() {
@@ -37,13 +38,14 @@ test("repayments take turns, and one with people left to pay goes first", async 
   expect([visits, names()]).toEqual([["A", "A", "B"], ["A"]]);
 });
 
-test("a busy network is tried again, and a broken repayment is dropped", async () => {
+test("a failed visit is tried again, and a repayment with the wrong table or code is dropped", async () => {
   const { storage, names } = memory();
   const logged = spyOn(console, "error").mockImplementation(() => {});
   await watch(storage, one("A"));
   await patrol(storage, () => Promise.reject(new UserError("NetworkBusy")));
+  await patrol(storage, () => Promise.reject(new Error("something new")));
   expect(names()).toEqual(["A"]);
-  await patrol(storage, () => Promise.reject(new Error("a bug")));
+  await patrol(storage, () => Promise.reject(new TableError("Not our code")));
   expect(names()).toEqual([]);
   await patrol(storage, () => Promise.reject(new Error("never called")));
   expect(logged).toHaveBeenCalledTimes(1);

@@ -55,7 +55,7 @@ const ERRORS: Record<string, { message: string }> = {
 
 /** Bun, Chrome, Firefox and Safari each say it their own way. */
 const OFFLINE =
-  /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|\b50[234]\b/i;
+  /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|ECONNRESET|socket hang up|timed? ?out|\b50[234]\b/i;
 
 /** Turns known contract, network and wallet failures into a UserError, and leaves bugs alone. */
 export function explain(error: unknown): unknown {
@@ -65,7 +65,8 @@ export function explain(error: unknown): unknown {
   const number = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
   const known = ERRORS[number ?? ""];
   if (known && known.message in TEXT) return new UserError(known.message as Code, cause);
-  if (text.includes("TRY_AGAIN_LATER")) return new UserError("NetworkBusy", cause);
+  if (/TRY_AGAIN_LATER|status(?: code)? 429|too many requests/i.test(text))
+    return new UserError("NetworkBusy", cause);
   if (OFFLINE.test(text)) {
     return new UserError("NetworkDown", cause);
   }

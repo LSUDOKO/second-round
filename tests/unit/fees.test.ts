@@ -18,12 +18,16 @@ import { parseCall } from "../../worker/fees";
 import crossed from "./circle-message.json";
 
 const me = Keypair.random().publicKey();
-const func = (name: string, contract = saved.contract) =>
+const func = (
+  name: string,
+  contract = saved.contract,
+  args = [nativeToScVal(1n, { type: "i64" })],
+) =>
   xdr.HostFunction.hostFunctionTypeInvokeContract(
     new xdr.InvokeContractArgs({
       contractAddress: Address.fromString(contract).toScAddress(),
       functionName: name,
-      args: [nativeToScVal(1n, { type: "i64" })],
+      args,
     }),
   );
 const signedBy = (credentials: xdr.SorobanCredentials, name: string) => [
@@ -66,15 +70,16 @@ test("the service pays for a signed claim, a count and a delivery", () => {
 });
 
 test("the service pays for an objection, but only in the contract that keeps them", () => {
-  const to = (contract: string) =>
-    envelope(
-      Operation.invokeHostFunction({
-        func: func("object", contract),
-        auth: signedBy(payee, "object"),
-      }),
-    );
-  expect(parseCall(to(OBJECTIONS)).name).toBe("object");
-  expect(() => parseCall(to(saved.contract))).toThrow("only pays the fee");
+  const about = [Address.fromString(open.contract).toScVal()];
+  const to = (contract: string, args?: xdr.ScVal[], auth = signedBy(payee, "object")) =>
+    envelope(Operation.invokeHostFunction({ func: func("object", contract, args), auth }));
+  // Its code is checked next, because the objections contract calls the repayment it is about.
+  expect(parseCall(to(OBJECTIONS, about))).toMatchObject({
+    name: "object",
+    contract: open.contract,
+  });
+  for (const text of [to(saved.contract, about), to(OBJECTIONS), to(OBJECTIONS, about, [])])
+    expect(() => parseCall(text)).toThrow("only pays the fee");
 });
 
 test("the service brings in money from another chain, but only for the repayment it names", () => {
@@ -100,6 +105,8 @@ test("the service pays for nothing else, and never signs as itself for someone",
     envelope(payment),
     envelope(call("deposit", signedBy(payee, "deposit"))),
     envelope(call("claim", signedBy(service, "claim"))),
+    // The network's trial run would fill a missing signature in with the service's own.
+    envelope(call("claim")),
     envelope(call("deliver", signedBy(service, "deliver"))),
     envelope(call("deliver", [], me)),
     envelope(call("deliver"), call("deliver")),

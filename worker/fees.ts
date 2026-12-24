@@ -5,6 +5,7 @@ import {
   rpc,
   scValToNative,
   TransactionBuilder,
+  type xdr,
 } from "@stellar/stellar-sdk";
 import { FORWARDER, parseMessage } from "../src/lib/bridge";
 import { explain, UserError } from "../src/lib/errors";
@@ -20,10 +21,15 @@ const LOW = 1_000_000_000n;
 
 type Call = Parameters<Payer>[0];
 
+const borrows = (auth: xdr.SorobanAuthorizationEntry[]) =>
+  auth.some(({ credentials }) => credentials.type.endsWith("SourceAccount"));
+
 /**
- * Takes the one call out of an unsigned transaction. The service pays only for `claim`, which the
- * payee has signed, for `count` and `deliver`, which need no signature, for a signed objection, and
- * for bringing USDC from another chain into a repayment. It never lends its own authority.
+ * Takes the one call out of an unsigned transaction, and names the repayment that it is about. The
+ * service pays only for `claim`, which the payee has signed, for `count` and `deliver`, which need
+ * no signature, for a signed objection, and for bringing USDC from another chain into a repayment.
+ * It never lends its own authority. So a call that needs a signature must bring one: otherwise the
+ * trial run fills it in for the account that pays.
  */
 export function parseCall(text: string): { contract: string; name: string; call: Call } {
   const refuse = () =>
@@ -42,33 +48,33 @@ export function parseCall(text: string): { contract: string; name: string; call:
   const { contractAddress, functionName } = call.func.invokeContract;
   const name = functionName.toString();
   const auth = call.auth ?? [];
-  const borrows = auth.some(({ credentials }) => credentials.type.endsWith("SourceAccount"));
-  const open = (name === "count" || name === "deliver") && auth.length === 0;
   const contract = Address.fromScAddress(contractAddress).toString();
-  if (contract === FORWARDER && name === "mint_and_forward" && !auth.length) {
-    // Circle checks its own signature. Here only the repayment that gets the money matters.
-    const [message] = call.func.invokeContract.args;
-    const bytes = message && scValToNative(message);
-    if (!(bytes instanceof Uint8Array)) throw refuse();
-    return {
-      contract: parseMessage(bytes).to,
-      name,
-      call: Operation.invokeHostFunction(call),
-    };
-  }
-  const objects = contract === OBJECTIONS && (name === "object" || name === "withdraw");
-  if (!(open || name === "claim" || objects) || borrows) throw refuse();
-  return {
-    contract,
+  const [first] = call.func.invokeContract.args;
+  const about = first && scValToNative(first);
+  const found = (repayment: string) => ({
+    contract: repayment,
     name,
     call: Operation.invokeHostFunction(call),
-  };
+  });
+  if (!auth.length) {
+    if (name === "count" || name === "deliver") return found(contract);
+    // Circle checks its own signature. Here only the repayment that gets the money matters.
+    if (contract === FORWARDER && name === "mint_and_forward" && about instanceof Uint8Array)
+      return found(parseMessage(about).to);
+    throw refuse();
+  }
+  if (borrows(auth)) throw refuse();
+  if (name === "claim") return found(contract);
+  // The objections contract calls the repayment, so that one must run our code too.
+  if (contract === OBJECTIONS && (name === "object" || name === "withdraw") && about?.length === 56)
+    return found(about);
+  throw refuse();
 }
 
 /** Pays for one call, after a trial run shows that it pays someone and what it costs. */
 export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
   const { contract, name, call } = parseCall(text);
-  if (contract !== OBJECTIONS) await checkCode(contract, wasm);
+  await checkCode(contract, wasm);
   const trial = await server.simulateTransaction(
     new TransactionBuilder(await server.getAccount(from.publicKey()), {
       fee: "100",
@@ -79,6 +85,7 @@ export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
       .build(),
   );
   if (rpc.Api.isSimulationError(trial)) throw explain(new Error(trial.error));
+  if (borrows(trial.result?.auth ?? [])) throw new Error("A call asked for the payer's authority");
   if (BigInt(trial.minResourceFee) > MAX_COST) throw new UserError("CostsTooMuch");
   // The contract refuses a claim that pays nothing and a count that finds nothing.
   const result = trial.result && scValToNative(trial.result.retval);

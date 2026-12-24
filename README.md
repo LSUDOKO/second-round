@@ -95,7 +95,8 @@ people who could not receive it. That is what this does.
 1. The recovery lead publishes a table: who is owed what, and what they already got. Everyone can check it
    during a notice period. Then it locks for good, and the lead has no power left.
 2. Anyone can send recovered money to the contract. It refuses more than is owed.
-3. Our service delivers the money of every shared repayment, and anyone else can too. People who can receive are paid without doing anything.
+3. Our service delivers the money of the 20 repayments that were shared last, and anyone can do the same for any
+   repayment. People who can receive are paid without doing anything.
 4. Someone with no trustline, or no account, signs once. The contract opens what is missing from a small
    XLM budget and pays them in the same transaction.
 
@@ -116,7 +117,7 @@ It is live at [second-round.adoranto737.workers.dev](https://second-round.adoran
 use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
 read the network directly. One small service of ours, in `worker/`, does three things. It keeps published tables, so that
 a link is enough to claim. It pays the network fee of a claim, so that a person with no XLM can make one. And it
-looks at each shared repayment every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
+looks at one shared repayment each minute, in turn, and pays whoever can now be paid. Nobody has to trust it: the
 contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
 gets what.
 
@@ -196,7 +197,7 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 
 | | How it differs | Better when |
 |---|---|---|
-| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid a compensation list. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. | You trust one operator for every round, or the debts are not final yet |
+| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid compensation lists there twice, in September and November 2026. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. | You trust one operator for every round, or the debts are not final yet |
 | Claimable balances | Built into Stellar. Each round is a new set of balances, and people still have to collect them. | There is one payment, or you want unclaimed money back |
 | OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. | There is one payment to many people |
 | Stellar Disbursement Platform | An organisation runs every payout. | You need identity checks or cash pickup |
