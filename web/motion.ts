@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SHARDS } from "./scene";
+import { type Coin, HOME, painter, SHARDS } from "./coin";
 import type { Part } from "./shards";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -21,7 +21,7 @@ function flight(index: number) {
     // The words are on the left, so fewer pieces go there.
     x: (x / length) * reach * (x < 0 ? 0.55 : 1) + wobble * 0.12,
     y: (y / length) * reach,
-    z: 260 * wobble,
+    z: 0.5 * wobble,
     rotationX: 150 * wobble,
     rotationY: -190 * Math.sin(index * 78.233),
     rotation: 70 * wobble,
@@ -41,25 +41,28 @@ export function animate(root: HTMLElement) {
   media.add({ moves: MOVES, still: "(prefers-reduced-motion: reduce)" }, (context) => {
     const still = Boolean(context.conditions?.still);
     const coin = all(".coin")[0] as HTMLElement;
-    const pieces = all(".shard");
+    const picture = all(".whole-coin")[0] as HTMLImageElement;
+    const state: Coin = { pieces: SHARDS.map(() => ({ ...HOME })), cracks: [0, 0, 0], outline: 0 };
+    const { pieces } = state;
     const of = (part: Part) => pieces.filter((_, i) => SHARDS[i]?.part === part);
-    const size = () => coin.offsetWidth;
+    const paint = painter(all(".pieces")[0] as HTMLCanvasElement, picture);
+    const draw = () => paint(state);
     const count = { back: 400 };
     const say = () => {
       const [text] = all(".count");
       if (text) text.textContent = String(Math.round(count.back));
     };
 
-    const story = gsap.timeline({ defaults: { ease: "power2.inOut" } });
+    const story = gsap.timeline({ defaults: { ease: "power2.inOut" }, onUpdate: draw });
     story
       .set(all(".tally .fill > span"), { scaleX: 0 }, 0)
-      .to(all(".whole-coin"), { opacity: 0, duration: 0.04 }, 0.24)
+      .to(picture, { opacity: 0, duration: 0.04 }, 0.24)
       .to(coin, { rotationY: 0, rotationX: 0, duration: 0.5 }, 0)
       .to(
         pieces,
         {
-          x: (i) => flight(i).x * size(),
-          y: (i) => flight(i).y * size(),
+          x: (i) => flight(i).x,
+          y: (i) => flight(i).y,
           z: (i) => flight(i).z,
           rotationX: (i) => flight(i).rotationX,
           rotationY: (i) => flight(i).rotationY,
@@ -72,7 +75,7 @@ export function animate(root: HTMLElement) {
         },
         0.25,
       )
-      .to(all(".outline"), { opacity: 1, duration: 0.4 }, 0.4)
+      .to(state, { outline: 1, duration: 0.4 }, 0.4)
       .to(count, { back: 0, duration: 0.5, ease: "none", onUpdate: say }, 0.3)
       .to(all(".tally"), { opacity: 1, duration: 0.3 }, 0.3);
 
@@ -83,20 +86,13 @@ export function animate(root: HTMLElement) {
         .to(
           mine,
           {
-            x: 0,
-            y: 0,
-            z: 0,
-            rotationX: 0,
-            rotationY: 0,
-            rotation: 0,
-            scale: 1,
-            opacity: 1,
+            ...HOME,
             duration: 0.5,
             stagger: { amount: 0.15 },
           },
           at,
         )
-        .to(all(`.seams path[data-part="${part}"]`), { opacity: 1, duration: 0.2 }, at + 0.55)
+        .to(state.cracks, { [part]: 1, duration: 0.2 }, at + 0.55)
         .to(all(`.tally .fill > [data-part="${part}"]`), { scaleX: 1, duration: 0.5 }, at + 0.15)
         .to(
           count,
@@ -108,8 +104,8 @@ export function animate(root: HTMLElement) {
     story.to(
       of(3),
       {
-        x: (i) => flight(pieces.indexOf(of(3)[i] as HTMLElement)).x * size() * 0.55,
-        y: (i) => flight(pieces.indexOf(of(3)[i] as HTMLElement)).y * size() * 0.55,
+        x: (_, piece) => flight(pieces.indexOf(piece)).x * 0.55,
+        y: (_, piece) => flight(pieces.indexOf(piece)).y * 0.55,
         rotationX: 24,
         rotationY: -30,
         z: 0,
@@ -121,9 +117,11 @@ export function animate(root: HTMLElement) {
     );
     story.set({}, {}, 5);
 
+    picture.addEventListener("load", draw);
     if (still) {
       story.progress(1).pause();
-      return;
+      draw();
+      return () => picture.removeEventListener("load", draw);
     }
 
     gsap.set(coin, { rotationY: -16, rotationX: 8 });
@@ -138,7 +136,6 @@ export function animate(root: HTMLElement) {
       },
       animation: story,
       scrub: 0.5,
-      invalidateOnRefresh: true,
     });
     gsap.from(all(".space"), {
       scale: 0.82,
@@ -186,7 +183,10 @@ export function animate(root: HTMLElement) {
         },
       );
     }
-    return () => removeEventListener("pointermove", follow);
+    return () => {
+      removeEventListener("pointermove", follow);
+      picture.removeEventListener("load", draw);
+    };
   });
   return () => media.revert();
 }
