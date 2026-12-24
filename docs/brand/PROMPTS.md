@@ -51,6 +51,13 @@ SUBJECT: a thick round magnifying lens with a polished glass rim and a short gla
 BACKGROUND: genuinely transparent (alpha 0), including through empty gaps. No floor, no cast shadow, no glow, no backdrop. Square 1:1 canvas, object centred and filling about 86 percent. Keep the object complete inside the frame.
 ```
 
+## vault
+
+```text
+SUBJECT: a small upright strongbox made of thick smoky optical glass, seen in three-quarter view from slightly above. Its glass door stands open by a hand's width. Inside, clearly visible through the clear walls, lies a neat stack of three plain molten-gold discs that nobody has collected. On the outside of the box a slim polished silver ring runs like a dial, and about two thirds of the ring is bright silver while the last third is dull graphite, as if time were running out. The point to read at a glance: money is waiting inside, the door is open, and it will not wait for ever.
+BACKGROUND: genuinely transparent (alpha 0), including through empty gaps. No floor, no cast shadow, no glow, no backdrop. Square 1:1 canvas, object centred and filling about 86 percent. Keep the object complete inside the frame.
+```
+
 ## banner
 
 ```text

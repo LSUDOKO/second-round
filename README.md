@@ -109,7 +109,7 @@ flowchart LR
 
 It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
 use `bun install && bun run build && bun run preview` and open http://localhost:4180. It is static files that read
-testnet directly, with no server of ours behind them.
+the network directly, with no server of ours behind them.
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
@@ -117,6 +117,8 @@ testnet directly, with no server of ours behind them.
   contract's code before Varial opens. On testnet a throwaway account pays the fee. Real money would need someone
   to pay it.
 - **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
+- **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
+  take it back. You can practise collecting some on testnet with one signature and no account.
 - **Check a table** against the records behind it. The files stay in your browser.
 
 ## Check our claims
@@ -127,6 +129,7 @@ testnet directly, with no server of ours behind them.
 | The deployed code is this code, and the ledger shows who was paid what | `bun run verify` | PASS on every line, for two saved runs |
 | It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
+| Real money from the Comet payout is still waiting | Open [Unclaimed](https://second-round.adoranto737.workers.dev/unclaimed/). It reads the main network when it opens | On 24 December 2026: 106 payments for 96 addresses, 455,669.91 BLND and 5,353.20 USDC |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
 | The contract keeps its money rules | `cargo test --locked` | 40 tests, one of them random calls in random order |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |

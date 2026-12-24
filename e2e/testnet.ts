@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test as base, expect } from "@playwright/test";
 import saved from "../deployments/testnet-table.json";
+import type { Balance } from "../src/comet/unclaimed";
 import type { Account } from "../src/lib/receive";
 import { contractReads } from "../web/reads";
 
@@ -34,6 +35,8 @@ type Network = {
   counted: number;
   paid: number[];
   accounts: Record<string, Account>;
+  /** Claimable balances on the main network, from the payer of the Comet payout. */
+  unclaimed: Balance[];
   down: boolean;
 };
 
@@ -51,6 +54,7 @@ export const test = base.extend<{ network: Network }>({
         counted: 200,
         paid: [30, 30, 70, 70],
         accounts: { [ANA]: ACCOUNT, [BEN]: ACCOUNT, [CAM]: ACCOUNT, [DEE]: ACCOUNT },
+        unclaimed: [],
         down: false,
       };
       const file = await readFile("deployments/testnet-table.json");
@@ -88,6 +92,13 @@ export const test = base.extend<{ network: Network }>({
         if (url.host === "horizon-testnet.stellar.org" && id) {
           const account = network.accounts[id];
           return route.fulfill(account ? { json: account } : { status: 404, json: {} });
+        }
+        if (url.href.startsWith("https://horizon.stellar.org/claimable_balances?sponsor=")) {
+          const next = {
+            href: "https://horizon.stellar.org/claimable_balances?sponsor=&cursor=end",
+          };
+          const records = url.searchParams.get("cursor") ? [] : network.unclaimed;
+          return route.fulfill({ json: { _embedded: { records }, _links: { next } } });
         }
         surprises.push(url.href);
         return route.abort();

@@ -4,10 +4,11 @@ import {
   Networks,
   type Operation,
   rpc,
+  type Transaction,
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { KeypairSigner } from "@stellar/stellar-sdk/contract";
+import { KeypairSigner, type Signer } from "@stellar/stellar-sdk/contract";
 import { HORIZON_URL, RPC_URL } from "./endpoints";
 import { UserError } from "./errors";
 
@@ -36,7 +37,8 @@ export async function submit(
   source: Keypair,
   operations: xdr.Operation[] | ReturnType<typeof Operation.payment>[],
   cosigners: Keypair[] = [],
-): Promise<{ hash: string; value?: xdr.ScVal }> {
+  wallet?: Signer,
+): Promise<{ hash: string; value?: xdr.ScVal; claimableBalance?: string }> {
   const builder = new TransactionBuilder(await server.getAccount(source.publicKey()), {
     fee: MAX_FEE,
     networkPassphrase: PASSPHRASE,
@@ -44,6 +46,8 @@ export async function submit(
   for (const operation of operations) builder.addOperation(operation);
   let tx = builder.build();
   if (tx.operations[0]?.type === "invokeHostFunction") tx = await server.prepareTransaction(tx);
+  // The wallet goes first. Whatever it returns, only this exact transaction is signed and sent.
+  if (wallet) tx.signatures.push(...(await signaturesFrom(wallet, tx)));
   tx.sign(source, ...cosigners);
 
   let sent = await server.sendTransaction(tx);
@@ -55,7 +59,21 @@ export async function submit(
   if (sent.status === "ERROR") throw new Error("Rejected", { cause: sent.errorResult });
   const done = await server.pollTransaction(sent.hash, { attempts: 60 });
   if (done.status !== "SUCCESS") throw new Error(`Transaction ${sent.hash} ${done.status}`);
-  return { hash: sent.hash, value: done.returnValue };
+  const left = tx.operations.findIndex(({ type }) => type === "createClaimableBalance");
+  return {
+    hash: sent.hash,
+    value: done.returnValue,
+    ...(left >= 0 && { claimableBalance: tx.getClaimableBalanceId(left) }),
+  };
+}
+
+async function signaturesFrom({ address, signTransaction }: Signer, tx: Transaction) {
+  const { signedTxXdr, error } = await signTransaction(tx.toXDR(), {
+    networkPassphrase: PASSPHRASE,
+    address,
+  });
+  if (error || !signedTxXdr) throw new UserError("WalletDeclined");
+  return TransactionBuilder.fromXDR(signedTxXdr, PASSPHRASE).signatures;
 }
 
 /** Reads from Horizon, which keeps transactions for longer than the RPC does. */

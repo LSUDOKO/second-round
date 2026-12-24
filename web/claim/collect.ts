@@ -3,6 +3,7 @@ import wasmUrl from "../../deployments/second_round.wasm?url";
 import { toUnits } from "../../src/lib/amount";
 import { toAsset } from "../../src/lib/file";
 import { contractId, server } from "../../src/lib/network";
+import type { Account } from "../../src/lib/receive";
 import {
   type Claimed,
   checkRepayment,
@@ -12,7 +13,7 @@ import {
   toPools,
 } from "../../src/lib/repayment";
 import { due } from "../../src/lib/rule";
-import { type Account, readAccount } from "../chain";
+import { readAccount } from "../chain";
 import { type Debts, fromJson, short } from "../tables";
 import { varial, WalletProblem } from "../wallet";
 

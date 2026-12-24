@@ -1,9 +1,9 @@
 import { toUnits } from "../lib/debts";
+import { PUBLIC_HORIZON_URL } from "../lib/endpoints";
 import { TableError } from "../lib/file";
+import { PAYER } from "./incident";
 
-const HORIZON = "https://horizon.stellar.org";
-/** The account that made round one, and the last operation ID before the day it did. */
-export const PAYER = "GCGWLP2YIOBV2RISNXBAXPD4E7QNQB2IOEHUFWICAQA2RLBTIKTUJXXD";
+/** The last operation ID before the day of round one. */
 const BEFORE_ROUND_ONE = "279500000000000000";
 const DAY = "2026-10-23";
 
@@ -40,7 +40,7 @@ type Balance = { asset: string; amount: string; claimants: { destination: string
 
 async function all<T>(path: string): Promise<T[]> {
   const found: T[] = [];
-  let url = `${HORIZON}${path}&limit=200`;
+  let url = `${PUBLIC_HORIZON_URL}${path}&limit=200`;
   for (;;) {
     const response = await fetch(url);
     if (!response.ok) throw new TableError(`Horizon answered ${response.status} for ${url}`);

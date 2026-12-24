@@ -310,7 +310,7 @@ function Comet({ url }: { url: string }) {
         </strong>{" "}
         The payer can take an uncollected balance back 182 days after it was made. We counted them
         in <a href={`${REPO}/data/comet/payments.json`}>the payments read from the ledger</a> on 23
-        December 2026 (UTC).
+        December 2026 (UTC). <a href="/unclaimed/">See the ones still waiting now</a>.
       </p>
       {!table && <p role="status">Loading the table.</p>}
       {table === "failed" && (

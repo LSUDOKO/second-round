@@ -1,5 +1,9 @@
 import { Asset, hash, Keypair, Operation } from "@stellar/stellar-sdk";
-import type { SignAuthEntry } from "@stellar/stellar-sdk/contract";
+import {
+  KeypairSigner,
+  type SignAuthEntry,
+  type SignTransaction,
+} from "@stellar/stellar-sdk/contract";
 import { fromUnits, type Incident, toTable, toUnits } from "./debts";
 import { UserError } from "./errors";
 import type { TableFile } from "./file";
@@ -31,6 +35,7 @@ export type Published = {
 export type Person = {
   address: string;
   signAuthEntry: SignAuthEntry;
+  signTransaction: SignTransaction;
   /** Resolves when they are ready to sign. The site waits for a click here. */
   ready?: () => Promise<void>;
 };
@@ -50,6 +55,7 @@ export const signWith =
 export const personWith = (key: Keypair): Person => ({
   address: key.publicKey(),
   signAuthEntry: signWith(key),
+  signTransaction: new KeypairSigner(key, PASSPHRASE).signTransaction,
 });
 
 /**
