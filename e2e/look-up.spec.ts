@@ -10,7 +10,7 @@ const figure = (page: Page, name: string) =>
   page.locator("article div", { hasText: name }).getByRole("definition");
 
 test("someone paid everything that has come back", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/look-up/");
   await page.getByRole("button", { name: /^Ana/ }).click();
   await expect(figure(page, "Owed")).toHaveText("100 MOCK");
   await expect(figure(page, "Paid before")).toHaveText("40 MOCK");
@@ -22,7 +22,7 @@ test("someone paid everything that has come back", async ({ page }) => {
 test("someone with no account is told what to do", async ({ page, network }) => {
   network.paid = [30, 30, 70, 0];
   delete network.accounts[DEE];
-  await page.goto("/");
+  await page.goto("/look-up/");
   await lookUp(page, ` ${DEE.toLowerCase()} `);
   await expect(figure(page, "Due now")).toHaveText("70 MOCK");
   await expect(page.locator("article")).toContainText("no account on Stellar yet");
@@ -32,14 +32,14 @@ test("someone with no account is told what to do", async ({ page, network }) => 
 test("someone with no trustline is told what to do", async ({ page, network }) => {
   network.paid = [30, 30, 0, 70];
   network.accounts[CAM] = { balances: [{ balance: "10.0000000" }] };
-  await page.goto("/");
+  await page.goto("/look-up/");
   await lookUp(page, CAM);
   await expect(page.locator("article")).toContainText("no trustline for MOCK");
 });
 
 test("a failed read is never shown as zero", async ({ page, network }) => {
   network.down = true;
-  await page.goto("/");
+  await page.goto("/look-up/");
   await lookUp(page, DEE);
   await expect(figure(page, "Owed")).toHaveText("100 MOCK");
   await expect(figure(page, "Paid here")).toHaveText("Not known");
@@ -48,7 +48,7 @@ test("a failed read is never shown as zero", async ({ page, network }) => {
 });
 
 test("mistakes in the address are explained", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/look-up/");
   const input = page.getByLabel("Stellar address");
   for (const [typed, answer] of [
     ["hello", "not a Stellar address"],
@@ -73,7 +73,7 @@ test("a look up needs no Stellar SDK and under 100 kB of code", async ({ page })
   const hasSdk = async () =>
     (await Promise.all(scripts)).some((c) => c.includes("ed25519PublicKey"));
 
-  await page.goto("/");
+  await page.goto("/look-up/");
   await lookUp(page, DEE);
   await expect(figure(page, "Paid here")).toHaveText("70 MOCK");
   expect(await size()).toBeGreaterThan(10_000);
