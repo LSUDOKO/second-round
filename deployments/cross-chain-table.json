@@ -1,0 +1,40 @@
+{
+ "name": "A repayment in test USDC, paid from another chain",
+ "network": "testnet",
+ "sources": [
+  "Throwaway testnet addresses made by bun run cross-chain"
+ ],
+ "excluded": [],
+ "assets": [
+  {
+   "asset": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+   "roundOne": {
+    "paid": "0",
+    "of": "10000000"
+   },
+   "rows": [
+    {
+     "claimant": "GCLPPMYXJV7EX5H6NZGFQJEGLNZGQIVVSWIDDLATKAOYX263XQLJVPOW",
+     "payTo": "GCLPPMYXJV7EX5H6NZGFQJEGLNZGQIVVSWIDDLATKAOYX263XQLJVPOW",
+     "owed": "6000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDYVX4O22IOUAU4DIVI5LMFHJBMIQEX33QMGSJ5TPXDTILI4EAQWPNE2",
+     "payTo": "GDYVX4O22IOUAU4DIVI5LMFHJBMIQEX33QMGSJ5TPXDTILI4EAQWPNE2",
+     "owed": "3000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GCU475O4FXIN5YSS3BH3TP5ULW3GBJ4RB6EYI2RIBQSZOATKHAMXB7XB",
+     "payTo": "GCU475O4FXIN5YSS3BH3TP5ULW3GBJ4RB6EYI2RIBQSZOATKHAMXB7XB",
+     "owed": "1000000000000",
+     "prior": "0",
+     "catchUp": "0"
+    }
+   ]
+  }
+ ]
+}

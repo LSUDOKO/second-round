@@ -1,0 +1,35 @@
+{
+  "contract": "CA6SPHRVPYJV4R2QCNUGY4AOEGL5NDFCICNYQDGEPP5N6J7HL5BTQWON",
+  "burn": "0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa",
+  "mint": "90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff",
+  "transactions": [
+    {
+      "step": "Bought 10.5 test USDC on Stellar's exchange, and opened three people's accounts",
+      "hash": "2e917dc64a3dddbd4f278186b79e503c1529d570b2b6bd3b989b3532436e9cbd"
+    },
+    {
+      "step": "Published the repayment",
+      "hash": "ac6bd72279e823ab848e3fafbeb35d0c38e56036f5e6f1d499b862b31206bae6"
+    },
+    {
+      "step": "Moved the USDC to the finder on Arc Testnet",
+      "hash": "6849d39ee5802ef07a0cf29e0c7b99ad4c4f1ede100458e3bbdc589b39790055"
+    },
+    {
+      "step": "Burned 10 USDC on Arc, for this repayment",
+      "hash": "0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa"
+    },
+    {
+      "step": "Minted 10 USDC on Stellar, straight into the repayment",
+      "hash": "90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff"
+    },
+    {
+      "step": "Counted it for the people in the table",
+      "hash": "61dcde46dc8200f420d413ec72728bc659bded33378931fe1a58a8399b69f7eb"
+    },
+    {
+      "step": "Paid 10 USDC to three people",
+      "hash": "b0a1a508961a4e8bb92bb0bb20acd718c6d0eea965ff7b5f628dcb58e0dd737b"
+    }
+  ]
+}
