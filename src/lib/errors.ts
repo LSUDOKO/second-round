@@ -1,4 +1,5 @@
 import { AssembledTransaction } from "@stellar/stellar-sdk/contract";
+import { ObjectionError } from "../generated/objections/types";
 import { RepayError } from "../generated/types";
 
 /** What each failure means to the person who caused it or can fix it. */
@@ -18,6 +19,10 @@ const TEXT = {
   TokenRefused: "The token refused the payment. The account may be frozen or full.",
   BudgetClosed: "The XLM budget has ended.",
   BudgetOpen: "The XLM budget has not ended yet.",
+  BadText: "Write something, in at most 500 bytes.",
+  TooLate: "The table is locked or cancelled, so it is too late to object here.",
+  NoAccount: "This address has no account on Stellar, so the network cannot check its signature.",
+  NoObjection: "There is no such objection.",
   NetworkBusy: "The network is busy. Try again in a minute.",
   NetworkDown: "The network cannot be reached.",
   NotFound: "Testnet has no record of this. It may have been reset.",
@@ -39,6 +44,9 @@ export class UserError extends Error {
   }
 }
 
+/** The two contracts use different numbers. */
+const ERRORS: Record<string, { message: string }> = { ...RepayError, ...ObjectionError };
+
 /** Bun, Chrome, Firefox and Safari each say it their own way. */
 const OFFLINE =
   /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|\b50[234]\b/i;
@@ -49,7 +57,7 @@ export function explain(error: unknown): unknown {
   const text = error instanceof Error ? error.message : String(error);
   const cause = { cause: error };
   const number = /Error\(Contract, #(\d+)\)/.exec(text)?.[1];
-  const known = (RepayError as Record<string, { message: string }>)[number ?? ""];
+  const known = ERRORS[number ?? ""];
   if (known && known.message in TEXT) return new UserError(known.message as Code, cause);
   if (text.includes("TRY_AGAIN_LATER")) return new UserError("NetworkBusy", cause);
   if (OFFLINE.test(text)) {

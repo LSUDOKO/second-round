@@ -181,6 +181,24 @@ export async function send<T>(
   }
 }
 
+/** Sends a call that `address` must sign, but that someone else may send and pay for. */
+export async function sendSigned<T>(
+  pending: Promise<AssembledTransaction<T>>,
+  address: string,
+  signAuthEntry: SignAuthEntry,
+  payer?: Payer,
+): Promise<{ hash: string; result: T }> {
+  try {
+    const tx = await pending;
+    read(tx);
+    await tx.signAuthEntries({ address, signAuthEntry });
+    await tx.simulate(); // The signature changes what the transaction costs.
+    return await send(Promise.resolve(tx), payer);
+  } catch (error) {
+    throw explain(error);
+  }
+}
+
 /** Pays the given rows, 60 at a time. People who cannot receive are reported, not paid. */
 export async function deliver(
   client: Client,
@@ -246,16 +264,9 @@ export async function claim(
       row.payTo === payTo ? [{ asset, row: toContract(row, i), proof: proof(i) }] : [],
     );
   });
-  try {
-    const tx = await client.claim({ pay_to: payTo, claims, max_xlm: maxXlm });
-    read(tx);
-    await tx.signAuthEntries({ address: payTo, signAuthEntry });
-    await tx.simulate(); // The signature changes what the transaction costs.
-    const { hash, result } = await send(Promise.resolve(tx), payer);
-    return { hash, xlm: result };
-  } catch (error) {
-    throw explain(error);
-  }
+  const call = client.claim({ pay_to: payTo, claims, max_xlm: maxXlm });
+  const { hash, result } = await sendSigned(call, payTo, signAuthEntry, payer);
+  return { hash, xlm: result };
 }
 
 /** One claim: the assets in it, and either the transaction or the reason it was refused. */

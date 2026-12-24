@@ -9,6 +9,7 @@ import {
 import { explain, UserError } from "../src/lib/errors";
 import { TableError } from "../src/lib/file";
 import { PASSPHRASE, server, submit } from "../src/lib/network";
+import { OBJECTIONS } from "../src/lib/objections";
 import { checkCode, type Payer } from "../src/lib/repayment";
 
 /** The most one call may cost, in stroops. Paying 60 people in one call costs less than this. */
@@ -20,12 +21,14 @@ type Call = Parameters<Payer>[0];
 
 /**
  * Takes the one call out of an unsigned transaction. The service pays only for `claim`, which the
- * payee has signed, and for `count` and `deliver`, which need no signature. It never lends its own
+ * payee has signed, for `count` and `deliver`, which need no signature, and for a signed objection. It never lends its own
  * authority.
  */
 export function parseCall(text: string): { contract: string; name: string; call: Call } {
   const refuse = () =>
-    new TableError("The service only pays the fee of a claim, a count or a delivery.");
+    new TableError(
+      "The service only pays the fee of a claim, a count, a delivery or an objection.",
+    );
   let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
   try {
     tx = TransactionBuilder.fromXDR(text, PASSPHRASE);
@@ -40,9 +43,11 @@ export function parseCall(text: string): { contract: string; name: string; call:
   const auth = call.auth ?? [];
   const borrows = auth.some(({ credentials }) => credentials.type.endsWith("SourceAccount"));
   const open = (name === "count" || name === "deliver") && auth.length === 0;
-  if (!(open || name === "claim") || borrows) throw refuse();
+  const contract = Address.fromScAddress(contractAddress).toString();
+  const objects = contract === OBJECTIONS && (name === "object" || name === "withdraw");
+  if (!(open || name === "claim" || objects) || borrows) throw refuse();
   return {
-    contract: Address.fromScAddress(contractAddress).toString(),
+    contract,
     name,
     call: Operation.invokeHostFunction(call),
   };
@@ -51,7 +56,7 @@ export function parseCall(text: string): { contract: string; name: string; call:
 /** Pays for one call, after a trial run shows that it pays someone and what it costs. */
 export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
   const { contract, name, call } = parseCall(text);
-  await checkCode(contract, wasm);
+  if (contract !== OBJECTIONS) await checkCode(contract, wasm);
   const trial = await server.simulateTransaction(
     new TransactionBuilder(await server.getAccount(from.publicKey()), {
       fee: "100",
