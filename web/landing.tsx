@@ -4,6 +4,7 @@ import coin from "./art/coin.webp";
 import columns from "./art/columns.webp";
 import key from "./art/key.webp";
 import lens from "./art/lens.webp";
+import back from "./art/return.webp";
 import tablet from "./art/tablet.webp";
 import { animate } from "./motion";
 import { Now } from "./now";
@@ -48,7 +49,18 @@ const TOOLS = [
   ["/claim/", "Claim", "Collect from any repayment with one signature.", key],
   ["/look-up/", "Look up", "See what an address is owed and what stops the rest.", tablet],
   ["/repayment/", "Repayment", "Follow the money, and see what more would pay.", columns],
-  ["/check/", "Check a table", "Compare a published table with its records.", lens],
+  [
+    "/return/",
+    "Return",
+    "Give each source its own address, or bring USDC from another chain.",
+    back,
+  ],
+  [
+    "/check/",
+    "Check a table",
+    "Compare it with its records, build one, or object before it locks.",
+    lens,
+  ],
 ] as const;
 
 const step = (words: string) =>
@@ -163,16 +175,17 @@ function Landing() {
           <div>
             <dt>Time to read it</dt>
             <dd>
-              A notice period runs before the contract takes deposits. It is not a vote. Only the
-              lead can change the table, and each change starts the period again. After it ends,
-              nobody can change it.
+              A notice period runs before the contract takes deposits. Anyone can{" "}
+              <a href="/check/?do=object">object in public</a>, and nobody can delete that. It is
+              not a vote: only the lead can change the table, and each change starts the period
+              again. After it ends, nobody can change it.
             </dd>
           </div>
           <div>
             <dt>Money is sent, not only offered</dt>
             <dd>
-              Anyone can press deliver, and up to 60 people are paid in one transaction. Whoever can
-              receive the token does nothing at all.
+              Our service delivers what arrives, and anyone else can press the same button. Up to 60
+              people are paid in one transaction. Whoever can receive the token does nothing.
             </dd>
           </div>
           <div>
@@ -186,7 +199,7 @@ function Landing() {
       </section>
 
       <section>
-        <h2>Five things you can do here</h2>
+        <h2>Six things you can do here</h2>
         <ul className="tools">
           {TOOLS.map(([href, name, text, art]) => (
             <li key={href} className="tool glass">
