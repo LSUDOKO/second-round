@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { HORIZON_URL, RPC_URL } from "./src/lib/endpoints";
+import { HORIZON_URL, PUBLIC_HORIZON_URL, RPC_URL } from "./src/lib/endpoints";
 import { contractReads } from "./web/reads";
 
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
@@ -20,7 +20,7 @@ const reads: Plugin = {
       : undefined,
 };
 
-/** The built pages may run their own code and talk to testnet, and nothing else. */
+/** The built pages may run their own code, talk to testnet and read the main network. */
 const policy: Plugin = {
   name: "content-security-policy",
   apply: "build",
@@ -32,7 +32,7 @@ const policy: Plugin = {
         "http-equiv": "Content-Security-Policy",
         content: [
           "default-src 'self'",
-          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${FRIENDBOT_URL} ${dsn ? new URL(dsn).origin : ""}`,
+          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${PUBLIC_HORIZON_URL} ${FRIENDBOT_URL} ${dsn ? new URL(dsn).origin : ""}`,
           "object-src 'none'",
           "base-uri 'none'",
         ].join("; "),
@@ -65,6 +65,7 @@ export default defineConfig({
         page("claim/"),
         page("repayment/"),
         page("check/"),
+        page("unclaimed/"),
         "web/404.html",
       ],
     },

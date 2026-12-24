@@ -107,7 +107,9 @@ test("the first page needs no Stellar SDK", async ({ page }) => {
 test("the menu opens on a small screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Claim" });
+  const link = page
+    .getByRole("navigation", { name: "Pages" })
+    .getByRole("link", { name: "Claim", exact: true });
   await expect(link).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await link.click();

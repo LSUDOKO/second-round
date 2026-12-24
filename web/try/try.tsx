@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Step } from "../../src/lib/story";
 import coin from "../art/coin.webp";
+import { SignerChoice } from "../signer";
 import { money } from "../tables";
 import { Bar, Intro, Key, mount } from "../ui";
 
@@ -84,25 +85,12 @@ function Try() {
           else if (!busy) start();
         }}
       >
-        <fieldset disabled={busy}>
-          <legend>How will you sign as Dee?</legend>
-          <label>
-            <input type="radio" name="signer" checked={!wallet} onChange={() => setWallet(false)} />
-            <span>
-              With a throwaway key
-              <small>Made in this page and forgotten when you close it.</small>
-            </span>
-          </label>
-          <label>
-            <input type="radio" name="signer" checked={wallet} onChange={() => setWallet(true)} />
-            <span>
-              With my Varial wallet
-              <small>
-                It must be set to Testnet. A new address works best, because it can have no account.
-              </small>
-            </span>
-          </label>
-        </fieldset>
+        <SignerChoice
+          legend="How will you sign as Dee?"
+          wallet={wallet}
+          choose={setWallet}
+          busy={busy}
+        />
         <div className="go">
           <button type="submit" ref={button} aria-disabled={phase === "running"}>
             {BUTTON[phase]}

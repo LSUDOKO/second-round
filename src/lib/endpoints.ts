@@ -2,6 +2,8 @@
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+/** The main network. It is only ever read. */
+export const PUBLIC_HORIZON_URL = "https://horizon.stellar.org";
 
 export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractLink = (id: string) =>

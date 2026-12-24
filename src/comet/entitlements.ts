@@ -1,21 +1,10 @@
 import { type Debt, fromUnits, type Incident } from "../lib/debts";
 import { TableError } from "../lib/file";
+import { ASSETS } from "./incident";
 import { type Payment, received } from "./ledger";
 
 const SOURCE =
   "https://github.com/xycloo/blend-comet-lp-remediation/blob/a85f356b966eb6974e638dc4aad9bbf1046f3931/out/entitlements-64112319.csv";
-
-/** The two assets, and the money round one shared out, from docs/funds.json in the source. */
-const ASSETS = {
-  blnd: {
-    name: "BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY",
-    funds: 252_147_178_089_322n,
-  },
-  usdc: {
-    name: "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
-    funds: 2_018_057_309_318n,
-  },
-};
 
 /** Reads the published CSV. Its first line is a comment, and some cells are quoted lists. */
 export function parseRows(csv: string): Record<string, string>[] {

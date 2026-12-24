@@ -1,6 +1,12 @@
 import { Networks } from "@stellar/stellar-sdk";
-import type { SignAuthEntry } from "@stellar/stellar-sdk/contract";
-import { getNetworkDetails, isConnected, requestAccess, signAuthEntry } from "@stellar/varial-sdk";
+import type { SignAuthEntry, SignTransaction } from "@stellar/stellar-sdk/contract";
+import {
+  getNetworkDetails,
+  isConnected,
+  requestAccess,
+  signAuthEntry,
+  signTransaction,
+} from "@stellar/varial-sdk";
 import { TableError } from "../src/lib/amount";
 import { explain, UserError } from "../src/lib/errors";
 import type { Person } from "../src/lib/story";
@@ -25,7 +31,11 @@ export async function varial(): Promise<Person> {
   if (networkPassphrase !== Networks.TESTNET) {
     throw new WalletProblem("Varial is on another network. Switch it to Testnet and start again.");
   }
-  return { address, signAuthEntry: signAuthEntry as SignAuthEntry };
+  return {
+    address,
+    signAuthEntry: signAuthEntry as SignAuthEntry,
+    signTransaction: signTransaction as SignTransaction,
+  };
 }
 
 /** What to tell the visitor, whether or not the failure was expected. */
