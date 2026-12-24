@@ -129,11 +129,27 @@ Change: someone new understands it in a minute and can check every claim.
 - [ ] CI is green on the submitted commit, which has a tagged release.
 - [ ] A video under two minutes shows the real product.
 
+## 13. After the first release
+
+One pull request each, from 24 December 2026.
+- [x] A page for any repayment, with who could not be paid, why, and what fixes it.
+- [x] A button that delivers, and a service that counts and delivers by itself.
+- [x] A link is enough to claim, and our service pays the network fee.
+- [x] Payments that would be refused are found before the table locks.
+- [x] An audit from the ledger's own transfers, by a separate calculator.
+- [x] An address for each source of money, with a receipt of whose share it raised.
+- [x] A table for any incident from a list of debts and the account that paid.
+- [x] Objections before the lock, in a second contract. The first one did not change.
+- [x] The difference between two versions of a table.
+- [x] USDC from another chain, burned on Arc Testnet and minted into a repayment.
+- [x] A list of each payment a person got, and records that can be kept longer.
+
 ## Terms the README uses, with proof beside each
 
 | Term | Proof |
 |---|---|
-| Soroban, Protocol 30 | Contract ID, SDK version |
+| Soroban, Protocol 30 | Contract ID, SDK version, addresses that start with W |
+| Cross-Chain Transfer Protocol (CCTP) | `bun run verify` reads what Circle signed and what was minted |
 | Stellar Asset Contract, trustline, sponsored onboarding | The one-signature claim transaction |
 | Merkle sum tree, pro rata | Fixture tests, `bun run check-table` |
 | Claimable balance, partial restitution | The Comet importer's output |
