@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import saved from "../deployments/testnet.json";
+import published from "../deployments/testnet-table.json";
 import { toTable, toUnits } from "../src/lib/debts";
 import { toJson } from "../src/lib/file";
 import { contractId, PASSPHRASE, server, submit, waitUntil } from "../src/lib/network";
@@ -9,6 +10,7 @@ import { create, send } from "../src/lib/repayment";
 import { signWith } from "../src/lib/story";
 
 const TABLE = "deployments/testnet-table.json";
+const dee = published.assets[0]?.rows[3]?.claimant ?? "";
 
 /** Answers the page the way the Varial extension does, and counts what it was asked to sign. */
 async function wallet(page: Page, key: Keypair) {
@@ -74,6 +76,14 @@ test("a contract with other code is refused @testnet", async ({ page }) => {
     timeout: 60_000,
   });
   await expect(page.getByRole("button", { name: "Collect with Varial" })).toHaveCount(0);
+});
+
+test("a link is enough, without the table file @testnet", async ({ page }) => {
+  await page.goto(`/claim/?contract=${saved.contract}`);
+  await page.getByLabel("Your Stellar address").fill(dee);
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByText("this is the table it was given")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("article")).toContainText("Paid here70 MOCK");
 });
 
 test("another table is refused @testnet", async ({ page }) => {

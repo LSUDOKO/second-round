@@ -1,4 +1,5 @@
 import { Address, hash } from "@stellar/stellar-sdk";
+import { TableError } from "./amount";
 
 /** One debt. Amounts are in the token's smallest unit. Mirrors `table.rs`. */
 export type Row = {
@@ -45,7 +46,7 @@ const encode = (node: Node) => concat([node.hash, amount(node.owed), amount(node
 function leaf(row: Row): Node {
   const { claimant, payTo, owed, prior, catchUp } = row;
   if (prior < 0n || owed <= prior || owed > MAX_SUM || catchUp < 0n || catchUp > owed - prior) {
-    throw new RangeError(`Amounts are not valid for ${claimant}`);
+    throw new TableError(`The amounts for ${claimant} do not fit together.`);
   }
   return {
     hash: sha256(
@@ -71,9 +72,9 @@ function join(left: Node, right: Node): Node {
 
 /** Builds the tree for one asset. `proof(i)` is what the contract needs to accept row `i`. */
 export function buildTable(rows: Row[]): { table: Table; proof: (index: number) => Uint8Array } {
-  if (rows.length === 0) throw new RangeError("A table needs at least one row");
+  if (rows.length === 0) throw new TableError("A table needs at least one row.");
   const depth = Math.ceil(Math.log2(rows.length));
-  if (depth > MAX_DEPTH) throw new RangeError(`A table holds at most ${2 ** MAX_DEPTH} rows`);
+  if (depth > MAX_DEPTH) throw new TableError(`A table holds at most ${2 ** MAX_DEPTH} rows.`);
 
   let level = Array.from({ length: 2 ** depth }, (_, i) => {
     const row = rows[i];
@@ -89,7 +90,8 @@ export function buildTable(rows: Row[]): { table: Table; proof: (index: number) 
   }
 
   const top = level[0] as Node;
-  if (top.owed > MAX_SUM) throw new RangeError("The total debt is too large");
+  if (top.owed > MAX_SUM)
+    throw new TableError("The debts add up to more than a Stellar balance can hold.");
   return {
     table: { root: top.hash, depth, owed: top.owed, catchUp: top.catchUp },
     proof(index) {

@@ -6,6 +6,9 @@ export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const PUBLIC_HORIZON_URL = "https://horizon.stellar.org";
 export const PUBLIC_RPC_URL = "https://mainnet.sorobanrpc.com";
 
+/** Our own site, which also keeps published tables. */
+export const SITE_URL = "https://second-round.adoranto737.workers.dev";
+
 export const txLink = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractLink = (id: string) =>
   `https://stellar.expert/explorer/testnet/contract/${id}`;

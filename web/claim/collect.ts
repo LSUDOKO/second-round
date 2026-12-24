@@ -6,6 +6,7 @@ import { contractId, server } from "../../src/lib/network";
 import type { Account } from "../../src/lib/receive";
 import {
   type Claimed,
+  checkCode,
   checkRepayment,
   claimAll,
   connect,
@@ -13,6 +14,7 @@ import {
   toPools,
 } from "../../src/lib/repayment";
 import { due } from "../../src/lib/rule";
+import { findTable } from "../../src/lib/shared";
 import { readAccount } from "../chain";
 import { type Debts, fromJson, short } from "../tables";
 import { varial, WalletProblem } from "../wallet";
@@ -33,6 +35,12 @@ export type Mine = {
   due: bigint;
   account?: Account;
 };
+
+/** The table that a contract names, if someone shared it. `lookUp` checks what comes back. */
+export async function sharedTable(contract: string): Promise<string> {
+  await checkCode(contract, await wasm());
+  return findTable(read(await connect(contract).config()).file_hash);
+}
 
 const wasm = async () => new Uint8Array(await (await fetch(wasmUrl)).arrayBuffer());
 

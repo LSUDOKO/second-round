@@ -61,14 +61,18 @@ function Claim() {
     if (busy) return;
     setSigning({ state: "idle" });
     const typed = address.trim().toUpperCase();
-    const problem = file ? wrong(typed) : "Choose the table file first.";
+    const problem = wrong(typed);
     if (problem) {
       if (typed.startsWith("S")) setAddress("");
       return setView({ state: "problem", text: problem });
     }
     setView({ state: "looking" });
-    const table = (await file?.text()) ?? "";
-    await lookUp({ contract: contract.trim(), table, address: typed });
+    const repayment = contract.trim();
+    const { problem: missing, value: table } = file
+      ? { problem: undefined, value: await file.text() }
+      : await attempt((tools) => tools.sharedTable(repayment));
+    if (table === undefined) return setView({ state: "problem", text: missing ?? "" });
+    await lookUp({ contract: repayment, table, address: typed });
   };
 
   const collect = async (query: Query, payTo: string) => {
@@ -98,9 +102,10 @@ function Claim() {
           aria-describedby="contract-hint"
           required
         />
-        <label htmlFor="table">The published table (.json)</label>
+        <label htmlFor="table">The published table, if you have the file</label>
         <p id="table-hint" className="hint">
-          It stays on your computer. The contract knows its hash, so an edited copy is refused.
+          Without it, this site looks for a copy that was shared. The contract knows the hash of the
+          right table, so any other is refused.
         </p>
         <input
           id="table"

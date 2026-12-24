@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
-import { contractId, contractLink, txLink } from "../lib/network";
+import { contractId, contractLink, SITE_URL, txLink } from "../lib/network";
 import {
   checkCode,
   checkRepayment,
@@ -15,6 +15,7 @@ import {
   toPools,
 } from "../lib/repayment";
 import { checkSafety, warnings } from "../lib/safety";
+import { shareTable } from "../lib/shared";
 import { signWith } from "../lib/story";
 import { run } from "./run";
 
@@ -30,8 +31,9 @@ const USAGE = `bun run repay <command>
   count   <contract> <asset>         adds tokens that were sent straight to the contract
   end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
+  share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
-Testnet only. Every command except status needs SECOND_ROUND_SECRET, the key that signs and pays.
+Testnet only. Every command except status and share needs SECOND_ROUND_SECRET, the key that signs and pays.
 Only the key that created a repayment can replace or cancel it.
 claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
 not have to exist. The other key sends the transaction and pays its fee.
@@ -99,7 +101,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     const { locks_at } = (await client.config()).result;
     console.log(`Created ${contractLink(client.options.contractId)}\n${txLink(hash)}`);
     console.log(
-      `Publish the table file now. It locks at ${new Date(Number(locks_at) * 1000).toISOString()}`,
+      `Publish the table file now, or let "repay share" do it. It locks at ${new Date(Number(locks_at) * 1000).toISOString()}`,
     );
   },
 
@@ -181,6 +183,11 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async "end-budget"([contract]) {
     const { hash } = await send(open(contract, signer()).end_budget());
     console.log(`Returned the XLM that was left\n${txLink(hash)}`);
+  },
+
+  async share([contract = "", path = ""]) {
+    await shareTable(contract, await Bun.file(path).text(), SITE_URL);
+    console.log(`Anyone can now claim at\n${SITE_URL}/claim/?contract=${contract}`);
   },
 
   async status([contract, path = ""]) {

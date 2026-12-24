@@ -11,5 +11,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "scripts", "tests", "web", "e2e", "*.ts"]
+  "include": ["src", "worker", "scripts", "tests", "web", "e2e", "*.ts"]
 }

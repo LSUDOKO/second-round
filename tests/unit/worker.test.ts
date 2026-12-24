@@ -1,0 +1,55 @@
+import { expect, mock, test } from "bun:test";
+import saved from "../../deployments/testnet.json";
+import { hashOf } from "../../src/lib/file";
+
+mock.module("cloudflare:workers", () => ({ DurableObject: class {} }));
+mock.module("../../deployments/second_round.wasm", () => ({ default: new ArrayBuffer(0) }));
+const { default: service } = await import("../../worker/index");
+
+const text = await Bun.file("deployments/testnet-table.json").text();
+const hash = hashOf(text).toHex();
+
+/** The service with a desk that already holds one table and accepts any other. */
+function ask(path: string, init: RequestInit = {}, calm = true) {
+  const stored: string[] = [];
+  const desk = {
+    table: async (id: string) => (id === hash ? text : undefined),
+    save: async (contract: string) => {
+      stored.push(contract);
+      return { status: 200, body: { hash } };
+    },
+  };
+  const env = {
+    DESK: { getByName: () => desk },
+    LIMIT: { limit: async () => ({ success: calm }) },
+    ASSETS: { fetch: async () => new Response("the page for a missing address", { status: 404 }) },
+  };
+  const request = new Request(`https://site.test${path}`, init);
+  return service.fetch(request, env as never).then((answer) => ({ answer, stored }));
+}
+const upload = (length: number) => ({
+  method: "PUT",
+  body: text,
+  headers: { "content-length": `${length}` },
+});
+
+test("a shared table comes back exactly as it was, and only by its hash", async () => {
+  const { answer } = await ask(`/api/tables/${hash}`);
+  expect(hashOf(await answer.text()).toHex()).toBe(hash);
+  expect((await ask(`/api/tables/${"0".repeat(64)}`)).answer.status).toBe(404);
+  expect((await ask("/api/tables/../secret")).answer.status).toBe(404);
+});
+
+test("uploads are limited in number and size", async () => {
+  const path = `/api/tables/${saved.contract}`;
+  expect((await ask(path, upload(text.length))).stored).toEqual([saved.contract]);
+  const busy = await ask(path, upload(text.length), false);
+  expect([busy.answer.status, busy.stored]).toEqual([429, []]);
+  const large = await ask(path, upload(1_000_001));
+  expect([large.answer.status, large.stored]).toEqual([413, []]);
+  expect((await ask(path, { method: "DELETE" })).answer.status).toBe(405);
+});
+
+test("every other address is left to the site's own pages", async () => {
+  expect(await (await ask("/nothing-here")).answer.text()).toContain("missing address");
+});
