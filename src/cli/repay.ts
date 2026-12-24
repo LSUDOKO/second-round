@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { audit } from "../lib/audit";
 import { fromUnits, toUnits } from "../lib/debts";
 import { explain, UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
@@ -36,10 +37,11 @@ const USAGE = `bun run repay <command>
   count   <contract> <asset>         adds tokens that were sent straight to the contract
   end-budget <contract>              after the budget period; returns the XLM that is left
   status  <contract> <table.json>
+  audit   <contract> <table.json>    compares the contract with the ledger's own transfers
   share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
-Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status and share
-need no key. deliver and watch let our fee service pay if there is none.
+Testnet only. Most commands need SECOND_ROUND_SECRET, the key that signs and pays. status, audit and
+share need no key. deliver and watch let our fee service pay if there is none.
 Only the key that created a repayment can replace or cancel it.
 claim also needs SECOND_ROUND_PAYEE_SECRET, the key of the person who is owed. Their account does
 not have to exist. The other key sends the transaction and pays its fee.
@@ -224,6 +226,20 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async share([contract = "", path = ""]) {
     await shareTable(contract, await Bun.file(path).text(), SITE_URL);
     console.log(`Anyone can now claim at\n${SITE_URL}/claim/?contract=${contract}`);
+  },
+
+  async audit([contract = "", path = ""]) {
+    const text = await Bun.file(path).text();
+    const { findings, transfers } = await audit(contract, text, await Bun.file(WASM).bytes());
+    for (const { claim, ok, detail } of findings) {
+      console.log(`${ok ? "PASS" : "FAIL"}  ${claim}  (${detail})`);
+    }
+    for (const { from, amount, asset, hash } of transfers.filter((one) => one.to === contract)) {
+      console.log(
+        `Received ${fromUnits(amount)} ${asset.split(":")[0]} from ${from}  ${txLink(hash)}`,
+      );
+    }
+    if (findings.some(({ ok }) => !ok)) throw new TableError("This repayment is not in order.");
   },
 
   async status([contract = "", path = ""]) {
