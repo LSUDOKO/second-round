@@ -2,8 +2,9 @@ import { type FormEvent, useState } from "react";
 import { txLink } from "../../src/lib/endpoints";
 import type { Claimed } from "../../src/lib/repayment";
 import { wrong } from "../address";
+import key from "../art/key.webp";
 import { Entry } from "../entry";
-import { Address, mount } from "../ui";
+import { Address, Intro, mount } from "../ui";
 import type { Mine } from "./collect";
 
 type Query = { contract: string; table: string; address: string };
@@ -82,7 +83,7 @@ function Claim() {
 
   return (
     <>
-      <form className="claim" onSubmit={submit}>
+      <form className="claim glass" onSubmit={submit}>
         <label htmlFor="contract">Repayment contract</label>
         <p id="contract-hint" className="hint">
           Starts with C. The recovery team publishes it.
@@ -210,11 +211,12 @@ function Found({ query: { address }, found, cancelled, signing, collect }: Found
 mount(
   "/claim/",
   <>
-    <h1>Collect what a repayment owes you</h1>
-    <p>
-      For any Second Round repayment on testnet. You need its contract address and its table file.
-      You do not need a Stellar account, a trustline or any XLM.
-    </p>
+    <Intro title="Collect what a repayment owes you" art={key}>
+      <p>
+        For any Second Round repayment on testnet. You need its contract address and its table file.
+        You do not need a Stellar account, a trustline or any XLM.
+      </p>
+    </Intro>
     <Claim />
     <section>
       <h2>What is checked before your wallet opens</h2>

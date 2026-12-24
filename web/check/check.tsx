@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { TableError } from "../../src/lib/amount";
+import lens from "../art/lens.webp";
 import { money } from "../tables";
-import { mount } from "../ui";
+import { Intro, mount } from "../ui";
 import type { Report } from "./checker";
 
 type Files = { table?: File; source?: File };
@@ -54,7 +55,7 @@ function Check() {
 
   return (
     <>
-      <div className="drops">
+      <div className="drops glass">
         <div className="drop">
           <label htmlFor="table">The published table (.json)</label>
           <p id="table-hint" className="hint">
@@ -154,12 +155,13 @@ function Outcome({
 mount(
   "/check/",
   <>
-    <h1>Check a table before you trust it</h1>
-    <p>
-      The contract can prove that a row belongs to the published table. It cannot know whether the
-      table is right. This compares a table with the records it was made from, and lists what does
-      not match.
-    </p>
+    <Intro title="Check a table before you trust it" art={lens}>
+      <p>
+        The contract can prove that a row belongs to the published table. It cannot know whether the
+        table is right. This compares a table with the records it was made from, and lists what does
+        not match.
+      </p>
+    </Intro>
     <Check />
     <section>
       <h2>What it looks for</h2>
