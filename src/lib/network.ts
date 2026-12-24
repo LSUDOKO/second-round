@@ -55,14 +55,17 @@ export async function submit(
   operations: xdr.Operation[] | ReturnType<typeof Operation.payment>[],
   cosigners: Keypair[] = [],
   wallet?: Signer,
+  records?: xdr.SorobanTransactionData,
 ): Promise<{ hash: string; value?: xdr.ScVal; claimableBalance?: string }> {
   const builder = new TransactionBuilder(await server.getAccount(source.publicKey()), {
     fee: MAX_FEE,
     networkPassphrase: PASSPHRASE,
   }).setTimeout(120);
   for (const operation of operations) builder.addOperation(operation);
+  if (records) builder.setSorobanData(records);
   let tx = builder.build();
-  if (tx.operations[0]?.type === "invokeHostFunction") tx = await server.prepareTransaction(tx);
+  if (records || tx.operations[0]?.type === "invokeHostFunction")
+    tx = await server.prepareTransaction(tx);
   // The wallet goes first. Whatever it returns, only this exact transaction is signed and sent.
   if (wallet) tx.signatures.push(...(await signaturesFrom(wallet, tx)));
   tx.sign(source, ...cosigners);

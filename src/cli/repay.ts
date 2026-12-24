@@ -6,6 +6,7 @@ import { explain, UserError } from "../lib/errors";
 import { hashOf, parseTable, TableError, toAsset, toJson } from "../lib/file";
 import { contractId, contractLink, SITE_URL, sleep, submit, txLink } from "../lib/network";
 import { answer, readObjections } from "../lib/objections";
+import { renew } from "../lib/renew";
 import {
   checkCode,
   checkRepayment,
@@ -44,6 +45,7 @@ const USAGE = `bun run repay <command>
   return-address <contract> <name>   the address to give one source, such as an exchange
   receipt <contract> <table.json> <transaction>
                                      whose share that money raised
+  renew   <contract> <table.json>    keeps the payment records for another 180 days
   audit   <contract> <table.json>    compares the contract with the ledger's own transfers
   share   <contract> <table.json>    keeps the table online, so that a link is enough to claim
 
@@ -279,6 +281,14 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
       console.log(`  ${ARRIVED[one.state]}`);
       for (const { payTo, amount } of one.shares) console.log(`  ${payTo}  ${fromUnits(amount)}`);
     }
+  },
+
+  async renew([contract = "", path]) {
+    const table = await readTable(path);
+    const wasm = await Bun.file(WASM).bytes();
+    const { hashes, until } = await renew(contract, table, wasm, signer());
+    console.log(`Every record is kept until about ${until.toISOString().slice(0, 10)}`);
+    for (const hash of hashes) console.log(txLink(hash));
   },
 
   async audit([contract = "", path = ""]) {
