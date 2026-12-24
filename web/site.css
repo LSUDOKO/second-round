@@ -744,7 +744,7 @@ input[type="radio"] {
 .claim label {
   display: block;
 }
-.claim > :is(label:not(:first-child), button) {
+.claim > :is(label:not(:first-child), button, .buttons) {
   margin-top: 1.35rem;
 }
 .go {
