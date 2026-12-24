@@ -169,6 +169,7 @@ mount(
         <li>Someone who is owed money but is missing, with no reason given</li>
         <li>Someone listed twice, or listed but not in the records</li>
         <li>A wrong amount owed or already paid, or a wrong catch-up</li>
+        <li>A share for the earlier round that the records do not support</li>
         <li>A payment address that differs from the records</li>
         <li>A payment to the token's issuer, which would destroy the tokens</li>
       </ul>
