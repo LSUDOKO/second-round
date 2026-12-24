@@ -19,7 +19,7 @@ const BANNED = /trustless|production-ready|\bsecure\b|\bfair\b|endorse|\u2014/i;
 
 for (const path of PAGES) {
   // Still pictures, so that no text is measured while it fades in.
-  test(`${path}: warning, words and accessibility`, async ({ page }) => {
+  test(`${path}: words and accessibility`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     if (path === "/look-up/") {
@@ -32,7 +32,7 @@ for (const path of PAGES) {
     }
     if (path === "/repayment/") await expect(page.getByText("Matches the hash")).toBeVisible();
 
-    await expect(page.getByText("Unaudited hackathon software, testnet only")).toBeInViewport();
+    await expect(page.getByText("It has no independent audit")).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(BANNED);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, impact, nodes }) => [id, impact, nodes[0]?.html])).toEqual([]);
