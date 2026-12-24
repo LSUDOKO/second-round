@@ -23,6 +23,9 @@ USDC:GA5Z...,GABC...,,100,40
 }
 ```
 
+- If an account already paid part of it, let the ledger say who got what. Leave out the `paid` column, and write this
+  instead of `roundOne`: `"paidBy": { "payers": ["G..."], "from": "2026-10-23", "to": "2026-10-23" }`. The days are in
+  UTC. The tool also lists what a person should look at, such as payments to someone who is not on your list.
 - If nobody was paid yet, use `{ "paid": "0", "of": "1" }`.
 - To leave someone out, add them to `excluded` with a reason. The reason is published.
 - Count an uncollected claimable balance as paid. If you take it back, count it as unpaid.
@@ -30,8 +33,10 @@ USDC:GA5Z...,GABC...,,100,40
 
 ```bash
 bun run build-table incident.json debts.csv table.json
-bun run check-table table.json debts.csv
+bun run check-table table.json debts.csv   # or table.csv, which build-table writes if it used paidBy
 ```
+
+The site does the same without installing anything: [build a table](https://second-round.adoranto737.workers.dev/check/?do=build).
 
 ## 2. Check the asset
 

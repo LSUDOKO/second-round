@@ -363,7 +363,9 @@ footer {
 
 /* Controls */
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -399,6 +401,7 @@ button:active,
   scale: 0.97;
 }
 button.second,
+.button.second,
 button.sample,
 .button.glass,
 button[aria-disabled="true"],
@@ -430,7 +433,9 @@ button.plain {
   text-decoration: underline var(--gold) 1px;
   text-underline-offset: 0.22em;
 }
-input:not([type="radio"], [type="file"]) {
+input:not([type="radio"], [type="file"]),
+select,
+textarea {
   width: 100%;
   min-width: 0;
   min-height: 2.9rem;
@@ -777,7 +782,23 @@ summary {
   font-size: 1.25rem;
 }
 
-/* Check a table */
+/* Check or build a table */
+.claim input[type="file"] {
+  margin-bottom: 0.6rem;
+}
+textarea {
+  resize: vertical;
+  font-size: 0.875rem;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.35rem;
+}
+option {
+  background: #000;
+}
 .drops {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -862,6 +883,9 @@ code {
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
     gap: 0.35rem 1rem;
     padding-block: 0.9rem;
+  }
+  .big tbody tr {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
   tbody th,
   td.text,
