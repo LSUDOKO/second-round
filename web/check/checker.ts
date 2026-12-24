@@ -2,10 +2,19 @@ import cometDebts from "../../data/comet/debts.csv?url";
 import cometTable from "../../data/comet/table.json?url";
 import csv from "../../examples/debts.csv?raw";
 import incident from "../../examples/incident.json";
+import { PAYER, ROUND_ONE_DAY, SOURCE } from "../../src/comet/incident";
 import { type LeftOut, leftOut, problems } from "../../src/lib/check";
-import { type Incident, parseDebts, toTable } from "../../src/lib/debts";
-import { hashOf, parseTable, TableError, toJson } from "../../src/lib/file";
+import { type Incident, parseDebts, toCsv, toTable } from "../../src/lib/debts";
+import {
+  type AssetTable,
+  hashOf,
+  parseTable,
+  TableError,
+  type TableFile,
+  toJson,
+} from "../../src/lib/file";
 import { checkSafety, type Safety, warnings } from "../../src/lib/safety";
+import { fromLedger } from "../../src/lib/settle";
 import { buildTable } from "../../src/lib/table";
 
 export { describe } from "../wallet";
@@ -75,4 +84,67 @@ export async function comet(): Promise<{ table: string; source: string }> {
 export async function safety(table: string): Promise<Safety & { warnings: string[] }> {
   const found = await checkSafety(read(table));
   return { ...found, warnings: warnings(found) };
+}
+
+export type Form = Record<
+  "name" | "network" | "source" | "payers" | "from" | "to" | "owed",
+  string
+>;
+
+export type Made = {
+  table: string;
+  records: string;
+  hash: string;
+  assets: { code: string; people: number; owed: bigint; paid: bigint; share: number }[];
+  notes: string[];
+  matchesComet: boolean;
+};
+
+/** The same as `bun run build-table`, from what someone typed. */
+export async function build(form: Form): Promise<Made> {
+  const payers = form.payers.split(/[\s,]+/).filter(Boolean);
+  const about = {
+    name: form.name.trim(),
+    network: form.network as "public" | "testnet",
+    sources: [form.source.trim()],
+    excluded: [],
+  };
+  const { from, to } = form;
+  const round = payers.length ? { payers, from, to } : undefined;
+  const { incident, debts, notes } = await fromLedger(about, parseDebts(form.owed), round);
+  const made = toTable(incident, debts);
+  const table = toJson(made);
+  return {
+    table,
+    records: toCsv(debts),
+    hash: hex(hashOf(table)),
+    assets: made.assets.map(({ asset, roundOne, rows }) => ({
+      code: asset.split(":")[0] ?? asset,
+      people: rows.length,
+      owed: rows.reduce((sum, row) => sum + row.owed - row.prior, 0n),
+      paid: debts.reduce((sum, debt) => (debt.asset === asset ? sum + debt.paid : sum), 0n),
+      share: Number((roundOne.paid * 10_000n) / roundOne.of) / 100,
+    })),
+    notes,
+    matchesComet: payers.includes(PAYER) && sameRows(made, parseTable((await comet()).table)),
+  };
+}
+
+const sameRows = (a: TableFile, b: TableFile) =>
+  JSON.stringify(JSON.parse(toJson(a)).assets.map(({ rows }: AssetTable) => rows)) ===
+  JSON.stringify(JSON.parse(toJson(b)).assets.map(({ rows }: AssetTable) => rows));
+
+/** The Comet incident as its lead would type it: who is owed what, and who paid on which day. */
+export async function cometForm(): Promise<Form> {
+  const { source } = await comet();
+  const lines = source.trim().split("\n");
+  return {
+    name: "Blend Comet pool, 25 August 2026. A calculation, not a repayment",
+    network: "public",
+    source: SOURCE,
+    payers: PAYER,
+    from: ROUND_ONE_DAY,
+    to: ROUND_ONE_DAY,
+    owed: lines.map((line) => line.split(",").slice(0, 4).join(",")).join("\n"),
+  };
 }

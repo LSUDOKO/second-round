@@ -37,6 +37,8 @@ type Network = {
   accounts: Record<string, Account>;
   /** Claimable balances on the main network, from the payer of the Comet payout. */
   unclaimed: Balance[];
+  /** What an account on the main network did, newest first. */
+  operations: object[];
   down: boolean;
 };
 
@@ -55,6 +57,7 @@ export const test = base.extend<{ network: Network }>({
         paid: [30, 30, 70, 70],
         accounts: { [ANA]: ACCOUNT, [BEN]: ACCOUNT, [CAM]: ACCOUNT, [DEE]: ACCOUNT },
         unclaimed: [],
+        operations: [],
         down: false,
       };
       const file = await readFile("deployments/testnet-table.json");
@@ -99,6 +102,11 @@ export const test = base.extend<{ network: Network }>({
         if (url.host === "horizon-testnet.stellar.org" && id) {
           const account = network.accounts[id];
           return route.fulfill(account ? { json: account } : { status: 404, json: {} });
+        }
+        if (/^https:\/\/horizon\.stellar\.org\/accounts\/\w+\/operations/.test(url.href)) {
+          const next = { href: "https://horizon.stellar.org/accounts/G/operations?cursor=end" };
+          const records = url.searchParams.get("cursor") ? [] : network.operations;
+          return route.fulfill({ json: { _embedded: { records }, _links: { next } } });
         }
         if (url.href.startsWith("https://horizon.stellar.org/claimable_balances?sponsor=")) {
           const next = {
