@@ -11,6 +11,18 @@ test("the examples show a pass and a fail", async ({ page }) => {
   await expect(page.locator(".problems")).toContainText("is paid at a different address");
 });
 
+test("a replaced table shows whose line changed", async ({ page }) => {
+  await page.goto("/check/");
+  await page.getByRole("button", { name: "Compare an example" }).click();
+  await expect(page.getByRole("heading", { name: "2 lines changed" })).toBeVisible();
+  await expect(page.getByText(/is owed \d+ before and \d+ now/)).toBeVisible();
+  await expect(page.getByText(/was removed, and was owed/)).toBeVisible();
+  const same = "deployments/testnet-table.json";
+  await page.getByLabel("The older table").setInputFiles(same);
+  await page.getByLabel("The newer table").setInputFiles(same);
+  await expect(page.getByRole("heading", { name: "No person's line changed" })).toBeVisible();
+});
+
 test("a visitor's own files", async ({ page }) => {
   await page.goto("/check/");
   const table = page.getByLabel("The published table");

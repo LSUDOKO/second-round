@@ -72,7 +72,8 @@ bun run repay objections <contract>
 bun run repay answer <contract> <number> "You are right. A new table is coming."
 ```
 
-An objection stops nothing by itself. The lead can replace the table, which restarts the
+An objection stops nothing by itself. If you replace the table, publish both files. `bun run compare-tables old.json
+new.json` and the check page show everyone whose line changed. The lead can replace the table, which restarts the
 clock, or cancel. After the lock nobody can change anything, and a mistake cannot be undone.
 
 ## 4. Each time money comes back
