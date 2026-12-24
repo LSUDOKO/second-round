@@ -49,10 +49,12 @@ test("the shared fixture is up to date", async () => {
 test("a table that cannot be right is refused", () => {
   const me = account(1);
   expect(() => buildTable([])).toThrow("at least one row");
-  expect(() => buildTable([row(me, me, 5n, 5n)])).toThrow("not valid");
-  expect(() => buildTable([row(me, me, 5n, -1n)])).toThrow("not valid");
-  expect(() => buildTable([row(me, me, 5n, 1n, 5n)])).toThrow("not valid");
-  expect(() => buildTable([row(me, me, 2n ** 63n)])).toThrow("not valid");
-  expect(() => buildTable([row(me, me, 2n ** 62n), row(me, me, 2n ** 62n)])).toThrow("too large");
+  expect(() => buildTable([row(me, me, 5n, 5n)])).toThrow("do not fit");
+  expect(() => buildTable([row(me, me, 5n, -1n)])).toThrow("do not fit");
+  expect(() => buildTable([row(me, me, 5n, 1n, 5n)])).toThrow("do not fit");
+  expect(() => buildTable([row(me, me, 2n ** 63n)])).toThrow("do not fit");
+  expect(() => buildTable([row(me, me, 2n ** 62n), row(me, me, 2n ** 62n)])).toThrow(
+    "more than a Stellar balance",
+  );
   expect(() => buildTable([row(me, me, 5n)]).proof(1)).toThrow("no row 1");
 });

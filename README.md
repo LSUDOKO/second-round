@@ -108,13 +108,14 @@ flowchart LR
 ## The site
 
 It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
-use `bun install && bun run build && bun run preview` and open http://localhost:4180. It is static files that read
-the network directly, with no server of ours behind them.
+use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
+read the network directly. One small service of ours, in `worker/`, keeps published tables so that a link is enough to
+claim. It cannot change one, because the contract knows the hash of the right table.
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
-- **Claim** from any repayment on testnet, with its contract address and table file. The page checks the
-  contract's code before Varial opens. On testnet a throwaway account pays the fee. Real money would need someone
+- **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
+  before Varial opens. On testnet a throwaway account pays the fee. Real money would need someone
   to pay it.
 - **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
@@ -146,6 +147,7 @@ bun run build-table incident.json debts.csv table.json   # your records become a
 bun run check-table table.json debts.csv                 # anyone can compare the two
 bun run safety table.json                                # who could not be paid, and the XLM to set aside
 bun run repay create table.json                          # publish it
+bun run repay share <contract> table.json               # makes a link that is enough to claim
 bun run repay deposit <contract> <asset> <amount>
 bun run repay deliver <contract> table.json
 bun run repay claim <contract> table.json                # for someone who could not be paid
@@ -184,6 +186,7 @@ team again each time.
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
 | `web` | The site |
+| `worker` | The service that keeps published tables |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
 | `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [picture prompts](docs/brand/PROMPTS.md) |

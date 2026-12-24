@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { HORIZON_URL, PUBLIC_HORIZON_URL, PUBLIC_RPC_URL, RPC_URL } from "./src/lib/endpoints";
@@ -18,6 +20,19 @@ const reads: Plugin = {
     id === "\0contract-reads"
       ? `export default ${JSON.stringify(await contractReads())}`
       : undefined,
+};
+
+/** The saved repayments work from a link even where the service that keeps tables does not run. */
+const tables: Plugin = {
+  name: "saved-tables",
+  apply: "build",
+  async generateBundle() {
+    for (const name of ["testnet", "comet-size"]) {
+      const source = await readFile(`deployments/${name}-table.json`);
+      const hash = createHash("sha256").update(source).digest("hex");
+      this.emitFile({ type: "asset", fileName: `api/tables/${hash}`, source });
+    }
+  },
 };
 
 /** The built pages may run their own code, talk to testnet and read the main network. */
@@ -46,7 +61,7 @@ const page = (path: string) => `web/${path}index.html`;
 export default defineConfig({
   root: "web",
   appType: "mpa",
-  plugins: [react(), reads, policy],
+  plugins: [react(), reads, tables, policy],
   server: { fs: { allow: [".."] } },
   build: {
     outDir: "../dist",

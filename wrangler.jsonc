@@ -1,6 +1,19 @@
 {
   "name": "second-round",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  // Static files only. No code runs on a server.
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "compatibility_flags": ["nodejs_compat"],
+  // The pages are static files. Only /api/ runs code: it keeps published tables.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page"
+  },
+  "rules": [{ "type": "Data", "globs": ["**/*.wasm"] }],
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
 }
