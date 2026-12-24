@@ -25,7 +25,9 @@ jobs:
           SEQUENCES: 100
       - run: stellar contract build --locked
       - name: The committed wasm is what this source builds
-        run: cmp target/wasm32v1-none/release/second_round.wasm deployments/second_round.wasm
+        run: |
+          cmp target/wasm32v1-none/release/second_round.wasm deployments/second_round.wasm
+          cmp target/wasm32v1-none/release/objections.wasm deployments/objections.wasm
   scripts:
     runs-on: ubuntu-24.04
     steps:
