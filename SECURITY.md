@@ -2,7 +2,16 @@
 
 This is unaudited hackathon software for testnet. Do not use it with real money.
 
-To report a problem privately, use **Report a vulnerability** on this repository's Security tab.
+## Report a problem
+
+Please do not open a public issue for a security problem. Use
+[Report a vulnerability](https://github.com/LSUDOKO/second-round/security/advisories/new) instead. Only the maintainer
+can read it.
+
+Tell us what an attacker could do, the steps or a transaction that shows it, and the commit or contract address. The
+contracts, the command line, the site and the service in `worker/` are all in scope. Please test with your own
+repayment on testnet, which `bun run demo` makes in two minutes. Only the newest commit on `main` is supported, and
+there is no paid bounty.
 
 ## Who can do what
 
@@ -30,9 +39,13 @@ To report a problem privately, use **Report a vulnerability** on this repository
 | A token pretends to be a Stellar asset | The contract checks what kind of contract it is | `tests/lifecycle.rs` |
 | A link sends a person to a fake contract, whose claim would ask the wallet to send away their own tokens | The claim page and `bun run repay claim` compare the deployed code and the table with the expected ones before asking for a signature | `e2e/claim.spec.ts` |
 | Our service swaps a table, or a call that a payee signed | The page checks the table against the contract, and the signature covers the whole claim | `tests/unit/fees.test.ts`, `e2e/claim.spec.ts` |
-| Someone uses our service to pay for other calls | It pays only for a claim or a delivery that pays someone, on a contract that runs our code. It never signs for its own account inside a call | `tests/unit/fees.test.ts` |
+| Someone uses our service to pay for other calls | It pays only for a signed claim, a count or a delivery on a contract that runs our code, for an objection in our objections contract, and for a mint by Circle that names such a repayment. It never signs for its own account inside a call | `tests/unit/fees.test.ts` |
+| Someone objects, or withdraws an objection, in another person's name | The person must sign both. Only the lead can answer | `contracts/objections/src/tests.rs` |
+| A fault in the objections contract harms a repayment | It holds no money, and the repayment contract never calls it | `contracts/objections/src/lib.rs` |
+| USDC is burned on another chain for a repayment that cannot use it | The page checks the contract, its asset and its room before it asks the wallet for anything. A burn cannot be undone | `e2e/return.spec.ts`, `tests/unit/bridge.test.ts` |
+| Someone else finishes a return from another chain | They can, and it is harmless. Circle's signed message fixes the amount and the repayment | `tests/unit/bridge.test.ts` |
 
-Tests of the contract are in `contracts/second-round/src/`. `bun run mutants` breaks a copy of the
+Unless a row says otherwise, tests of the contract are in `contracts/second-round/src/`. `bun run mutants` breaks a copy of the
 contract in 16 ways, such as removing a check, and fails unless a test notices each one.
 
 ## What nothing here stops
@@ -43,13 +56,15 @@ contract in 16 ways, such as removing a check, and fails unless a test notices e
 - **A stolen key.** Whoever holds a payee's key gets the payout.
 - **An issuer that freezes or claws back.** After a clawback, rows delivered first are paid in full and later ones
   wait. See the [runbook](docs/RUNBOOK.md#2-check-the-asset) for how to prevent it.
+- **Circle.** A return from another chain waits for Circle's signature. If Circle does not sign, the money does not arrive.
 - **A share that can never be received.** It stays in the contract, because nobody has the power to take it.
 
 ## Data we collect
 
-None by default. If you set a Sentry DSN, bugs are reported after keys, addresses, signatures and hashes are
-removed. `tests/unit/monitoring.test.ts` checks the bytes that are sent. The site
-downloads Sentry only when a bug happens. No city, address or visit is recorded.
+Our live site reports unexpected bugs to Sentry, after keys, addresses, signatures and hashes are removed.
+`tests/unit/monitoring.test.ts` checks the bytes that are sent. The site downloads Sentry only when a bug happens. No
+city, address or visit is recorded. A copy that you run yourself reports nothing, unless you set your own Sentry DSN.
+
 The service limits how often one network address can ask, and keeps no log of visits. It stores published tables, which
 are public already, and the key of the testnet account that pays fees.
 
