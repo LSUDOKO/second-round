@@ -13,6 +13,10 @@ For people and coding agents.
 - The site's policy blocks `data:` URLs, so images and fonts are files.
 - The coin's parts are the amounts of the saved testnet run. `tests/unit/shards.test.ts` compares them.
 
+- `worker/` is the service behind `/api/`: published tables, network fees, and a round every few minutes that counts
+  and delivers. `bun run build && bunx wrangler@4.177.0 dev` runs it with the site.
+- `viem` is only for the other side of a bridge. The return page loads it when someone sends with a wallet.
+
 - `bun run release` builds the site, sends its source maps to Sentry and publishes it. It needs `VITE_SENTRY_DSN`
   and a login for Sentry and Cloudflare. Without a DSN the site cannot report errors at all.
 
@@ -41,5 +45,6 @@ CI fails if the committed wasm or client does not match the source.
 ## Rules
 
 - Testnet only. Every asset we create is called MOCK.
+- `contracts/second-round` is frozen, because saved runs prove its exact code. New rules go into another contract.
 - Do not claim something in the README unless a command or link beside it shows it.
 - A failure that a person can fix is a `UserError` or a `TableError`. Anything else is a bug and is reported.

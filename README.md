@@ -30,7 +30,7 @@
 
 > Unaudited hackathon software, testnet only. Do not use it with real money.
 
-## Run it
+## How to run
 
 ```bash
 bun install && bun run demo
@@ -68,9 +68,9 @@ plays here about 18 times faster. This is [the contract it made](https://stellar
 
 | Criterion | What to look at | Check it yourself |
 |---|---|---|
-| **Working product** | One command, or one button on the site, runs a whole repayment on testnet. Someone with no Stellar account is paid with one signature. | `bun run demo`, then `bun run verify`. Or press **Start the repayment** on the [site](https://second-round.adoranto737.workers.dev/try/) |
-| **Innovation** | The debts are fixed once. Each later deposit first brings up the people an earlier round skipped, then shares the rest by what is still owed. Nobody posts a new list. | [`rule.rs`](contracts/second-round/src/rule.rs), and [how others differ](#why-not-something-else) |
-| **Market fit** | A real incident on Stellar: 570 people are still owed BLND, and 106 of 113 undelivered payments were still waiting after two months. | `bun run import-comet --live` reads them from the ledger. [What each person would get next](https://second-round.adoranto737.workers.dev/repayment/?table=comet) |
+| **Working product** | One command, or one button on the site, runs a whole repayment on testnet. Someone with no Stellar account is paid with one signature. Money that is found on another chain comes back too. | `bun run demo`, `bun run cross-chain`, then `bun run verify`. Or press **Start the repayment** on the [site](https://second-round.adoranto737.workers.dev/try/) |
+| **Innovation** | The debts are fixed once. Each later deposit first brings up the people an earlier round skipped, then shares the rest by what is still owed. Nobody posts a new list. Each source of money gets its own address of the contract, which Protocol 30 made possible, so everyone sees whose share it raised. | [`rule.rs`](contracts/second-round/src/rule.rs), [`returns.ts`](src/lib/returns.ts), and [how others differ](#why-not-something-else) |
+| **Market fit** | A real incident on Stellar: 570 people are still owed BLND, and 106 of 113 undelivered payments were still waiting after two months. Stellar's own [security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) ask DeFi teams for "a user restitution plan that the team can actually execute". | `bun run import-comet --live` reads them from the ledger. [What each person would get next](https://second-round.adoranto737.workers.dev/repayment/?table=comet) |
 | **Code quality** | The payout rule is written twice, by code that shares nothing, and compared on every Comet row. The contract was broken in 16 ways on purpose, and the tests noticed each one. | `bun run check`, `bun run mutants`, and [CI](.github/workflows/ci.yml) |
 
 ## The problem
@@ -118,14 +118,17 @@ gets what.
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
-  before Varial opens. Our service pays the network fee.
+  before Varial opens. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
 - **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
   button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
   would get next.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
   take it back. You can practise collecting some on testnet with one signature and no account.
-- **Check a table** against the records behind it, and see which payments would be refused before the table locks.
-  The files stay in your browser.
+- **Return**: give each source its own address, send test XLM to it, and see whose share it raised. Or bring USDC from
+  another chain straight into a repayment.
+- **Check a table** against the records behind it, see which payments would be refused, and see whose line changed
+  between two versions. The files stay in your browser. **Build a table** for any incident from a list of debts and the
+  account that already paid some of them. **Object** in public to a table that has not locked yet.
 
 ## Check our claims
 
@@ -155,17 +158,20 @@ gets what.
 ```bash
 bun run build-table incident.json debts.csv table.json   # your records become a table
 bun run check-table table.json debts.csv                 # anyone can compare the two
+bun run compare-tables old.json new.json                 # whose line changed
 bun run safety table.json                                # who could not be paid, and the XLM to set aside
 bun run repay create table.json                          # publish it
 bun run repay share <contract> table.json               # makes a link that is enough to claim
 bun run repay deposit <contract> <asset> <amount>
 bun run repay watch   <contract> table.json             # pays people as money and trustlines arrive
-bun run repay claim <contract> table.json                # for someone who could not be paid
+bun run repay claim   <contract> table.json             # for someone who could not be paid
+bun run repay audit   <contract> table.json             # compares the contract with the ledger
+bun run repay renew   <contract> table.json             # keeps the records for another 180 days
 ```
 
 ## What is real, and what is not
 
-- **Real:** the contract, the testnet transactions, and the Comet payments read from the public ledger.
+- **Real:** the contracts, the testnet transactions, Circle's test bridge between Arc and Stellar, and the Comet payments read from the public ledger.
 - **Generated:** the glass objects and the coin are pictures made with an image model. The
   [prompts](docs/brand/PROMPTS.md) are here.
 - **Mock:** the money. We only send an asset called MOCK, test XLM and test USDC. The demo's notice period is 20 seconds so that you
