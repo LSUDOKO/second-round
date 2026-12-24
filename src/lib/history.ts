@@ -57,7 +57,7 @@ export async function transfersAt(hash: string, contract: string): Promise<Trans
 }
 
 /** Every transfer to or from the contract in one account's history. */
-async function transfersOf(account: string, contract: string): Promise<Transfer[]> {
+export async function transfersOf(account: string, contract: string): Promise<Transfer[]> {
   const found: Transfer[] = [];
   let cursor = "";
   for (let page = 0; page < MOST_PAGES; page++) {

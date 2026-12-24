@@ -84,6 +84,20 @@ test("a link is enough, without the table file @testnet", async ({ page }) => {
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText("this is the table it was given")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator("article")).toContainText("Paid here70 MOCK");
+
+  // The ledger's own payments, which add up to what the contract says.
+  const payments = page.getByRole("table", { name: "Payments you got" });
+  await expect(payments.getByRole("row")).not.toHaveCount(0, { timeout: 30_000 });
+  const amounts = await payments.locator("td:nth-of-type(1)").allInnerTexts();
+  const paid = amounts.filter((text) => text.endsWith("MOCK")).map(Number.parseFloat);
+  expect(paid.reduce((sum, one) => sum + one, 0)).toBe(70);
+  await expect(page.getByText("The XLM came from the repayment's budget.")).toBeVisible();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download them as a spreadsheet" }).click(),
+  ]);
+  const text = await readFile(await file.path(), "utf8");
+  expect(text.trim().split("\n")).toHaveLength(amounts.length + 1);
 });
 
 test("another table is refused @testnet", async ({ page }) => {
