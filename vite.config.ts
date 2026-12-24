@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { HORIZON_URL, PUBLIC_HORIZON_URL, RPC_URL } from "./src/lib/endpoints";
+import { HORIZON_URL, PUBLIC_HORIZON_URL, PUBLIC_RPC_URL, RPC_URL } from "./src/lib/endpoints";
 import { contractReads } from "./web/reads";
 
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
@@ -32,7 +32,7 @@ const policy: Plugin = {
         "http-equiv": "Content-Security-Policy",
         content: [
           "default-src 'self'",
-          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${PUBLIC_HORIZON_URL} ${FRIENDBOT_URL} ${dsn ? new URL(dsn).origin : ""}`,
+          `connect-src 'self' ${RPC_URL} ${HORIZON_URL} ${PUBLIC_HORIZON_URL} ${PUBLIC_RPC_URL} ${FRIENDBOT_URL} ${dsn ? new URL(dsn).origin : ""}`,
           "object-src 'none'",
           "base-uri 'none'",
         ].join("; "),

@@ -85,8 +85,15 @@ export const test = base.extend<{ network: Network }>({
         const url = new URL(route.request().url());
         const id = /^\/accounts\/(\w+)$/.exec(url.pathname)?.[1];
         if (network.down) return route.abort();
+        const call = url.host.includes("soroban") ? route.request().postDataJSON() : undefined;
+        if (call?.method === "getLedgerEntries") {
+          // A ledger with nothing in it: no account and no trustline exists.
+          return route.fulfill({
+            json: { jsonrpc: "2.0", id: call.id, result: { entries: [], latestLedger: 1 } },
+          });
+        }
         if (url.host === "soroban-testnet.stellar.org") {
-          const returnValueJson = read(route.request().postDataJSON().params.transaction);
+          const returnValueJson = read(call.params.transaction);
           return route.fulfill({ json: { result: { results: [{ returnValueJson }] } } });
         }
         if (url.host === "horizon-testnet.stellar.org" && id) {

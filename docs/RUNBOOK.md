@@ -35,8 +35,14 @@ bun run check-table table.json debts.csv
 
 ## 2. Check the asset
 
-Only Stellar assets work, not custom token contracts. Look up the issuer's flags on an explorer. An issuer that
-can freeze or claw back can do so to the contract too.
+Only Stellar assets work, not custom token contracts.
+
+```bash
+bun run safety table.json
+```
+
+This says which payments would be refused if they were sent now, how much XLM to set aside, and whether the issuer
+can freeze accounts or take tokens back. An issuer that can do that can do it to the contract too.
 
 If clawback is off, send one unit of the asset (0.0000001) to the contract right after you create it. The token
 fixes the contract's clawback setting when it first holds a balance, so the issuer cannot claw back from it later.
@@ -92,4 +98,4 @@ and one trustline takes 1.5 XLM from the budget.
 | A wrong table, after the lock | It cannot be changed. Do not deposit. Create a new one |
 | Tokens were sent straight to the contract | `bun run repay count <contract> <asset>` adds them to the pool. Anyone can |
 | The budget period is over | `bun run repay end-budget <contract>` returns the XLM that is left |
-| Testnet is busy | Run the command again. Paid rows are never paid twice |
+| The network is busy | Run the command again. Paid rows are never paid twice |

@@ -3,9 +3,9 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Client } from "../../src/generated/client";
 import { toTable, toUnits } from "../../src/lib/debts";
 import { UserError } from "../../src/lib/errors";
-import { hashOf, toAsset, toJson } from "../../src/lib/file";
+import { hashOf, parseTable, toAsset, toJson } from "../../src/lib/file";
 import { contractId } from "../../src/lib/network";
-import { checkTable, claimAll, deliver, type Pool } from "../../src/lib/repayment";
+import { checkTable, claimAll, create, deliver, type Pool } from "../../src/lib/repayment";
 import { buildTable } from "../../src/lib/table";
 
 const person = () => Keypair.random().publicKey();
@@ -156,4 +156,13 @@ test("a table is accepted only if the contract has its hash and its rows", async
   // Nor does the hash prove that the file lists every asset.
   const hiding = published("100", ["CHIDDEN"]);
   expect(checkTable(hiding.client, hiding.text)).rejects.toThrow("other assets");
+});
+
+test("the return address cannot be the issuer, because that would destroy the tokens", async () => {
+  const { text } = published("100");
+  const table = parseTable(text);
+  const returnTo = table.assets[0]?.asset.split(":")[1] ?? "";
+  const terms = { returnTo, notice: 1n, budgetPeriod: 1n };
+  const made = create(Keypair.random(), table, new Uint8Array(), terms);
+  expect(made).rejects.toThrow("issues one of the tokens");
 });

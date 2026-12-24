@@ -1,9 +1,14 @@
+import cometDebts from "../../data/comet/debts.csv?url";
+import cometTable from "../../data/comet/table.json?url";
 import csv from "../../examples/debts.csv?raw";
 import incident from "../../examples/incident.json";
 import { type LeftOut, leftOut, problems } from "../../src/lib/check";
 import { type Incident, parseDebts, toTable } from "../../src/lib/debts";
 import { hashOf, parseTable, TableError, toJson } from "../../src/lib/file";
+import { checkSafety, type Safety, warnings } from "../../src/lib/safety";
 import { buildTable } from "../../src/lib/table";
+
+export { describe } from "../wallet";
 
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -56,4 +61,18 @@ export function example(mistakes: boolean): { table: string; source: string } {
     rows.pop();
   }
   return { table: toJson(table), source: csv };
+}
+
+/** The real incident's table and records. They are only sent to someone who asks. */
+export async function comet(): Promise<{ table: string; source: string }> {
+  const [table, source] = await Promise.all(
+    [cometTable, cometDebts].map(async (url) => (await fetch(url)).text()),
+  );
+  return { table: table ?? "", source: source ?? "" };
+}
+
+/** Asks the network whether each payment in the table would arrive if it were sent now. */
+export async function safety(table: string): Promise<Safety & { warnings: string[] }> {
+  const found = await checkSafety(read(table));
+  return { ...found, warnings: warnings(found) };
 }
