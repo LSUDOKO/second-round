@@ -53,11 +53,14 @@ export default defineConfig({
     emptyOutDir: true,
     // `bun run release` sends these to Sentry and then deletes them.
     sourcemap: dsn ? "hidden" : false,
+    // The policy above does not allow data: URLs, which small images would become.
+    assetsInlineLimit: 0,
     // The Stellar SDK is larger than the default limit. It is only loaded for a run or a check.
     chunkSizeWarningLimit: 600,
     rolldownOptions: {
       input: [
         page(""),
+        page("look-up/"),
         page("try/"),
         page("claim/"),
         page("repayment/"),
