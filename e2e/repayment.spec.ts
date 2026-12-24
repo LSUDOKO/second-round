@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import unfinished from "../deployments/unfinished.json";
 import { expect, test } from "./testnet";
 
 const wouldGet = (page: Page) => page.locator("tbody td:last-child").allTextContents();
@@ -31,6 +32,13 @@ test("what if more comes back", async ({ page, network }) => {
   await expect(page.locator("tbody tr").first()).toContainText("0.00");
   await input.fill("100");
   await expect.poll(() => wouldGet(page)).toEqual(["5.00", "5.00", "45.00", "45.00"]);
+});
+
+test("a contract that does not run our code is not shown as a repayment", async ({ page }) => {
+  // The stand-in network has no contracts at all.
+  await page.goto(`/repayment/?contract=${unfinished.contract}`);
+  await expect(page.getByText("does not run the Second Round code")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Send it/ })).toHaveCount(0);
 });
 
 test("the Comet table is marked as a calculation", async ({ page }) => {

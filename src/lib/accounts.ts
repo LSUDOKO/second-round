@@ -1,13 +1,10 @@
 import { Asset, Keypair, rpc, StrKey, xdr } from "@stellar/stellar-sdk";
 import { fromUnits } from "./amount";
 import { PUBLIC_RPC_URL } from "./endpoints";
-import { UserError } from "./errors";
 import { type TableFile, toAsset } from "./file";
-import { server } from "./network";
+import { inBatches, server } from "./network";
 import type { Account } from "./receive";
 
-/** The network answers for at most this many entries at a time. */
-const PER_CALL = 200;
 /** What a token's issuer has reserved the right to do. */
 export type Issuer = {
   asset: string;
@@ -51,13 +48,7 @@ export async function readAccounts({ network, assets }: TableFile): Promise<Acco
     }
   }
 
-  const keys = [...wanted.values()];
-  const calls = Array.from({ length: Math.ceil(keys.length / PER_CALL) }, (_, i) =>
-    from.getLedgerEntries(...keys.slice(i * PER_CALL, (i + 1) * PER_CALL)),
-  );
-  const answers = await Promise.all(calls).catch((cause) => {
-    throw new UserError("NetworkBusy", { cause });
-  });
+  const answers = await inBatches([...wanted.values()], (some) => from.getLedgerEntries(...some));
 
   const payees: Accounts["payees"] = new Map();
   const flags = new Map<string, number>();

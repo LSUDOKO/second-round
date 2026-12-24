@@ -218,8 +218,8 @@ mount(
   <>
     <Intro title="Collect what a repayment owes you" art={key}>
       <p>
-        For any Second Round repayment on testnet. You need its contract address and its table file.
-        You do not need a Stellar account, a trustline or any XLM.
+        For any Second Round repayment on testnet. You need its link or its contract address. You do
+        not need a Stellar account, a trustline or any XLM.
       </p>
     </Intro>
     <Claim />

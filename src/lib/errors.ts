@@ -22,6 +22,7 @@ const TEXT = {
   NetworkDown: "The network cannot be reached.",
   NotFound: "Testnet has no record of this. It may have been reset.",
   CostsTooMuch: "The service does not pay this much for one call. Send it yourself.",
+  Archived: "The network has archived some payment records. Renew them, then read again.",
   WalletDeclined: "The wallet did not sign.",
 } as const;
 

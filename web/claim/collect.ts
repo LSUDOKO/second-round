@@ -1,11 +1,9 @@
-import wasmUrl from "../../deployments/second_round.wasm?url";
 import { toUnits } from "../../src/lib/amount";
 import { toAsset } from "../../src/lib/file";
 import { contractId } from "../../src/lib/network";
 import type { Account } from "../../src/lib/receive";
 import {
   type Claimed,
-  checkCode,
   checkRepayment,
   claimAll,
   connect,
@@ -13,11 +11,13 @@ import {
   toPools,
 } from "../../src/lib/repayment";
 import { due } from "../../src/lib/rule";
-import { findTable, sponsored } from "../../src/lib/shared";
+import { sponsored } from "../../src/lib/shared";
 import { readAccount } from "../chain";
+import { wasm } from "../shared-table";
 import { type Debts, fromJson, short } from "../tables";
 import { varial, WalletProblem } from "../wallet";
 
+export { sharedTable } from "../shared-table";
 export { describe } from "../wallet";
 
 /**
@@ -34,14 +34,6 @@ export type Mine = {
   due: bigint;
   account?: Account;
 };
-
-/** The table that a contract names, if someone shared it. `lookUp` checks what comes back. */
-export async function sharedTable(contract: string): Promise<string> {
-  await checkCode(contract, await wasm());
-  return findTable(read(await connect(contract).config()).file_hash);
-}
-
-const wasm = async () => new Uint8Array(await (await fetch(wasmUrl)).arrayBuffer());
 
 /** Everything a repayment owes to one address, after the contract and the table are checked. */
 export async function lookUp(contract: string, tableText: string, address: string) {

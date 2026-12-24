@@ -109,6 +109,19 @@ export async function horizon<T>(path: string): Promise<T> {
   }
 }
 
+/** The network answers for at most this many ledger entries at a time. */
+const PER_CALL = 200;
+
+/** Asks for ledger entries in as many calls as they need, all at once. */
+export async function inBatches<K, T>(keys: K[], ask: (some: K[]) => Promise<T>): Promise<T[]> {
+  const calls = Array.from({ length: Math.ceil(keys.length / PER_CALL) }, (_, i) =>
+    ask(keys.slice(i * PER_CALL, (i + 1) * PER_CALL)),
+  );
+  return Promise.all(calls).catch((cause) => {
+    throw new UserError("NetworkBusy", { cause });
+  });
+}
+
 /** Waits until the ledger's own clock passes `time`, in seconds. */
 export async function waitUntil(time: bigint): Promise<void> {
   while (BigInt((await server.getLatestLedger()).closeTime) < time) await sleep(2000);

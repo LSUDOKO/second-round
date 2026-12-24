@@ -58,7 +58,7 @@ export function standing({ debts, row, counted, paid, account }: Facts): Standin
 }
 
 /** What each block means to the person, and the way out. */
-const BLOCKED: Record<Block, (code: string) => [reason: string, next: string]> = {
+export const BLOCKED: Record<Block, (code: string) => [reason: string, next: string]> = {
   "no account": () => ["This address has no account on Stellar yet.", CLAIM],
   "no trustline": (code) => [
     `This account has no trustline for ${code}, so it cannot hold it yet.`,

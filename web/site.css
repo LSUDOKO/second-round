@@ -677,7 +677,8 @@ td.wide {
 td .bar {
   padding-block: 0.7rem;
 }
-th.wide {
+th.wide,
+.text {
   text-align: left;
 }
 .address {
@@ -847,6 +848,9 @@ code {
     clip-path: inset(50%);
   }
   table,
+  .tabs {
+    border-radius: 1.5rem;
+  }
   tbody {
     display: block;
   }
@@ -857,6 +861,7 @@ code {
     padding-block: 0.9rem;
   }
   tbody th,
+  td.text,
   td.wide {
     grid-column: 1 / -1;
     width: auto;

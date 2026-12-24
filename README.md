@@ -117,7 +117,9 @@ change neither: the contract knows the hash of the right table, and the payee's 
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
   before Varial opens. Our service pays the network fee.
-- **Repayment**: follow the money on testnet, or see what each person hurt in the Comet exploit would get next.
+- **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
+  button sends everyone who can be paid their money, with no wallet. Or see what each person hurt in the Comet exploit
+  would get next.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
   take it back. You can practise collecting some on testnet with one signature and no account.
 - **Check a table** against the records behind it, and see which payments would be refused before the table locks.
@@ -133,6 +135,7 @@ change neither: the contract knows the hash of the right table, and the payee's 
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
 | Real money from the Comet payout is still waiting | Open [Unclaimed](https://second-round.adoranto737.workers.dev/unclaimed/). It reads the main network when it opens | On 24 December 2026: 106 payments for 96 addresses, 455,669.91 BLND and 5,353.20 USDC |
 | Payments that would be refused are found first | `bun run safety data/comet/table.json` reads all 570 real people's accounts in about two seconds | On 24 December 2026: 925 of 1,058 payments would arrive, and at most 66.5 XLM opens the 133 missing trustlines |
+| It says who could not be paid, and why | `bun run repay status CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24 deployments/unfinished-table.json`, or [the same on the site](https://second-round.adoranto737.workers.dev/repayment/?contract=CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24) | People with no account, no trustline, a frozen one and a full one, made by `scripts/unfinished.ts` |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
 | The contract keeps its money rules | `cargo test --locked` | 40 tests, one of them random calls in random order |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
