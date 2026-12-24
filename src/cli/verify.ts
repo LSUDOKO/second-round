@@ -1,4 +1,5 @@
 import { wrongTotals } from "../lib/audit";
+import { findSigned, parseMessage, USDC } from "../lib/bridge";
 import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, toAsset } from "../lib/file";
 import { contractId, contractLink, horizon, server } from "../lib/network";
@@ -116,6 +117,24 @@ run("bun run verify", 0, async () => {
       );
     }
   }
+  // This repayment stays open, so later money may have arrived too. Only the saved return is checked.
+  const { contract, burn, mint } = await at("cross-chain.json").json();
+  console.log(`\nUSDC that came back from Arc Testnet\n${contractLink(contract)}\n`);
+  const code = hex(hashOf(await server.getContractWasmByContractId(contract)));
+  check("The deployed code is the committed wasm", code === wasm);
+  const signed = await findSigned(26, burn);
+  const crossing = signed && parseMessage(signed.message);
+  check(
+    "Circle signed that the burned USDC goes to this repayment",
+    crossing?.to === contract,
+    burn,
+  );
+  const minted = (await transfers(mint))?.find((t) => t.to === contract && t.asset === USDC);
+  check(
+    "The same amount was minted into it on Stellar",
+    minted !== undefined && minted.amount === crossing?.amount,
+    minted && `${fromUnits(minted.amount)} USDC`,
+  );
   console.log(failed ? `\n${failed} checks failed` : "\nEverything matches");
   return failed === 0;
 });
