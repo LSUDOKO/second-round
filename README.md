@@ -55,8 +55,8 @@ open. A test compares its pieces with the published table.
 
 ![A whole repayment on testnet from the browser, ending with all four people at 70 of 100](docs/media/repayment.gif)
 
-A real run on testnet from the [Try it](https://second-round.adoranto737.workers.dev/try/) page. It took 174 seconds and
-plays here about 18 times faster. This is [the contract it made](https://stellar.expert/explorer/testnet/contract/CAGWJWMQHFTNKSZQFLYPKBCLXTGBZSEAE7GHHQHNEIUJIT3X6Q3Q2SG4).
+A real run on testnet from the [Try it](https://second-round.adoranto737.workers.dev/try/) page. It took 101 seconds and
+plays here about 10 times faster. This is [the contract it made](https://stellar.expert/explorer/testnet/contract/CDGYF4F5DOJUBOLKXSGC4ADP4MC2GQWOYFRSPCMIHX6OKE5IHBZ6W475).
 
 | Look up what an address is owed | See what the next deposit would pay |
 |---|---|
@@ -66,8 +66,8 @@ plays here about 18 times faster. This is [the contract it made](https://stellar
 |---|---|
 | ![Bringing in 10 test USDC from Arc, which says that this money already arrived](docs/media/return.gif) | ![The audit answers Yes to five checks, one of them that 570 people were paid in 20 transactions](docs/media/audit.gif) |
 
-Both were recorded on the live site. The waits, of 7 and 14 seconds, are shortened. The USDC had already arrived, and the
-page says so instead of bringing it in twice.
+Both were recorded on the live site. The audit took 9 seconds, and that wait is shortened. The USDC had already arrived,
+and the page says so instead of bringing it in twice.
 
 ## For judges
 
