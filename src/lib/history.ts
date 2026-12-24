@@ -11,25 +11,50 @@ export type Transfer = {
   from: string;
   to: string;
   amount: bigint;
+  /** The number in the address that the money was sent to, if it had one. */
+  source?: bigint;
 };
 
-type Page = {
-  _embedded: {
-    records: {
-      id: string;
-      paging_token: string;
-      transaction_hash: string;
-      transaction_successful: boolean;
-      created_at: string;
-      asset_balance_changes?: Record<string, string>[];
-    }[];
-  };
+type Operation = {
+  id: string;
+  paging_token: string;
+  transaction_hash: string;
+  transaction_successful: boolean;
+  created_at: string;
+  asset_balance_changes?: Record<string, string>[];
 };
+type Page = { _embedded: { records: Operation[] } };
 
 const PER_PAGE = 200;
 /** Someone with a longer history than this needs a better source than a public Horizon. */
 const MOST_PAGES = 5;
 const AT_ONCE = 8;
+
+/** The transfers to or from the contract in one operation. */
+function transfersIn(one: Operation, contract: string): Transfer[] {
+  if (!one.transaction_successful) return [];
+  return (one.asset_balance_changes ?? []).flatMap((change, i) => {
+    const { from = "", to = "", amount = "0", asset_code, asset_issuer } = change;
+    if (change.type !== "transfer" || (from !== contract && to !== contract)) return [];
+    const source = change.destination_muxed_id;
+    return {
+      id: `${one.id}-${i}`,
+      hash: one.transaction_hash,
+      at: one.created_at,
+      asset: asset_code ? `${asset_code}:${asset_issuer}` : "native",
+      from,
+      to,
+      amount: toUnits(amount),
+      ...(source && { source: BigInt(source) }),
+    };
+  });
+}
+
+/** The contract's transfers in one transaction. */
+export async function transfersAt(hash: string, contract: string): Promise<Transfer[]> {
+  const page = await horizon<Page>(`/transactions/${hash}/operations?limit=${PER_PAGE}`);
+  return page._embedded.records.flatMap((one) => transfersIn(one, contract));
+}
 
 /** Every transfer to or from the contract in one account's history. */
 async function transfersOf(account: string, contract: string): Promise<Transfer[]> {
@@ -38,22 +63,7 @@ async function transfersOf(account: string, contract: string): Promise<Transfer[
   for (let page = 0; page < MOST_PAGES; page++) {
     const path = `/accounts/${account}/payments?limit=${PER_PAGE}&order=desc&cursor=${cursor}`;
     const { records } = (await horizon<Page>(path))._embedded;
-    for (const one of records) {
-      if (!one.transaction_successful) continue;
-      for (const [i, change] of (one.asset_balance_changes ?? []).entries()) {
-        const { from = "", to = "", amount = "0", asset_code, asset_issuer } = change;
-        if (change.type !== "transfer" || (from !== contract && to !== contract)) continue;
-        found.push({
-          id: `${one.id}-${i}`,
-          hash: one.transaction_hash,
-          at: one.created_at,
-          asset: asset_code ? `${asset_code}:${asset_issuer}` : "native",
-          from,
-          to,
-          amount: toUnits(amount),
-        });
-      }
-    }
+    found.push(...records.flatMap((one) => transfersIn(one, contract)));
     if (records.length < PER_PAGE) break;
     cursor = records.at(-1)?.paging_token ?? "";
   }
