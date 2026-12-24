@@ -1,9 +1,36 @@
-# Second Round
+<p align="center">
+  <img src="web/public/icon.svg" alt="Second Round logo: two halves of a ring, one silver and one gold" width="96">
+</p>
 
-After an exploit on Stellar, stolen money often comes back in pieces. Second Round shares out each piece
-to the people who are owed, and counts what they were already paid.
+<h1 align="center">Second Round</h1>
+
+<p align="center">
+  <b>Repay the people hurt by an exploit on Stellar, as the stolen money comes back in pieces.</b><br>
+  One published table. Every later payment counts what each person already got.
+</p>
+
+<p align="center">
+  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/testnet.yml"><img alt="Testnet run" src="https://github.com/LSUDOKO/second-round/actions/workflows/testnet.yml/badge.svg"></a>
+  <a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4"><img alt="Soroban contract on Stellar testnet" src="https://img.shields.io/badge/Soroban-testnet-ffc24a?labelColor=000000"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-c9ced5?labelColor=000000"></a>
+</p>
+
+<p align="center">
+  <a href="https://second-round.adoranto737.workers.dev"><b>Website</b></a> ·
+  <a href="https://second-round.adoranto737.workers.dev/try/"><b>Run a repayment in your browser</b></a> ·
+  <a href="#for-judges">For judges</a> ·
+  <a href="docs/DESIGN.md">Design</a> ·
+  <a href="docs/RUNBOOK.md">Run your own</a>
+</p>
+
+<p align="center">
+  <img src="docs/brand/banner.jpg" alt="Second Round: stolen money comes back in pieces. A broken glass coin, partly put back together with gold" width="100%">
+</p>
 
 > Unaudited hackathon software, testnet only. Do not use it with real money.
+
+## Run it
 
 ```bash
 bun install && bun run demo
@@ -19,6 +46,32 @@ repays four people on testnet over two recoveries, and prints a link for every t
 | Paid four people in one transaction, with no signature from them | [`56312401...`](https://stellar.expert/explorer/testnet/tx/563124012a169208949d5019a6e259b5107088b8c4805d414114cc79b26a2976) |
 
 `bun run verify` checks all of this against the code in this repository.
+
+## See it work
+
+![The landing page: a glass coin breaks, then comes back in three parts while four people are repaid](docs/media/story.gif)
+
+The coin breaks into the amounts of the testnet run above. 80 comes back and only Ana and Ben get it. The next
+80 goes to Cam and Dee, who were skipped. Then 120 is shared. The last 120 is still missing, so the coin stays
+open. A test compares its pieces with the published table.
+
+![A whole repayment on testnet from the browser, ending with all four people at 70 of 100](docs/media/repayment.gif)
+
+A real run on testnet from the [Try it](https://second-round.adoranto737.workers.dev/try/) page. It took 174 seconds and
+plays here about 18 times faster. This is [the contract it made](https://stellar.expert/explorer/testnet/contract/CAGWJWMQHFTNKSZQFLYPKBCLXTGBZSEAE7GHHQHNEIUJIT3X6Q3Q2SG4).
+
+| Look up what an address is owed | See what the next deposit would pay |
+|---|---|
+| ![Picking Dee shows 70 of 100 paid and what stops the rest](docs/media/look-up.gif) | ![Typing 60 shows 15 more for each person](docs/media/next-deposit.gif) |
+
+## For judges
+
+| Criterion | What to look at | Check it yourself |
+|---|---|---|
+| **Working product** | One command, or one button on the site, runs a whole repayment on testnet. Someone with no Stellar account is paid with one signature. | `bun run demo`, then `bun run verify`. Or press **Start the repayment** on the [site](https://second-round.adoranto737.workers.dev/try/) |
+| **Innovation** | The debts are fixed once. Each later deposit first brings up the people an earlier round skipped, then shares the rest by what is still owed. Nobody posts a new list. | [`rule.rs`](contracts/second-round/src/rule.rs), and [how others differ](#why-not-something-else) |
+| **Market fit** | A real incident on Stellar: 570 people are still owed BLND, and 106 of 113 undelivered payments were still waiting after two months. | `bun run import-comet --live` reads them from the ledger. [What each person would get next](https://second-round.adoranto737.workers.dev/repayment/?table=comet) |
+| **Code quality** | The payout rule is written twice, by code that shares nothing, and compared on every Comet row. The contract was broken in 16 ways on purpose, and the tests noticed each one. | `bun run check`, `bun run mutants`, and [CI](.github/workflows/ci.yml) |
 
 ## The problem
 
@@ -54,10 +107,9 @@ flowchart LR
 
 ## The site
 
-`bun install && bun run build && bun run preview`, then open http://localhost:4180. It is static files that read
+It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
+use `bun install && bun run build && bun run preview` and open http://localhost:4180. It is static files that read
 testnet directly, with no server of ours behind them.
-
-![The site showing what one person is owed, what they were paid, and what stops the rest](docs/site.png)
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
@@ -96,6 +148,8 @@ bun run repay claim <contract> table.json                # for someone who could
 ## What is real, and what is not
 
 - **Real:** the contract, the testnet transactions, and the Comet payments read from the public ledger.
+- **Generated:** the glass objects and the coin are pictures made with an image model. The
+  [prompts](docs/brand/PROMPTS.md) are here.
 - **Mock:** the money. Every asset we send is called MOCK. The demo's notice period is 20 seconds so that you
   do not have to wait. The default for a real run is 72 hours.
 - **Not done:** no audit, no mainnet deployment, and no recovery team has agreed to use this. We have no
@@ -126,7 +180,7 @@ team again each time.
 | `web` | The site |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
-| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md) |
+| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [picture prompts](docs/brand/PROMPTS.md) |
 
 `bun run check` runs every check that needs no network. The contract part needs Rust, which `rustup` installs at
 the pinned version by itself.
