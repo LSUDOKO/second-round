@@ -1,3 +1,4 @@
+import { wrongTotals } from "../lib/audit";
 import { fromUnits, toUnits } from "../lib/debts";
 import { hashOf, parseTable, toAsset } from "../lib/file";
 import { contractId, contractLink, horizon, server } from "../lib/network";
@@ -102,11 +103,11 @@ run("bun run verify", 0, async () => {
         got.set(to, (got.get(to) ?? 0n) + amount);
       }
       const expected = shares(JSON.parse(tableText), asset, pool.counted);
-      const right = rows.filter((row, i) => (got.get(row.payTo) ?? 0n) === expected[i]).length;
+      const wrong = wrongTotals(rows, expected, got);
       check(
         "The ledger's transfers are what a separate calculator says",
-        right === rows.length && got.size === rows.length,
-        `${right} of ${rows.length} people`,
+        wrong.length === 0,
+        wrong.length ? `wrong for ${wrong.map((w) => w.address)}` : `${got.size} addresses paid`,
       );
     }
   }
