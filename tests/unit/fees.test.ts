@@ -14,7 +14,7 @@ import saved from "../../deployments/testnet.json";
 import { FORWARDER } from "../../src/lib/bridge";
 import { PASSPHRASE } from "../../src/lib/network";
 import { OBJECTIONS } from "../../src/lib/objections";
-import { parseCall } from "../../worker/fees";
+import { parseCall, sendAgain } from "../../worker/fees";
 import crossed from "./circle-message.json";
 
 const me = Keypair.random().publicKey();
@@ -113,4 +113,22 @@ test("the service pays for nothing else, and never signs as itself for someone",
   ]) {
     expect(() => parseCall(text)).toThrow("only pays the fee of a claim");
   }
+});
+
+test("a call that met another one on the ledger is sent again, and nothing else is", async () => {
+  const failing = (message: string, times: number) => {
+    let sent = 0;
+    const send = async () => {
+      if (++sent <= times) throw new Error(message);
+      return "sent";
+    };
+    return { send, sent: () => sent };
+  };
+  const met = failing("Transaction abc FAILED", 2);
+  expect(await sendAgain(met.send)).toBe("sent");
+  const always = failing("Transaction abc FAILED", 9);
+  await expect(sendAgain(always.send)).rejects.toThrow("FAILED");
+  const refused = failing("HostError: Error(Contract, #203)", 9);
+  await expect(sendAgain(refused.send)).rejects.toThrow("#203");
+  expect([met.sent(), always.sent(), refused.sent()]).toEqual([3, 3, 1]);
 });

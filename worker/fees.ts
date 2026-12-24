@@ -71,6 +71,20 @@ export function parseCall(text: string): { contract: string; name: string; call:
   throw refuse();
 }
 
+/**
+ * Sends a call again if the ledger changed after the trial run, which makes the network refuse all
+ * of it. Nothing happened then, so the signature is still good. Each try begins with a new trial.
+ */
+export async function sendAgain<T>(send: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await send();
+    } catch (error) {
+      if (tries === 3 || !String(error).endsWith(" FAILED")) throw error;
+    }
+  }
+}
+
 /** Pays for one call, after a trial run shows that it pays someone and what it costs. */
 export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
   const { contract, name, call } = parseCall(text);
@@ -90,7 +104,7 @@ export async function pay(from: Keypair, text: string, wasm: Uint8Array) {
   // The contract refuses a claim that pays nothing and a count that finds nothing.
   const result = trial.result && scValToNative(trial.result.retval);
   if (name === "deliver" && !result?.paid) throw new UserError("NothingDue");
-  const { hash, value } = await submit(from, [call]);
+  const { hash, value } = await sendAgain(() => submit(from, [call]));
   return { hash, value: value?.toXDR("base64") };
 }
 
