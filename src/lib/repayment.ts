@@ -116,6 +116,10 @@ export async function create(
   wasm: Uint8Array,
   terms: { returnTo: string; notice: bigint; budgetPeriod: bigint },
 ): Promise<{ client: Client; hash: string }> {
+  // An issuer that receives its own token destroys it.
+  if (table.assets.some(({ asset }) => asset.split(":")[1] === terms.returnTo)) {
+    throw new TableError("The return address issues one of the tokens. Choose another address.");
+  }
   const upload = await submit(lead, [Operation.uploadContractWasm({ wasm })]);
   const { hash, result } = await send(
     Client.deploy(

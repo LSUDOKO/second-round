@@ -761,6 +761,11 @@ input[type="radio"] {
   gap: 0.4rem;
   padding-left: 1.5rem;
 }
+summary {
+  margin-bottom: 0.6rem;
+  font-weight: 500;
+  cursor: pointer;
+}
 .story li {
   animation: arrive 0.5s var(--ease) both;
 }

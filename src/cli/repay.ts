@@ -14,6 +14,7 @@ import {
   send,
   toPools,
 } from "../lib/repayment";
+import { checkSafety, warnings } from "../lib/safety";
 import { signWith } from "../lib/story";
 import { run } from "./run";
 
@@ -86,16 +87,15 @@ function open(contract = "", key?: Keypair) {
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   async create([path]) {
     const lead = signer();
-    const { client, hash } = await create(
-      lead,
-      await readTable(path),
-      await Bun.file(WASM).bytes(),
-      {
-        returnTo: values["return-to"] ?? lead.publicKey(),
-        notice: seconds(values.notice, HOUR),
-        budgetPeriod: seconds(values.budget, 24 * HOUR),
-      },
-    );
+    const table = await readTable(path);
+    const safety = await checkSafety(table);
+    for (const warning of warnings(safety)) console.log(`WARNING  ${warning}`);
+    console.log(`Add at most ${fromUnits(safety.help.xlm)} XLM with top-up once it is locked\n`);
+    const { client, hash } = await create(lead, table, await Bun.file(WASM).bytes(), {
+      returnTo: values["return-to"] ?? lead.publicKey(),
+      notice: seconds(values.notice, HOUR),
+      budgetPeriod: seconds(values.budget, 24 * HOUR),
+    });
     const { locks_at } = (await client.config()).result;
     console.log(`Created ${contractLink(client.options.contractId)}\n${txLink(hash)}`);
     console.log(

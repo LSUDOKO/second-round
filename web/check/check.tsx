@@ -9,7 +9,7 @@ type Files = { table?: File; source?: File };
 type Result =
   | { state: "working" }
   | { state: "unreadable"; text: string }
-  | { state: "done"; report: Report; names: string };
+  | { state: "done"; report: Report; names: string; table: string };
 
 /** The Stellar SDK checks the addresses, so it is only sent when someone checks a table. */
 const load = () => import("./checker");
@@ -26,7 +26,7 @@ function Check() {
     try {
       const { table, source } = await read();
       const { check } = await load();
-      show({ state: "done", names, report: check(table, source) });
+      show({ state: "done", names, table, report: check(table, source) });
     } catch (error) {
       show({
         state: "unreadable",
@@ -91,11 +91,23 @@ function Check() {
         <button type="button" className="second" onClick={() => example(true)}>
           Check an example with mistakes
         </button>
+        <button
+          type="button"
+          className="second"
+          onClick={() => run("The real Comet table", async () => (await load()).comet())}
+        >
+          Check the real Comet table
+        </button>
       </p>
       <div aria-live="polite" className="answer">
         {result?.state === "working" && <p>Checking.</p>}
         {result?.state === "unreadable" && <p className="problem">{result.text}</p>}
-        {result?.state === "done" && <Outcome {...result} />}
+        {result?.state === "done" && (
+          <>
+            <Outcome {...result} />
+            <Safe key={result.report.hash} table={result.table} />
+          </>
+        )}
       </div>
     </>
   );
@@ -121,11 +133,11 @@ function Outcome({
         </ul>
       )}
       {leftOut.length > 0 && (
-        <>
-          <h3>
+        <details open={leftOut.length <= 5}>
+          <summary>
             {leftOut.length} left out on purpose. Read the reasons, because only a person can judge
             them
-          </h3>
+          </summary>
           <ul className="problems">
             {leftOut.map(({ code, claimant, unpaid, reason }) => (
               <li key={`${code} ${claimant}`}>
@@ -134,7 +146,7 @@ function Outcome({
               </li>
             ))}
           </ul>
-        </>
+        </details>
       )}
       <dl className="facts">
         <dt>Table hash (SHA-256)</dt>
@@ -148,6 +160,90 @@ function Outcome({
           </div>
         ))}
       </dl>
+    </>
+  );
+}
+
+type Reading =
+  | { state: "idle" }
+  | { state: "reading" }
+  | { state: "failed"; text: string }
+  | { state: "ready"; safety: Awaited<ReturnType<Awaited<ReturnType<typeof load>>["safety"]>> };
+
+/** Whether the payments would arrive, which only the network can say. */
+function Safe({ table }: { table: string }) {
+  const [reading, setReading] = useState<Reading>({ state: "idle" });
+  const read = async () => {
+    setReading({ state: "reading" });
+    const tools = await load();
+    setReading(
+      await tools.safety(table).then(
+        (safety): Reading => ({ state: "ready", safety }),
+        (error): Reading => ({ state: "failed", text: tools.describe(error) }),
+      ),
+    );
+  };
+  return (
+    <section>
+      <h2>Would the payments arrive?</h2>
+      <p>
+        The table can be right and a payment can still be refused, because an account is missing,
+        frozen or has no trustline. This asks the network about every address in the table, before
+        the table is locked for good.
+      </p>
+      {reading.state === "ready" ? (
+        <Arrivals {...reading.safety} />
+      ) : (
+        <p>
+          <button type="button" aria-disabled={reading.state === "reading"} onClick={read}>
+            {reading.state === "reading" ? "Reading the accounts" : "Read the accounts"}
+          </button>
+        </p>
+      )}
+      {reading.state === "failed" && <p className="problem">{reading.text}</p>}
+    </section>
+  );
+}
+
+function Arrivals({
+  payments,
+  blocked,
+  help,
+  warnings,
+}: Extract<Reading, { state: "ready" }>["safety"]) {
+  return (
+    <>
+      <dl className="figures">
+        <div>
+          <dt>Would arrive now</dt>
+          <dd>
+            {payments - blocked.length} of {payments}
+          </dd>
+        </div>
+        <div>
+          <dt>Accounts to open</dt>
+          <dd>{help.accounts}</dd>
+        </div>
+        <div>
+          <dt>Trustlines to open</dt>
+          <dd>{help.trustlines}</dd>
+        </div>
+        <div>
+          <dt>XLM budget needed, at most</dt>
+          <dd>{money(help.xlm)}</dd>
+        </div>
+      </dl>
+      {warnings.length > 0 && (
+        <ul className="problems">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">
+        An account with spare XLM opens its own trustline, so the budget can turn out lower. This
+        was true when it was read, and accounts change.
+      </p>
     </>
   );
 }

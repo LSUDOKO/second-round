@@ -18,8 +18,8 @@ const TEXT = {
   TokenRefused: "The token refused the payment. The account may be frozen or full.",
   BudgetClosed: "The XLM budget has ended.",
   BudgetOpen: "The XLM budget has not ended yet.",
-  NetworkBusy: "Testnet is busy. Try again in a minute.",
-  NetworkDown: "Testnet cannot be reached.",
+  NetworkBusy: "The network is busy. Try again in a minute.",
+  NetworkDown: "The network cannot be reached.",
   NotFound: "Testnet has no record of this. It may have been reset.",
   WalletDeclined: "The wallet did not sign.",
 } as const;
