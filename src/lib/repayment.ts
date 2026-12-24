@@ -70,8 +70,8 @@ export async function checkCode(contract: string, wasm: Uint8Array) {
 }
 
 /**
- * Refuses a table file that is not the contract's. The lead gives the hash and the roots
- * separately, so a matching hash does not prove that the rows in the file can be paid.
+ * Refuses a table file that is not the contract's. The lead gives the hash, the assets and the
+ * roots separately, so a matching hash does not prove that the file agrees with the other two.
  */
 export async function checkTable(client: Client, tableText: string) {
   const table = parseTable(tableText);
@@ -79,6 +79,11 @@ export async function checkTable(client: Client, tableText: string) {
   const config = read(await client.config());
   if (!same(config.file_hash, hashOf(tableText))) {
     throw new TableError("This is not the table file that the contract was given.");
+  }
+  if (`${config.assets}` !== `${toPools(table).map(({ asset }) => asset)}`) {
+    throw new TableError(
+      "The contract repays other assets than this file lists. Ask the recovery team why.",
+    );
   }
   await Promise.all(
     toPools(table).map(async ({ asset, rows }) => {
