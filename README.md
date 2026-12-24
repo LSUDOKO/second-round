@@ -141,8 +141,9 @@ gets what.
 | Anyone can audit a repayment without trusting the contract or us | `bun run repay audit CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA deployments/comet-size-table.json` | Five PASS lines. The ledger's own transfers match the contract's records, and a separate calculator agrees on every share |
 | Money sent back is marked with its source, and anyone can see whose share it raised | Open [Return](https://second-round.adoranto737.workers.dev/return/), name a sender, and press "Send 100 test XLM to it". Or run `bun run repay receipt CCMWSR3GS6G7SNXFCR4B42BKTVWHDMEFBRQRCN34EQ3FNFOCO3PKG4SM deployments/open-table.json 93ab585c6b0bd749789b536f4d6a8408f58070c5cbe3cf8dd672297d6ec59094` | The sender's number, and five people who get 50, 30, 15, 4 and 1 XLM of it. The network keeps these details for a week, so the saved transaction stops showing the people after that |
 | It works for any incident, not only Comet | Open [Build a table](https://second-round.adoranto737.workers.dev/check/?do=build), press "Fill in the Comet incident", then "Build the table" | It gets only the list of debts, the paying account and a day. It reads the payments from the main network and arrives at the same 1,058 rows as our Comet table |
+| Someone who was left out can say so before the table locks, and nobody can delete it | Open [Object to a table](https://second-round.adoranto737.workers.dev/check/?do=object), read the objections, write one, and press "Object with a test account" | Your text appears with its address, marked "Not in the table", and links to its transaction. The second contract is [CALZXAKD...4TK](https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK) |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
-| The contract keeps its money rules | `cargo test --locked` | 40 tests, one of them random calls in random order |
+| The contract keeps its money rules | `cargo test --locked` | 47 tests, one of them random calls in random order |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
 | Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
 
@@ -191,6 +192,7 @@ team again each time.
 | Path | What it is |
 |---|---|
 | `contracts/second-round` | The Soroban contract, for Protocol 30. `rule.rs` is the payout rule, `table.rs` checks rows. |
+| `contracts/objections` | A second, small contract that keeps objections to a table. It holds no money, and the repayment does not depend on it. |
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
 | `web` | The site |

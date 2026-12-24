@@ -63,7 +63,16 @@ bun run repay create table.json --notice 72 --budget 180
 `--return-to` when it ends. Publish `table.json` where it will last. **Without that file nobody can be paid**,
 because every payment needs a proof made from it. The contract stores its hash.
 
-During the notice period, ask people to look themselves up. The lead can replace the table, which restarts the
+During the notice period, ask people to look themselves up, and to object if something is wrong. Send them
+`/check/?do=object&contract=<contract>`. Someone who is missing from the table can object too, and nobody can delete
+an objection. Read them and reply before the lock:
+
+```bash
+bun run repay objections <contract>
+bun run repay answer <contract> <number> "You are right. A new table is coming."
+```
+
+An objection stops nothing by itself. The lead can replace the table, which restarts the
 clock, or cancel. After the lock nobody can change anything, and a mistake cannot be undone.
 
 ## 4. Each time money comes back
