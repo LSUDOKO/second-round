@@ -132,7 +132,7 @@ gets what.
 | Claim | How to check it | Expect |
 |---|---|---|
 | It works from start to finish | `bun run demo` | A new contract and 9 linked transactions |
-| The deployed code is this code, and the ledger shows who was paid what | `bun run verify` | PASS on every line, for two saved runs |
+| The deployed code is this code, and the ledger shows who was paid what | `bun run verify` | PASS on every line, for two saved runs and one return from another chain |
 | It handles a real incident's size | The second run in `bun run verify`, or a new one with `bun run rehearse` | 570 throwaway accounts repaid in two rounds of 10 transactions. In round one 569 are paid, because one share rounds to zero |
 | The Comet numbers come from the ledger | `bun run import-comet --live` | 506 BLND and 441 USDC payments |
 | Real money from the Comet payout is still waiting | Open [Unclaimed](https://second-round.adoranto737.workers.dev/unclaimed/). It reads the main network when it opens | On 24 December 2026: 106 payments for 96 addresses, 455,669.91 BLND and 5,353.20 USDC |
@@ -140,6 +140,7 @@ gets what.
 | It says who could not be paid, and why | `bun run repay status CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24 deployments/unfinished-table.json`, or [the same on the site](https://second-round.adoranto737.workers.dev/repayment/?contract=CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24) | People with no account, no trustline, a frozen one and a full one, made by `scripts/unfinished.ts` |
 | Anyone can audit a repayment without trusting the contract or us | `bun run repay audit CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA deployments/comet-size-table.json` | Five PASS lines. The ledger's own transfers match the contract's records, and a separate calculator agrees on every share |
 | Money sent back is marked with its source, and anyone can see whose share it raised | Open [Return](https://second-round.adoranto737.workers.dev/return/), name a sender, and press "Send 100 test XLM to it". Or run `bun run repay receipt CCMWSR3GS6G7SNXFCR4B42BKTVWHDMEFBRQRCN34EQ3FNFOCO3PKG4SM deployments/open-table.json 93ab585c6b0bd749789b536f4d6a8408f58070c5cbe3cf8dd672297d6ec59094` | The sender's number, and five people who get 50, 30, 15, 4 and 1 XLM of it. The network keeps these details for a week, so the saved transaction stops showing the people after that |
+| USDC on another chain can come back straight into a repayment | `bun run cross-chain` needs no keys and takes about two minutes. It buys test USDC, moves it to Arc Testnet as a finder's money, burns it there, and mints it into a new repayment through Circle's CCTP. Or open [Return](https://second-round.adoranto737.workers.dev/return/), press "Use one we sent", then "Bring it in" | A chain of linked transactions on both networks, and three people paid 6, 3 and 1 USDC. Saved run: [burn on Arc](https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa), [mint on Stellar](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) |
 | It works for any incident, not only Comet | Open [Build a table](https://second-round.adoranto737.workers.dev/check/?do=build), press "Fill in the Comet incident", then "Build the table" | It gets only the list of debts, the paying account and a day. It reads the payments from the main network and arrives at the same 1,058 rows as our Comet table |
 | Someone who was left out can say so before the table locks, and nobody can delete it | Open [Object to a table](https://second-round.adoranto737.workers.dev/check/?do=object), read the objections, write one, and press "Object with a test account" | Your text appears with its address, marked "Not in the table", and links to its transaction. The second contract is [CALZXAKD...4TK](https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK) |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
@@ -167,7 +168,7 @@ bun run repay claim <contract> table.json                # for someone who could
 - **Real:** the contract, the testnet transactions, and the Comet payments read from the public ledger.
 - **Generated:** the glass objects and the coin are pictures made with an image model. The
   [prompts](docs/brand/PROMPTS.md) are here.
-- **Mock:** the money. Every asset we send is called MOCK. The demo's notice period is 20 seconds so that you
+- **Mock:** the money. We only send an asset called MOCK, test XLM and test USDC. The demo's notice period is 20 seconds so that you
   do not have to wait. The default for a real run is 72 hours.
 - **Not done:** no audit, no mainnet deployment, and no recovery team has agreed to use this. We have no
   connection to the teams in the Comet incident.

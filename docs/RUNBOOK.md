@@ -92,6 +92,12 @@ You can also leave this to a machine. Once `repay share` has put the table onlin
 repayment every few minutes and pays whoever can be paid, also someone who opens a trustline later. It looks after the
 20 repayments that were shared last. `bun run repay watch <contract> table.json` does the same from your own computer.
 
+**When the money is on another chain**, it has to be USDC, and the repayment has to owe USDC. Whoever holds it opens
+`/return/`, chooses the chain and sends it with a browser wallet. If someone else has to finish it, they paste the
+transaction into the same page. Never send it through Circle by hand: a burn that does not name Circle's forwarder on
+Stellar as both the recipient and the caller is lost for good. The page fills in both. This works on test networks
+only, and only the way from Arc Testnet was tried with real transactions.
+
 Someone who cannot receive yet can collect on the site: send them `/claim/?contract=<contract>`. Their account does not have to exist. The same from the command line:
 
 ```bash
