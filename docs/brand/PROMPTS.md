@@ -58,6 +58,13 @@ SUBJECT: a small upright strongbox made of thick smoky optical glass, seen in th
 BACKGROUND: genuinely transparent (alpha 0), including through empty gaps. No floor, no cast shadow, no glow, no backdrop. Square 1:1 canvas, object centred and filling about 86 percent. Keep the object complete inside the frame.
 ```
 
+## return
+
+```text
+SUBJECT: three separate polished glass channels, like small open gutters, arriving from the left at different heights and curving smoothly into one single wide glass bowl on the right, three-quarter view from slightly above. One plain molten-gold disc lies in each channel at a different distance from the bowl, and a shallow pool of molten gold already sits at the bottom of the bowl. The channels are clear smoky glass with thin silver edges. The point to read at a glance: money comes back from different places, and all of it ends up in one place.
+BACKGROUND: genuinely transparent (alpha 0), including through empty gaps. No floor, no cast shadow, no glow, no backdrop. Square 1:1 canvas, object centred and filling about 86 percent. Keep the object complete inside the frame.
+```
+
 ## banner
 
 ```text
