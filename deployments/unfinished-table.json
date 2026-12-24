@@ -1,0 +1,75 @@
+{
+ "name": "An unfinished repayment (MOCK money)",
+ "network": "testnet",
+ "sources": [
+  "Throwaway testnet accounts made by scripts/unfinished.ts"
+ ],
+ "excluded": [],
+ "assets": [
+  {
+   "asset": "MOCK:GDMO5PB3P76K6P37NNCNZYBPZPWAYDYCIP6FPT7WHEMF3FROKJBIKBQ6",
+   "roundOne": {
+    "paid": "0",
+    "of": "10000000"
+   },
+   "rows": [
+    {
+     "claimant": "GCYS5V6YHLYDPPVDEA7SPUAFBBFQ4J42RKB275GDOFTLZD7ZPBW67XCM",
+     "payTo": "GCYS5V6YHLYDPPVDEA7SPUAFBBFQ4J42RKB275GDOFTLZD7ZPBW67XCM",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GAONNTXC3BCQRQ26GUYYUJS4PC4JU4SNBKA24MRHTK3DESTGLBRLMYA2",
+     "payTo": "GAONNTXC3BCQRQ26GUYYUJS4PC4JU4SNBKA24MRHTK3DESTGLBRLMYA2",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GD75NG5BMIWZJD4LPWJLFI2MQWOU6Z5CBIMEJASGDXXXMY6Q3BNTTW2E",
+     "payTo": "GD75NG5BMIWZJD4LPWJLFI2MQWOU6Z5CBIMEJASGDXXXMY6Q3BNTTW2E",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GAR3GNY7CHD7DNAPRHHD33S63A5R5WGA3UEBNT2VR3XVG3C2T3Y2LNMG",
+     "payTo": "GAR3GNY7CHD7DNAPRHHD33S63A5R5WGA3UEBNT2VR3XVG3C2T3Y2LNMG",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GCLDKBID6WYLOYZY2UXQY7NNAIZPL3J3LKGMHKTIFK2XL46NVQHGGAIK",
+     "payTo": "GCLDKBID6WYLOYZY2UXQY7NNAIZPL3J3LKGMHKTIFK2XL46NVQHGGAIK",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GBOT6BJ6RUXH55W6XX3F23CMFRXCSSZ5WBTK2YWILCKOZQFTD6IFGLSF",
+     "payTo": "GBOT6BJ6RUXH55W6XX3F23CMFRXCSSZ5WBTK2YWILCKOZQFTD6IFGLSF",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDUXQRY3VFY43DBN7A4NPRDPQGNOCBF6AD2H4UGW4PPJEFUKAFGU3EMR",
+     "payTo": "GDUXQRY3VFY43DBN7A4NPRDPQGNOCBF6AD2H4UGW4PPJEFUKAFGU3EMR",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GDNMMIAMNLMYNKFUFY3AISFR3JNHZUMLJCTFDISZD7LMLLZ5SAT2IV2J",
+     "payTo": "GDNMMIAMNLMYNKFUFY3AISFR3JNHZUMLJCTFDISZD7LMLLZ5SAT2IV2J",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "0"
+    }
+   ]
+  }
+ ]
+}

@@ -15,7 +15,7 @@ import { clientOptions, contractId, server, submit } from "./network";
 import { buildTable, type Row } from "./table";
 
 /** The network limits event size, which allows 66 rows. This leaves room for long asset codes. */
-const BATCH = 60;
+export const BATCH = 60;
 
 /** One asset of a repayment: its contract address, and the rows of its published table. */
 export type Pool = { asset: string; rows: Row[] };

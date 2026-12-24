@@ -16,6 +16,7 @@ import {
 } from "../lib/repayment";
 import { checkSafety, warnings } from "../lib/safety";
 import { shareTable } from "../lib/shared";
+import { readState } from "../lib/state";
 import { signWith } from "../lib/story";
 import { run } from "./run";
 
@@ -190,7 +191,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     console.log(`Anyone can now claim at\n${SITE_URL}/claim/?contract=${contract}`);
   },
 
-  async status([contract, path = ""]) {
+  async status([contract = "", path = ""]) {
     const client = open(contract);
     const table = await readTable(path);
     const { cancelled, file_hash, locks_at } = (await client.config()).result;
@@ -199,12 +200,21 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     const lock = new Date(Number(locks_at) * 1000);
     const state = lock > new Date() ? "Can still change until" : "Locked since";
     console.log(cancelled ? "Cancelled" : `${state} ${lock.toISOString()}`);
-    for (const [i, { asset }] of toPools(table).entries()) {
-      const [totals, pool] = (await client.asset({ asset })).result;
+    for (const [i, { owed, counted, delivered, waiting }] of (
+      await readState(contract, table)
+    ).entries()) {
       console.log(`${table.assets[i]?.asset}
-  owed when published  ${fromUnits(totals.owed)}
-  received             ${fromUnits(pool.counted)}
-  paid out             ${fromUnits(pool.delivered)}`);
+  owed when published  ${fromUnits(owed)}
+  received             ${fromUnits(counted)}
+  paid out             ${fromUnits(delivered)}`);
+      const ready = waiting.filter(({ block }) => !block);
+      if (ready.length) console.log(`  can be sent now      ${ready.length} payments`);
+      for (const { payTo, due, block } of waiting) {
+        if (block) console.log(`  waiting              ${payTo}  ${fromUnits(due)}  ${block}`);
+      }
+      if (waiting.some(({ block }) => block)) {
+        console.log(`  They can collect it at ${SITE_URL}/claim/?contract=${contract}`);
+      }
     }
     console.log(`XLM for accounts and trustlines  ${fromUnits((await client.budget()).result)}`);
   },

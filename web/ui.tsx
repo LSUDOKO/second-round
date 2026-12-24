@@ -141,7 +141,7 @@ export function Bar({
           <span key={name} className={name} style={{ width: percent(portion(amount, owed)) }} />
         ))}
       </span>
-      <span className="level" style={{ left: percent(level) }} />
+      {level > 0 && <span className="level" style={{ left: percent(level) }} />}
     </span>
   );
 }
