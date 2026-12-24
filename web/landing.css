@@ -144,7 +144,7 @@
 /* Five tools, five objects. The one to start with is the largest. */
 .landing .tools {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1rem;
   max-width: none;
   margin-top: 1rem;
@@ -153,7 +153,7 @@
 }
 .tool {
   position: relative;
-  grid-column: span 2;
+  grid-column: span 3;
   display: grid;
   align-content: end;
   min-height: 24rem;
@@ -163,6 +163,9 @@
   isolation: isolate;
 }
 .tool:nth-child(1) {
+  grid-column: span 8;
+}
+.tool:nth-child(2) {
   grid-column: span 4;
 }
 .tool img {
@@ -307,24 +310,19 @@
   .rivals > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tool,
-  .tool:nth-child(1) {
-    grid-column: span 3;
-  }
-  .tool:nth-child(1) {
-    grid-column: 1 / -1;
-  }
-}
-@media (width < 40rem) {
-  .tool,
-  .tool:nth-child(1) {
-    grid-column: 1 / -1;
-    min-height: 21rem;
+  .tool:nth-child(n) {
+    grid-column: span 6;
   }
   .tool:nth-child(1) img {
     top: -3.5rem;
     right: -4.5rem;
     width: 17rem;
+  }
+}
+@media (width < 40rem) {
+  .tool:nth-child(n) {
+    grid-column: 1 / -1;
+    min-height: 21rem;
   }
 }
 /* Without movement the words need no room to scroll past the coin. */
