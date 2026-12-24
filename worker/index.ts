@@ -102,6 +102,13 @@ const json = ({ status, body }: Answer) => Response.json(body, { status });
 
 const refuse = (status: number, error: string) => json({ status, body: { error } });
 
+/** One IPv6 customer has at least 2^64 addresses, so the first four groups count as one. */
+export function network(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [start = ""] = ip.split("::");
+  return [...start.split(":"), "0", "0", "0"].slice(0, 4).join(":");
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const [, api, kind, id = ""] = new URL(request.url).pathname.split("/");
@@ -123,7 +130,7 @@ export default {
     if (request.method !== (kind === "tables" ? "PUT" : "POST")) {
       return refuse(405, "This address does not do that.");
     }
-    const key = request.headers.get("cf-connecting-ip") ?? "";
+    const key = network(request.headers.get("cf-connecting-ip") ?? "");
     if (!(await env.LIMIT.limit({ key })).success) {
       return refuse(429, "Too many requests. Wait a minute.");
     }

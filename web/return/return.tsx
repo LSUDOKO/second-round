@@ -58,7 +58,7 @@ function Return() {
     const tools = await load().catch((error: Error) => error.message);
     if (typeof tools === "string") return setMade({ problem: tools });
     try {
-      setMade({ address: tools.returnAddress(repayment, name) });
+      setMade({ address: await tools.makeAddress(repayment, name) });
     } catch (error) {
       setMade({ problem: tools.describe(error) });
     }

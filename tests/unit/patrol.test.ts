@@ -16,12 +16,12 @@ function memory() {
 }
 const one = (contract: string) => ({ contract, hash: contract });
 
-test("repayments take turns, and one with people left to pay goes first", async () => {
+test("repayments take turns, and neither sharing again nor having more to pay jumps the queue", async () => {
   const { storage, alarms, names } = memory();
   await watch(storage, one("A"));
   await watch(storage, one("B"));
   await watch(storage, one("A"));
-  expect(names()).toEqual(["A", "B"]);
+  expect(names()).toEqual(["B", "A"]);
 
   const visits: string[] = [];
   const saying = (answer: Awaited<ReturnType<Visit>>): Visit => {
@@ -33,9 +33,9 @@ test("repayments take turns, and one with people left to pay goes first", async 
   await patrol(storage, saying("paid"));
   expect(alarms.at(-1)).toBeLessThan(2000);
   await patrol(storage, saying("quiet"));
-  expect(alarms.at(-1)).toBeGreaterThan(50_000);
+  expect(alarms.at(-1)).toBeGreaterThan(10_000);
   await patrol(storage, saying("over"));
-  expect([visits, names()]).toEqual([["A", "A", "B"], ["A"]]);
+  expect([visits, names()]).toEqual([["B", "A", "B"], ["A"]]);
 });
 
 test("a failed visit is tried again, and a repayment with the wrong table or code is dropped", async () => {
@@ -53,11 +53,15 @@ test("a failed visit is tried again, and a repayment with the wrong table or cod
 });
 
 test("a table shared during a visit is not lost", async () => {
-  const { storage, names } = memory();
+  const { storage } = memory();
   await watch(storage, one("A"));
   await patrol(storage, async () => {
     await watch(storage, one("NEW"));
+    await watch(storage, { contract: "A", hash: "a newer table" });
     return "quiet";
   });
-  expect(names()).toEqual(["NEW", "A"]);
+  expect(await storage.get<object[]>("watched")).toEqual([
+    one("NEW"),
+    { contract: "A", hash: "a newer table" },
+  ]);
 });

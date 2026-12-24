@@ -117,7 +117,7 @@ It is live at [second-round.adoranto737.workers.dev](https://second-round.adoran
 use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
 read the network directly. One small service of ours, in `worker/`, does three things. It keeps published tables, so that
 a link is enough to claim. It pays the network fee of a claim, so that a person with no XLM can make one. And it
-looks at one shared repayment each minute, in turn, and pays whoever can now be paid. Nobody has to trust it: the
+looks at each of the 20 newest shared repayments every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
 contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
 gets what.
 

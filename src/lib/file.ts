@@ -97,18 +97,29 @@ function parseAsset({ asset, roundOne, rows }: Json): AssetTable {
   };
 }
 
+/** Words from a stranger's file. Control characters and changes of direction can hide or fake text. */
+function words(value: unknown): string {
+  const text = String(value);
+  if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(text)) {
+    throw new TableError(
+      "The file has hidden characters in its words, so it may show something else.",
+    );
+  }
+  return text;
+}
+
 export function parseTable(text: string): TableFile {
   const file: Json = JSON.parse(text);
   if (file.network !== "public" && file.network !== "testnet") {
     throw new TableError(`The network must be "public" or "testnet".`);
   }
   return {
-    name: String(file.name),
+    name: words(file.name),
     network: file.network,
-    sources: list(file.sources, "sources").map(String),
+    sources: list(file.sources, "sources").map(words),
     excluded: list(file.excluded, "excluded").map(({ asset, claimant, reason }) => {
       if (!reason) throw new TableError(`${claimant} is left out without a reason.`);
-      return { asset: String(asset), claimant: String(claimant), reason: String(reason) };
+      return { asset: words(asset), claimant: words(claimant), reason: words(reason) };
     }),
     assets: list(file.assets, "assets").map(parseAsset),
   };

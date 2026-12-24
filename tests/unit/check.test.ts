@@ -94,6 +94,10 @@ test("a damaged table file is refused", () => {
   expect(damaged('"1000000000"', "1000000000")).toThrow("in quotes");
   const silent = { ...JSON.parse(toJson(good)), excluded: [{ asset: ASSET, claimant: ANA }] };
   expect(() => parseTable(JSON.stringify(silent))).toThrow("without a reason");
+  for (const trick of ["\u001b[2J", "\u202e"])
+    expect(() => parseTable(JSON.stringify({ ...JSON.parse(toJson(good)), name: trick }))).toThrow(
+      "hidden characters",
+    );
 });
 
 test("unusable records are refused with the line number", () => {

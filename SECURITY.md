@@ -38,6 +38,8 @@ there is no paid bounty.
 | A hidden row soaks up deposits | A row or sum with more catch-up than debt is refused | `tests/table.rs` |
 | A token pretends to be a Stellar asset | The contract checks what kind of contract it is | `tests/lifecycle.rs` |
 | A link sends a person to a fake contract, whose claim would ask the wallet to send away their own tokens | The claim page and `bun run repay claim` compare the deployed code and the table with the expected ones before asking for a signature | `e2e/claim.spec.ts` |
+| A command signs for a contract that hides a transfer inside the call | Every command that opens a repayment compares its code with ours first | `src/cli/repay.ts`, `tests/unit/repayment.test.ts` |
+| A table or an objection from a stranger prints something false in a terminal | Hidden characters in a table are refused, and are removed from objections and errors | `tests/unit/check.test.ts` |
 | Our service swaps a table, or a call that a payee signed | The page checks the table against the contract, and the signature covers the whole claim | `tests/unit/fees.test.ts`, `e2e/claim.spec.ts` |
 | Someone uses our service to pay for other calls | It pays only for a signed claim, a count or a delivery on a contract that runs our code, for an objection in our objections contract, and for a mint by Circle that names such a repayment. It never signs for its own account inside a call | `tests/unit/fees.test.ts` |
 | Someone objects, or withdraws an objection, in another person's name | The person must sign both. Only the lead can answer | `contracts/objections/src/tests.rs` |
@@ -56,6 +58,8 @@ contract in 16 ways, such as removing a check, and fails unless a test notices e
 - **A stolen key.** Whoever holds a payee's key gets the payout.
 - **An issuer that freezes or claws back.** After a clawback, rows delivered first are paid in full and later ones
   wait. See the [runbook](docs/RUNBOOK.md#2-check-the-asset) for how to prevent it.
+- **Crowding out our service.** It looks after the 20 newest shared repayments, so someone who shares many can push others
+  out. No money is lost: anyone can share a table again, run `bun run repay watch`, or press the button on the site.
 - **Circle.** A return from another chain waits for Circle's signature. If Circle does not sign, the money does not arrive.
 - **A share that can never be received.** It stays in the contract, because nobody has the power to take it.
 
