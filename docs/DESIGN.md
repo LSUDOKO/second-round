@@ -75,6 +75,18 @@ The contract proves that a row belongs to the published table and that provable 
 9. Our error codes start at 101, because a token's own codes are below 100 and look the same to a caller.
 10. One event per batch, not per row. The network's event limit is what caps the batch size.
 
+## Objections
+
+A table that only its author can question is not worth much. `contracts/objections` keeps what people say about a
+table before it locks. The repayment does not know about it, so a mistake there cannot touch the money.
+
+- An objection needs the signature of the address it names. That address does not have to be in the table.
+- It is only taken while the table can still change, which the contract reads from the repayment itself.
+- It stores the hash of the table it is about, so a reader can see whether the lead has changed the table since.
+- Only the repayment's lead can answer. Nobody can delete an objection. Its author can mark it as settled.
+- Each address has one objection for each repayment. This limits spam to one entry for each account, but does not stop it.
+- An objection does not block the lock. If it did, one person could stop everyone's repayment.
+
 ## What the prototypes showed
 
 Measured on testnet, Protocol 30, before this repository had code. Each result is one run.
