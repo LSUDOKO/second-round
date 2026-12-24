@@ -104,7 +104,7 @@ test("unusable records are refused with the line number", () => {
   expect(line(`MOCK,${ANA},,1,0`)).toThrow("not an asset");
   expect(line(`${ASSET},${ANA},,1.12345678,0`)).toThrow("seven decimals");
   expect(line(`${ASSET},${ANA},,-1,0`)).toThrow("not an amount");
-  expect(line(`${ASSET},${ANA},,1`)).toThrow("five columns");
+  expect(line(`${ASSET},${ANA},,1`)).toThrow("expected 5 columns");
   expect(() => parseDebts("who,what")).toThrow("first line");
 });
 

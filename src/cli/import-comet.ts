@@ -1,8 +1,9 @@
 import { toIncident } from "../comet/entitlements";
-import { type Payment, readPayments } from "../comet/ledger";
+import { PAYER, ROUND_ONE_DAY } from "../comet/incident";
 import { problems } from "../lib/check";
 import { fromUnits, toCsv, toTable } from "../lib/debts";
 import { toJson } from "../lib/file";
+import { type Payment, readPayouts } from "../lib/payouts";
 import { run } from "./run";
 
 const at = (name: string) => new URL(`../../data/comet/${name}`, import.meta.url);
@@ -10,7 +11,10 @@ const at = (name: string) => new URL(`../../data/comet/${name}`, import.meta.url
 /** Rebuilds data/comet from its two sources. `--live` reads the payments from Horizon again. */
 run("bun run import-comet [--live]", [0, 1], async ([flag]) => {
   if (flag === "--live") {
-    const payments = await readPayments();
+    const payments = await readPayouts(
+      { payers: [PAYER], from: ROUND_ONE_DAY, to: ROUND_ONE_DAY },
+      "public",
+    );
     await Bun.write(at("payments.json"), `${JSON.stringify(payments, null, 1)}\n`);
   }
   const payments: Payment[] = await Bun.file(at("payments.json")).json();

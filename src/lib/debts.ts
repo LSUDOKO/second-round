@@ -14,17 +14,22 @@ export type Debt = {
 
 const COLUMNS = ["asset", "claimant", "pay_to", "owed", "paid"];
 
-/** Reads the CSV a lead keeps. An empty `pay_to` means the claimant is paid directly. */
+/**
+ * Reads the CSV a lead keeps. An empty `pay_to` means the claimant is paid directly. The `paid`
+ * column may be left out if nobody was paid yet, or if the ledger will say who was.
+ */
 export function parseDebts(csv: string): Debt[] {
   const [header, ...lines] = csv.trim().split(/\r?\n/);
-  if (header?.trim() !== COLUMNS.join(",")) {
+  const named = header?.trim();
+  const width = named === COLUMNS.join(",") ? 5 : 4;
+  if (width === 4 && named !== COLUMNS.slice(0, 4).join(",")) {
     throw new TableError(`The first line must be: ${COLUMNS.join(",")}`);
   }
   return lines.map((line, i) => {
     const cells = line.split(",").map((cell) => cell.trim());
-    const [asset, claimant, payTo, owed, paid] = cells as [string, string, string, string, string];
+    const [asset = "", claimant = "", payTo, owed = "", paid = "0"] = cells;
     try {
-      if (cells.length !== COLUMNS.length) throw new TableError("expected five columns.");
+      if (cells.length !== width) throw new TableError(`expected ${width} columns.`);
       toAsset(asset);
       return {
         asset,
@@ -57,9 +62,18 @@ export type Incident = Omit<TableFile, "assets"> & {
 /** Turns the lead's records into the table that gets published. */
 export function toTable(incident: Incident, debts: Debt[]): TableFile {
   const { roundOne, ...about } = incident;
+  const seen = new Set<string>();
+  for (const { asset, claimant } of debts) {
+    const key = `${asset} ${claimant}`;
+    if (seen.has(key)) throw new TableError(`${claimant} is listed twice for ${asset}.`);
+    seen.add(key);
+  }
   const excluded = new Set(about.excluded.map((e) => `${e.asset} ${e.claimant}`));
   const assets: AssetTable[] = Object.entries(roundOne).map(([asset, share]) => {
     const reached = { paid: toUnits(share.paid), of: toUnits(share.of) };
+    if (reached.of === 0n || reached.paid > reached.of) {
+      throw new TableError(`roundOne for ${asset} must be a share between 0 and 1.`);
+    }
     const rows = debts
       .filter(
         (d) => d.asset === asset && d.owed > d.paid && !excluded.has(`${asset} ${d.claimant}`),

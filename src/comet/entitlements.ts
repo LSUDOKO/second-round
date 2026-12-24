@@ -1,10 +1,8 @@
 import { type Debt, fromUnits, type Incident } from "../lib/debts";
 import { TableError } from "../lib/file";
-import { ASSETS } from "./incident";
-import { type Payment, received } from "./ledger";
-
-const SOURCE =
-  "https://github.com/xycloo/blend-comet-lp-remediation/blob/a85f356b966eb6974e638dc4aad9bbf1046f3931/out/entitlements-64112319.csv";
+import type { Payment } from "../lib/payouts";
+import { settle } from "../lib/settle";
+import { ASSETS, SOURCE } from "./incident";
 
 /** Reads the published CSV. Its first line is a comment, and some cells are quoted lists. */
 export function parseRows(csv: string): Record<string, string>[] {
@@ -27,7 +25,6 @@ export function toIncident(
   payments: Payment[],
 ): { incident: Incident; debts: Debt[] } {
   const rows = parseRows(csv);
-  const got = received(payments);
   const incident: Incident = {
     name: "Blend Comet pool, 25 August 2026. A calculation on public data, not a repayment",
     network: "public",
@@ -40,29 +37,19 @@ export function toIncident(
   for (const [column, { name, funds }] of Object.entries(ASSETS)) {
     const amount = (row: Record<string, string>, prefix: string) =>
       BigInt(row[prefix + column] ?? 0);
-    const owedAt = new Map<string, bigint>();
     let total = 0n;
     for (const row of rows) {
       const owed = amount(row, "entitled_");
-      const payTo = row.pay_to ?? "";
-      owedAt.set(payTo, (owedAt.get(payTo) ?? 0n) + owed);
       total += owed;
+      const [claimant, payTo] = [row.payee ?? "", row.pay_to ?? ""];
+      if (owed > 0n) debts.push({ asset: name, claimant, payTo, owed, paid: 0n });
       if (owed === 0n && amount(row, "excluded_") > 0n) {
         const rules = JSON.parse(row.exclusion_rules ?? "[]").join(", ");
         const reason = `Left out by the source under ${rules}`;
-        incident.excluded.push({ asset: name, claimant: row.payee ?? "", reason });
+        incident.excluded.push({ asset: name, claimant, reason });
       }
-    }
-    for (const row of rows) {
-      const owed = amount(row, "entitled_");
-      if (owed === 0n) continue;
-      const payTo = row.pay_to ?? "";
-      // Two payout addresses each serve two people. The ledger shows one sum for both, so it is
-      // split by what each is owed.
-      const paid = ((got.get(`${name} ${payTo}`) ?? 0n) * owed) / (owedAt.get(payTo) ?? owed);
-      debts.push({ asset: name, claimant: row.payee ?? "", payTo, owed, paid });
     }
     incident.roundOne[name] = { paid: fromUnits(funds), of: fromUnits(total) };
   }
-  return { incident, debts };
+  return { incident, debts: settle(debts, payments) };
 }
