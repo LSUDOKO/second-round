@@ -1,0 +1,5 @@
+Contact: https://github.com/LSUDOKO/second-round/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://second-round.adoranto737.workers.dev/.well-known/security.txt
+Policy: https://github.com/LSUDOKO/second-round/blob/main/SECURITY.md
