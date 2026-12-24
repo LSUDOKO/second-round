@@ -1,7 +1,8 @@
 import { type FormEvent, useRef, useState } from "react";
+import type { Account } from "../../src/lib/receive";
 import { wrong } from "../address";
 import tablet from "../art/tablet.webp";
-import { type Account, type Live, type LivePool, readAccount, readLive } from "../chain";
+import { type Live, type LivePool, readAccount, readLive } from "../chain";
 import { Entry } from "../entry";
 import { type Debts, PEOPLE, short, TESTNET } from "../tables";
 import { Intro, mount } from "../ui";

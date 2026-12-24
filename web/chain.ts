@@ -1,20 +1,10 @@
 import reads from "virtual:contract-reads";
 import { HORIZON_URL, RPC_URL } from "../src/lib/endpoints";
+import type { Account } from "../src/lib/receive";
 
 /** What the published repayment's contract says right now. */
 export type Live = { locksAt: bigint; cancelled: boolean; fileHash: string; pools: LivePool[] };
 export type LivePool = { counted: bigint; delivered: bigint; paid: bigint[] };
-
-/** The part of a Horizon account that decides whether it can receive a payment. */
-export type Account = {
-  balances: {
-    asset_code?: string;
-    asset_issuer?: string;
-    balance: string;
-    limit?: string;
-    is_authorized?: boolean;
-  }[];
-};
 
 type ScVal = Record<string, unknown>;
 

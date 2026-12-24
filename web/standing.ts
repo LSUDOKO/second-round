@@ -1,7 +1,6 @@
-import { toUnits } from "../src/lib/amount";
+import { type Account, type Block, blockedBy } from "../src/lib/receive";
 import { due } from "../src/lib/rule";
 import type { Row } from "../src/lib/table";
-import type { Account } from "./chain";
 import { type Debts, money } from "./tables";
 
 /** Where one debt stands, and what the person can do about it. */
@@ -49,8 +48,8 @@ export function standing({ debts, row, counted, paid, account }: Facts): Standin
           "There is nothing to do. When more money is deposited, anyone can send this address its part.",
         );
   }
-  const block = cannotReceive(debts, row, account, dueNow);
-  if (block) return answer("blocked", ...block);
+  const block = blockedBy(row.payTo, debts.asset, dueNow, account);
+  if (block) return answer("blocked", ...BLOCKED[block](debts.code));
   return answer(
     "ready",
     "Nothing stops this payment.",
@@ -58,33 +57,19 @@ export function standing({ debts, row, counted, paid, account }: Facts): Standin
   );
 }
 
-/** Why the token would refuse the payment, and the way out. */
-function cannotReceive(
-  { asset, code }: Debts,
-  { payTo }: Row,
-  account: Account | undefined,
-  amount: bigint,
-): [reason: string, next: string] | undefined {
-  if (payTo.startsWith("C")) return undefined; // A contract needs no account or trustline.
-  if (!account) return ["This address has no account on Stellar yet.", CLAIM];
-  if (asset === "native") return undefined;
-
-  const issuer = asset.split(":")[1];
-  const line = account.balances.find((b) => b.asset_code === code && b.asset_issuer === issuer);
-  if (!line) {
-    return [`This account has no trustline for ${code}, so it cannot hold it yet.`, CLAIM];
-  }
-  if (line.is_authorized === false) {
-    return [
-      `The issuer of ${code} has frozen this account's trustline.`,
-      "Only the issuer can lift that. The money stays reserved for this address until then.",
-    ];
-  }
-  if (line.limit && toUnits(line.limit) - toUnits(line.balance) < amount) {
-    return [
-      `This account's limit for ${code} is too low for the payment.`,
-      `Raise the trustline limit for ${code} in your wallet. The money stays reserved until then.`,
-    ];
-  }
-  return undefined;
-}
+/** What each block means to the person, and the way out. */
+const BLOCKED: Record<Block, (code: string) => [reason: string, next: string]> = {
+  "no account": () => ["This address has no account on Stellar yet.", CLAIM],
+  "no trustline": (code) => [
+    `This account has no trustline for ${code}, so it cannot hold it yet.`,
+    CLAIM,
+  ],
+  frozen: (code) => [
+    `The issuer of ${code} has frozen this account's trustline.`,
+    "Only the issuer can lift that. The money stays reserved for this address until then.",
+  ],
+  full: (code) => [
+    `This account's limit for ${code} is too low for the payment.`,
+    `Raise the trustline limit for ${code} in your wallet. The money stays reserved until then.`,
+  ],
+};

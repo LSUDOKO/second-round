@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Account } from "../../web/chain";
+import type { Account } from "../../src/lib/receive";
 import { standing } from "../../web/standing";
 import { TESTNET } from "../../web/tables";
 
