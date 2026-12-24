@@ -5,6 +5,7 @@ import { money } from "../tables";
 import { Intro, mount } from "../ui";
 import { Build } from "./build";
 import type { Report } from "./checker";
+import { Compare } from "./compare";
 import { Objections } from "./object";
 import { Safe } from "./safe";
 
@@ -216,6 +217,7 @@ mount(
           </p>
         </Intro>
         <Check />
+        <Compare />
         <section>
           <h2>What it looks for</h2>
           <ul>

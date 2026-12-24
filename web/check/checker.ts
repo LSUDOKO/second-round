@@ -3,7 +3,9 @@ import cometTable from "../../data/comet/table.json?url";
 import csv from "../../examples/debts.csv?raw";
 import incident from "../../examples/incident.json";
 import { PAYER, ROUND_ONE_DAY, SOURCE } from "../../src/comet/incident";
+import { fromUnits } from "../../src/lib/amount";
 import { type LeftOut, leftOut, problems } from "../../src/lib/check";
+import { compare, describeChange } from "../../src/lib/compare";
 import { type Incident, parseDebts, toCsv, toTable } from "../../src/lib/debts";
 import {
   type AssetTable,
@@ -58,6 +60,26 @@ function read(text: string) {
     }
     throw error;
   }
+}
+
+export type Difference = { code: string; claimant: string; text: string };
+
+/** The same as `bun run compare-tables`. */
+export const differences = (before: string, after: string): Difference[] =>
+  compare(read(before), read(after)).map((change) => ({
+    code: change.asset.split(":")[0] ?? change.asset,
+    claimant: change.claimant,
+    text: describeChange(change, fromUnits),
+  }));
+
+/** Two versions of the example. In the second, one person is gone and one is owed less. */
+export function versions(): [string, string] {
+  const before = toTable(incident as Incident, parseDebts(csv));
+  const [debts] = before.assets;
+  const [first, , ...rest] = debts?.rows ?? [];
+  if (!debts || !first) throw new Error("The example has no rows");
+  const rows = [{ ...first, owed: first.owed - 100_000_000n }, ...rest];
+  return [toJson(before), toJson({ ...before, assets: [{ ...debts, rows }] })];
 }
 
 /** The files in `examples/`, or the same table with three mistakes a lead could make. */
