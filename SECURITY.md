@@ -13,6 +13,8 @@ contracts, the command line, the site and the service in `worker/` are all in sc
 repayment on testnet, which `bun run demo` makes in two minutes. Only the newest commit on `main` is supported, and
 there is no paid bounty.
 
+We tried to break it ourselves, and [docs/REVIEW.md](docs/REVIEW.md) says what we found. No independent firm has audited it.
+
 ## Who can do what
 
 | Who | Can | Cannot |

@@ -1,3 +1,4 @@
+mod attacks;
 mod auth;
 mod claim;
 mod lifecycle;
