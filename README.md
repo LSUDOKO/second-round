@@ -64,6 +64,13 @@ plays here about 18 times faster. This is [the contract it made](https://stellar
 |---|---|
 | ![Picking Dee shows 70 of 100 paid and what stops the rest](docs/media/look-up.gif) | ![Typing 60 shows 15 more for each person](docs/media/next-deposit.gif) |
 
+| Bring in USDC that was burned on another chain | Audit a repayment to 570 people from the ledger |
+|---|---|
+| ![Bringing in 10 test USDC from Arc, which says that this money already arrived](docs/media/return.gif) | ![The audit answers Yes to five checks, one of them that 570 people were paid in 20 transactions](docs/media/audit.gif) |
+
+Both were recorded on the live site. The waits, of 7 and 14 seconds, are shortened. The USDC had already arrived, and the
+page says so instead of bringing it in twice.
+
 ## For judges
 
 | Criterion | What to look at | Check it yourself |
