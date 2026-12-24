@@ -8,7 +8,10 @@ For people and coding agents.
 
 - The site is in `web/`. `bun run dev` starts it. Its browser tests need a build first:
   `bun run build && PW_CHANNEL=chrome bun run e2e`. `bun run e2e:testnet` makes one real repayment.
-- The first page must not import the Stellar SDK. A browser test enforces it.
+- The first page and the look-up page must not import the Stellar SDK. Browser tests enforce it.
+- Only `web/landing.tsx` may import `web/motion.ts`, because GSAP would make every other page heavier.
+- The site's policy blocks `data:` URLs, so images and fonts are files.
+- The coin's parts are the amounts of the saved testnet run. `tests/unit/shards.test.ts` compares them.
 
 - `bun run release` builds the site, sends its source maps to Sentry and publishes it. It needs `VITE_SENTRY_DSN`
   and a login for Sentry and Cloudflare. Without a DSN the site cannot report errors at all.
