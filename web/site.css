@@ -29,7 +29,6 @@
   --gold-deep: #b8741a;
   --on-gold: #1a1000;
   --bad: #ff9b90;
-  --strip: 1.9rem;
   --round: 1.5rem;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --silver-fill: linear-gradient(#f4f6f8, #b4bac2 55%, #8f96a0);
@@ -192,24 +191,9 @@ small {
 }
 
 /* The shell */
-.warning {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  max-width: none;
-  min-height: var(--strip);
-  padding: 0.2rem 1rem;
-  background: #000;
-  border-bottom: 1px solid var(--rule);
-  color: var(--gold);
-  text-align: center;
-  font-size: 0.875rem;
-}
 .top {
   position: sticky;
-  top: calc(var(--strip) + 0.6rem);
+  top: 0.6rem;
   z-index: 4;
   display: flex;
   align-items: center;
@@ -267,11 +251,12 @@ small {
   background: rgb(255 255 255 / 0.14);
   color: var(--ink);
 }
-/* Hides what scrolls past between the warning and the bar. */
-.warning::after {
+/* Hides what scrolls past above and beside the bar. */
+body::before {
   content: "";
-  position: absolute;
-  inset: 100% 0 auto;
+  position: fixed;
+  z-index: 3;
+  inset: 0 0 auto;
   height: 4.5rem;
   background: linear-gradient(#000 45%, transparent);
   pointer-events: none;
@@ -854,7 +839,7 @@ code {
   }
   .top nav {
     position: fixed;
-    inset: calc(var(--strip) + 4.4rem) 0.75rem auto;
+    inset: 4.4rem 0.75rem auto;
     padding: 0.6rem;
     border: 1px solid var(--rule);
     border-radius: var(--round);

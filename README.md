@@ -28,8 +28,6 @@
   <img src="docs/brand/banner.jpg" alt="Second Round: stolen money comes back in pieces. A broken glass coin, partly put back together with gold" width="100%">
 </p>
 
-> Unaudited hackathon software, testnet only. Do not use it with real money.
-
 ## How to run
 
 ```bash
@@ -183,8 +181,9 @@ bun run repay renew   <contract> table.json             # keeps the records for 
   [prompts](docs/brand/PROMPTS.md) are here.
 - **Mock:** the money. We only send an asset called MOCK, test XLM and test USDC. The demo's notice period is 20 seconds so that you
   do not have to wait. The default for a real run is 72 hours.
-- **Not done:** no audit, no mainnet deployment, and no recovery team has agreed to use this. We have no
-  connection to the teams in the Comet incident.
+- **Not done:** this is hackathon software for testnet, so do not use it with real money. There is no independent audit
+  and no mainnet deployment, and no recovery team has agreed to use this. We have no connection to the teams in the
+  Comet incident.
 - **Not tried:** Safari and phones. The Varial extension was used by hand on the live site, by someone with no
   Stellar account. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser

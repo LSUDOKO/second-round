@@ -51,9 +51,6 @@ export function mount(path: string, page: ReactNode) {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className="warning" aria-label="Warning">
-        Unaudited hackathon software, testnet only
-      </aside>
       <header className="top glass">
         <a className="name" href="/">
           <img src="/icon.svg" alt="" width="34" height="34" />
@@ -76,8 +73,8 @@ export function mount(path: string, page: ReactNode) {
       <footer>
         <div className="foot">
           <p>
-            A hackathon project for Stellar. No recovery team runs it or has agreed to use it. Do
-            not send it real money.
+            A hackathon project for Stellar, on testnet only. It has no independent audit, and no
+            recovery team runs it or has agreed to use it. Do not send it real money.
           </p>
           <p>
             <a href="https://github.com/LSUDOKO/second-round">Source code</a>
