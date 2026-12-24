@@ -90,7 +90,7 @@ Running it twice is safe: the second run pays nothing.
 
 You can also leave this to a machine. Once `repay share` has put the table online, our service looks at the
 repayment again and again and pays whoever can be paid, also someone who opens a trustline later. It looks after the
-20 repayments that were shared last, one each minute, so a turn can take 20 minutes to come. `bun run repay watch <contract> table.json` does the same from your own computer.
+20 repayments that were shared last, and visits each of them about every five minutes. `bun run repay watch <contract> table.json` does the same from your own computer.
 
 **When the money is on another chain**, it has to be USDC, and the repayment has to owe USDC. Whoever holds it opens
 `/return/`, chooses the chain and sends it with a browser wallet. If someone else has to finish it, they paste the

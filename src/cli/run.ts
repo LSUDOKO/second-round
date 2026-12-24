@@ -3,6 +3,9 @@ import { TableError } from "../lib/file";
 import { isExpected } from "../lib/monitoring";
 import { report } from "./report";
 
+/** Strangers write tables and objections, and control characters could make a terminal lie. */
+export const plain = (text: string) => text.replace(/\p{C}/gu, " ");
+
 /** Runs a command. It exits with 1 if the command returns false or the person can fix the error. */
 export async function run(
   usage: string,
@@ -26,7 +29,7 @@ export async function run(
       await report(error);
       throw error;
     }
-    console.error((error as Error).message);
+    console.error(plain((error as Error).message));
     process.exitCode = 1;
   }
 }

@@ -4,7 +4,7 @@ import { hashOf } from "../../src/lib/file";
 
 mock.module("cloudflare:workers", () => ({ DurableObject: class {} }));
 mock.module("../../deployments/second_round.wasm", () => ({ default: new ArrayBuffer(0) }));
-const { default: service } = await import("../../worker/index");
+const { default: service, network } = await import("../../worker/index");
 
 const text = await Bun.file("deployments/testnet-table.json").text();
 const hash = hashOf(text).toHex();
@@ -63,4 +63,11 @@ test("a call to pay for is passed on, within the same limits", async () => {
 
 test("every other address is left to the site's own pages", async () => {
   expect(await (await ask("/nothing-here")).answer.text()).toContain("missing address");
+});
+
+test("the addresses of one IPv6 customer share one limit", () => {
+  expect(network("203.0.113.7")).toBe("203.0.113.7");
+  expect(network("2001:db8:1:2:3:4:5:6")).toBe(network("2001:db8:1:2:ffff::1"));
+  expect(network("2001:db8::1")).toBe("2001:db8:0:0");
+  expect(network("2001:db8:1:2::1")).not.toBe(network("2001:db8:1:3::1"));
 });

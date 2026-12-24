@@ -8,10 +8,11 @@ export const isExpected = (error: unknown) =>
 
 /**
  * Forty or more base32 characters are a Stellar key or address, even when cut short. Sixty-four
- * or more base64 characters are a signature, a hash or a transaction, plain or in a URL.
+ * or more base64 characters are a signature, a hash or a transaction, plain or in a URL. Other
+ * chains write an address as 0x and forty digits.
  */
 const PRIVATE =
-  /[A-Z2-7]{40,}|(?:[A-Za-z0-9+/]|%2[BbFf]){64,}(?:=|%3[Dd]){0,2}|[A-Za-z0-9_-]{64,}/g;
+  /0x[0-9a-fA-F]{40,}|[A-Z2-7]{40,}|(?:[A-Za-z0-9+/]|%2[BbFf]){64,}(?:=|%3[Dd]){0,2}|[A-Za-z0-9_-]{64,}/g;
 const HOME = /(?:\/home|\/Users|C:\\Users)[\\/][^\\/\s:]+/g;
 
 export function scrub<T>(value: T): T {

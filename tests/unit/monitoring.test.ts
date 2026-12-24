@@ -25,6 +25,7 @@ beforeEach(() => {
 const DSN = `http://abc@127.0.0.1:${sentry.port}/1`;
 const key = Keypair.random();
 const payload = Buffer.from(crypto.getRandomValues(new Uint8Array(200))).toString("base64");
+const EVM = `0x${"8fE6B999Dc".repeat(4)}`;
 const command = new URL("../../src/cli/run.ts", import.meta.url).pathname;
 
 async function crash(error: string, env: Record<string, string>) {
@@ -43,7 +44,7 @@ async function crash(error: string, env: Record<string, string>) {
 }
 
 test("a bug is reported without keys, addresses, payloads or machine details", async () => {
-  const text = `${key.publicKey()} ${key.secret()} ${payload}`;
+  const text = `${key.publicKey()} ${key.secret()} ${EVM} ${payload}`;
   const bug = `new Error("bug: ${text}", { cause: new Error("cause: ${text}") })`;
   expect((await crash(bug, { SECOND_ROUND_SENTRY_DSN: DSN })).exit).toBe(1);
 
@@ -54,6 +55,7 @@ test("a bug is reported without keys, addresses, payloads or machine details", a
     key.publicKey().slice(0, 20),
     key.secret().slice(0, 20),
     payload.slice(0, 30),
+    EVM.slice(2, 20),
     hostname(),
     cpus()[0]?.model ?? "no model",
   ];

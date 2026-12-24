@@ -1,15 +1,24 @@
+import open from "../../deployments/open.json";
 import { bringIn, parseMessage, waitForSigned } from "../../src/lib/bridge";
 import type { Chain } from "../../src/lib/chains";
 import { explain, UserError } from "../../src/lib/errors";
 import { parseTable } from "../../src/lib/file";
-import { countArrived, readReceipt, sourceId } from "../../src/lib/returns";
+import { checkCode } from "../../src/lib/repayment";
+import { countArrived, readReceipt, returnAddress, sourceId } from "../../src/lib/returns";
 import { sponsored } from "../../src/lib/shared";
-import { sharedTable } from "../shared-table";
+import { sharedTable, wasm } from "../shared-table";
 
-export { returnAddress, sendTestXlm } from "../../src/lib/returns";
+export { sendTestXlm } from "../../src/lib/returns";
 export { describe } from "../wallet";
 
 const tableOf = async (contract: string) => parseTable(await sharedTable(contract));
+
+/** An address for one sender. A link can name any contract, so the code is checked first. */
+export async function makeAddress(contract: string, name: string): Promise<string> {
+  const address = returnAddress(contract, name);
+  if (contract !== open.contract) await checkCode(contract, await wasm());
+  return address;
+}
 
 /** Whose share a transfer raised. If the contract has not noticed the money yet, it is told. */
 export async function follow(contract: string, transaction: string) {

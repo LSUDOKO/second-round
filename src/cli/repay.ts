@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
 import { audit } from "../lib/audit";
 import { fromUnits, toUnits } from "../lib/debts";
 import { explain, UserError } from "../lib/errors";
@@ -24,7 +24,7 @@ import { checkSafety, warnings } from "../lib/safety";
 import { shareTable, sponsored } from "../lib/shared";
 import { readState, sendWaiting } from "../lib/state";
 import { signWith } from "../lib/story";
-import { run } from "./run";
+import { plain, run } from "./run";
 
 const USAGE = `bun run repay <command>
 
@@ -104,15 +104,11 @@ async function readTable(path = "") {
   return table;
 }
 
-function open(contract = "", key?: Keypair) {
-  if (!StrKey.isValidContract(contract)) {
-    throw new TableError(`"${contract}" is not a contract address. It starts with C.`);
-  }
+/** Checks the code first. A signature also covers what a hostile contract does inside the call. */
+async function open(contract = "", key?: Keypair) {
+  await checkCode(contract, await Bun.file(WASM).bytes());
   return connect(contract, key);
 }
-
-/** Strangers write objections, and control characters could make a terminal lie. */
-const plain = (text: string) => text.replace(/\p{C}/gu, " ");
 
 const ARRIVED = {
   counted: "Counted. It raised what these people get:",
@@ -141,21 +137,21 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async replace([contract, path]) {
-    const client = open(contract, signer());
+    const client = await open(contract, signer());
     const { hash } = await send(client.replace_table(commitment(await readTable(path))));
     console.log(`Replaced. The notice period starts again\n${txLink(hash)}`);
   },
 
   async cancel([contract]) {
-    const { hash } = await send(open(contract, signer()).cancel());
+    const { hash } = await send((await open(contract, signer())).cancel());
     console.log(`Cancelled\n${txLink(hash)}`);
   },
 
   async deposit([contract = "", asset = "", amount = ""]) {
     const from = signer();
-    await checkCode(contract, await Bun.file(WASM).bytes());
+    const repayment = await open(contract, from);
     const { hash, result } = await send(
-      open(contract, from).deposit({
+      repayment.deposit({
         from: from.publicKey(),
         asset: contractId(toAsset(asset)),
         amount: toUnits(amount),
@@ -166,15 +162,15 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 
   async "top-up"([contract = "", amount = ""]) {
     const from = signer();
-    await checkCode(contract, await Bun.file(WASM).bytes());
+    const repayment = await open(contract, from);
     const { hash } = await send(
-      open(contract, from).top_up({ from: from.publicKey(), amount: toUnits(amount) }),
+      repayment.top_up({ from: from.publicKey(), amount: toUnits(amount) }),
     );
     console.log(`Added ${amount} XLM for accounts and trustlines\n${txLink(hash)}`);
   },
 
   async deliver([contract, path]) {
-    const client = open(contract);
+    const client = await open(contract);
     const payer = whoPays();
     const table = await readTable(path);
     for (const [i, pool] of toPools(table).entries()) {
@@ -190,7 +186,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async watch([contract = "", path]) {
-    open(contract);
+    await open(contract);
     const table = await readTable(path);
     const every = Number(seconds(values.every, 1)) * 1000;
     const payer = whoPays();
@@ -234,14 +230,13 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async count([contract, asset = ""]) {
-    const { hash, result } = await send(
-      open(contract, signer()).count({ asset: contractId(toAsset(asset)) }),
-    );
+    const repayment = await open(contract, signer());
+    const { hash, result } = await send(repayment.count({ asset: contractId(toAsset(asset)) }));
     console.log(`Added ${fromUnits(result)}\n${txLink(hash)}`);
   },
 
   async "end-budget"([contract]) {
-    const { hash } = await send(open(contract, signer()).end_budget());
+    const { hash } = await send((await open(contract, signer())).end_budget());
     console.log(`Returned the XLM that was left\n${txLink(hash)}`);
   },
 
@@ -265,11 +260,13 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 
   async answer([contract = "", number = "", ...words]) {
     if (!/^\d+$/.test(number)) throw new TableError("Give the number that `objections` shows.");
+    await open(contract); // The objections contract calls the repayment, under the lead's signature.
     const { hash } = await answer(signer(), contract, Number(number), words.join(" "));
     console.log(`Answered  ${txLink(hash)}`);
   },
 
   async "return-address"([contract = "", ...name]) {
+    await open(contract);
     console.log(returnAddress(contract, name.join(" ")));
   },
 
@@ -306,7 +303,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   },
 
   async status([contract = "", path = ""]) {
-    const client = open(contract);
+    const client = await open(contract);
     const table = await readTable(path);
     const { cancelled, file_hash, locks_at } = (await client.config()).result;
     const published = Buffer.from(file_hash).equals(hashOf(await Bun.file(path).text()));
