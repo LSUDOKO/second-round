@@ -1,15 +1,29 @@
 import type { Page } from "@playwright/test";
+import { SPAN } from "../web/coin";
+import { shatter } from "../web/shards";
 import { expect, test } from "./testnet";
 
-/** Where the coin stands: the money counted, and the pieces that are in their place. */
-const coin = (page: Page) =>
-  page.evaluate(() => ({
-    back: document.querySelector(".count")?.textContent,
-    // A piece in its place is not turned, moved or faded.
-    whole: [...document.querySelectorAll<HTMLElement>(".shard")].filter(
-      (piece) => getComputedStyle(piece).opacity === "1",
-    ).length,
-  }));
+const SHARDS = shatter();
+
+const count = (page: Page) => page.locator(".count");
+
+/** The share of each part of the coin that is in its place, read from the pixels drawn. */
+const filled = (page: Page) =>
+  page.locator(".pieces").evaluate(
+    (element, { shards, span }) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext("2d");
+      return [0, 1, 2, 3].map((part) => {
+        const mine = shards.filter((shard) => shard.part === part);
+        const solid = mine.filter(({ centre }) => {
+          const [x, y] = centre.map((at) => canvas.width / 2 + ((at - 0.5) * canvas.width) / span);
+          return (context?.getImageData(x ?? 0, y ?? 0, 1, 1).data[3] ?? 0) > 200;
+        });
+        return Math.round((solid.length / mine.length) * 10) / 10;
+      });
+    },
+    { shards: SHARDS.map(({ part, centre }) => ({ part, centre: [...centre] })), span: SPAN },
+  );
 
 /** Scrolls until the words of a step are where the coin is finished with them. */
 async function step(page: Page, title: string) {
@@ -27,29 +41,26 @@ for (const [width, height] of [
   test(`the coin follows the story at ${width} pixels`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    const pieces = await page.locator(".shard").count();
-    for (const [title, back] of [
-      ["An exploit", "0"],
-      ["Some of it", "80"],
-      ["The second round", "160"],
-      ["Then everyone", "280"],
-      ["What is missing", "280"],
+    for (const [title, back, parts] of [
+      ["An exploit", "0", [0, 0, 0, 0]],
+      ["Some of it", "80", [1, 0, 0, 0]],
+      ["The second round", "160", [1, 1, 0, 0]],
+      ["Then everyone", "280", [1, 1, 1, 0]],
+      ["What is missing", "280", [1, 1, 1, 0]],
     ] as const) {
       await step(page, title);
-      await expect.poll(async () => (await coin(page)).back).toBe(back);
+      await expect(count(page)).toHaveText(back);
+      await expect.poll(() => filled(page)).toEqual(parts);
       await expect(page.getByRole("heading", { name: title })).toBeInViewport();
     }
-    // Something is still missing at the end, and the coin does not pretend otherwise.
-    const { whole } = await coin(page);
-    expect(whole).toBeGreaterThan(0);
-    expect(whole).toBeLessThan(pieces);
   });
 }
 
 test("without motion the page shows the last picture at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".count")).toHaveText("280");
+  await expect(count(page)).toHaveText("280");
+  await expect.poll(() => filled(page)).toEqual([1, 1, 1, 0]);
   await expect(page.locator(".tally")).toHaveCSS("opacity", "1");
 });
 
