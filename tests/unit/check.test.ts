@@ -26,6 +26,7 @@ ${ASSET},${CAM},,50.5,20.2
 ${ASSET},${DEE},,10,0
 `);
 const good = toTable(incident, debts);
+const sharing = (paid: string) => ({ ...incident, roundOne: { [ASSET]: { paid, of: "100" } } });
 
 /** The good table with one edit to its rows. */
 function edited(edit: (rows: Row[]) => void): TableFile {
@@ -63,6 +64,20 @@ test("the checker finds what the contract cannot see", () => {
   for (const [problem, edit] of cases) {
     expect(problems(edited(edit), debts).join("\n")).toContain(problem);
   }
+});
+
+test("a round-one share that the source does not support is found", () => {
+  const claiming = (paid: string) => problems(toTable(sharing(paid), debts), debts).join("\n");
+  // Every row agrees with the false share, so nothing else would notice that Ben lost his catch-up.
+  expect(claiming("0")).toContain("2 people were paid more than the 0% that round one is said to");
+  expect(claiming("39.9")).toContain("paid more than the 39.9%");
+  expect(claiming("40.1")).toContain("nobody was paid the 40.1%");
+  expect(claiming("40")).toBe("");
+});
+
+test("someone left out does not decide what round one reached", () => {
+  const settled = debts.map((d) => (d.claimant === DEE ? { ...d, paid: d.owed } : d));
+  expect(problems(toTable(incident, settled), settled)).toEqual([]);
 });
 
 test("a missing or repeated asset is found", () => {
