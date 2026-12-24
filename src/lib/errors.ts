@@ -28,6 +28,7 @@ const TEXT = {
   NotFound: "Testnet has no record of this. It may have been reset.",
   CostsTooMuch: "The service does not pay this much for one call. Send it yourself.",
   Archived: "The network has archived some payment records. Renew them, then read again.",
+  AlreadyHere: "This money was already brought to Stellar.",
   WalletDeclined: "The wallet did not sign.",
 } as const;
 
@@ -44,8 +45,12 @@ export class UserError extends Error {
   }
 }
 
-/** The two contracts use different numbers. */
-const ERRORS: Record<string, { message: string }> = { ...RepayError, ...ObjectionError };
+/** Each contract uses different numbers. The last one is Circle's, for a message used before. */
+const ERRORS: Record<string, { message: string }> = {
+  ...RepayError,
+  ...ObjectionError,
+  6908: { message: "AlreadyHere" },
+};
 
 /** Bun, Chrome, Firefox and Safari each say it their own way. */
 const OFFLINE =

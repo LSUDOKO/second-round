@@ -41,4 +41,5 @@ test("the two contracts never use the same error number", () => {
   const refused = (number: number) => explain(new Error(`HostError: Error(Contract, #${number})`));
   expect(refused(101)).toMatchObject({ code: "BadConfig" });
   expect(refused(202)).toMatchObject({ code: "TooLate" });
+  expect(refused(6908)).toMatchObject({ code: "AlreadyHere" });
 });

@@ -6,6 +6,9 @@ export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const PUBLIC_HORIZON_URL = "https://horizon.stellar.org";
 export const PUBLIC_RPC_URL = "https://mainnet.sorobanrpc.com";
 
+/** Circle, which signs that USDC was burned on another chain. */
+export const CIRCLE_URL = "https://iris-api-sandbox.circle.com";
+
 /** Our own site, which also keeps published tables. */
 export const SITE_URL = "https://second-round.adoranto737.workers.dev";
 
