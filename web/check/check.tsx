@@ -5,6 +5,7 @@ import { money } from "../tables";
 import { Intro, mount } from "../ui";
 import { Build } from "./build";
 import type { Report } from "./checker";
+import { Objections } from "./object";
 import { Safe } from "./safe";
 
 type Files = { table?: File; source?: File };
@@ -166,20 +167,35 @@ function Outcome({
   );
 }
 
-const building = new URLSearchParams(location.search).get("do") === "build";
+const TABS = [
+  ["check", "Check a table"],
+  ["build", "Build a table"],
+  ["object", "Object to a table"],
+] as const;
+const chosen = new URLSearchParams(location.search).get("do") ?? "check";
 
 mount(
   "/check/",
   <>
     <nav className="tabs glass" aria-label="Tables">
-      <a href="/check/" aria-current={building ? undefined : "page"}>
-        Check a table
-      </a>
-      <a href="/check/?do=build" aria-current={building ? "page" : undefined}>
-        Build a table
-      </a>
+      {TABS.map(([id, label]) => (
+        <a key={id} href={`/check/?do=${id}`} aria-current={chosen === id ? "page" : undefined}>
+          {label}
+        </a>
+      ))}
     </nav>
-    {building ? (
+    {chosen === "object" && (
+      <>
+        <Intro title="Object before the table locks" art={lens}>
+          <p>
+            If you are missing or your amount is wrong, say it while the table can still change.
+            Nobody can delete what you say, not even the recovery team.
+          </p>
+        </Intro>
+        <Objections />
+      </>
+    )}
+    {chosen === "build" && (
       <>
         <Intro title="Build a table for any incident" art={lens}>
           <p>
@@ -189,7 +205,8 @@ mount(
         </Intro>
         <Build />
       </>
-    ) : (
+    )}
+    {chosen === "check" && (
       <>
         <Intro title="Check a table before you trust it" art={lens}>
           <p>
