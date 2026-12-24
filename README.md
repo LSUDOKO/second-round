@@ -56,7 +56,7 @@ open. A test compares its pieces with the published table.
 ![A whole repayment on testnet from the browser, ending with all four people at 70 of 100](docs/media/repayment.gif)
 
 A real run on testnet from the [Try it](https://second-round.adoranto737.workers.dev/try/) page. It took 101 seconds and
-plays here about 10 times faster. This is [the contract it made](https://stellar.expert/explorer/testnet/contract/CDGYF4F5DOJUBOLKXSGC4ADP4MC2GQWOYFRSPCMIHX6OKE5IHBZ6W475).
+plays here about 9 times faster. This is [the contract it made](https://stellar.expert/explorer/testnet/contract/CDGYF4F5DOJUBOLKXSGC4ADP4MC2GQWOYFRSPCMIHX6OKE5IHBZ6W475).
 
 | Look up what an address is owed | See what the next deposit would pay |
 |---|---|
