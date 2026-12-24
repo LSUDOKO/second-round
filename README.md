@@ -153,7 +153,7 @@ gets what.
 | It works for any incident, not only Comet | Open [Build a table](https://second-round.adoranto737.workers.dev/check/?do=build), press "Fill in the Comet incident", then "Build the table" | It gets only the list of debts, the paying account and a day. It reads the payments from the main network and arrives at the same 1,058 rows as our Comet table |
 | Someone who was left out can say so before the table locks, and the lead cannot delete it | Open [Object to a table](https://second-round.adoranto737.workers.dev/check/?do=object), read the objections, write one, and press "Object with a test account" | Your text appears with its address, marked "Not in the table", and links to its transaction. The second contract is [CALZXAKD...4TK](https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK) |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
-| The contract keeps its money rules | `cargo test --locked` | 47 tests, one of them random calls in random order |
+| The contract keeps its money rules | `cargo test --locked` | 61 tests. One makes random calls in random order, and 14 are attacks from [our own security review](docs/REVIEW.md) |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
 | Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
 
@@ -217,7 +217,7 @@ team again each time.
 | `worker` | The service that keeps published tables, pays network fees and delivers by itself |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
-| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [picture prompts](docs/brand/PROMPTS.md) |
+| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [our security review](docs/REVIEW.md), [picture prompts](docs/brand/PROMPTS.md) |
 
 `bun run check` runs every check that needs no network. The contract part needs Rust, which `rustup` installs at
 the pinned version by itself.
