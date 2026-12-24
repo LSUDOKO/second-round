@@ -234,8 +234,9 @@ mount(
         <li>Varial is on testnet, and on the account that is owed the money.</li>
       </ul>
       <p>
-        Someone has to send the transaction and pay its small fee. On testnet a throwaway account
-        does. A repayment with real money would need a person or a service for that.
+        Someone has to send the transaction and pay its small network fee. A service of ours does,
+        so you need no XLM. It cannot change what you signed. If it is busy, a throwaway testnet
+        account sends it instead.
       </p>
     </section>
   </>,

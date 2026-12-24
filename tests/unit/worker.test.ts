@@ -14,6 +14,10 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
   const stored: string[] = [];
   const desk = {
     table: async (id: string) => (id === hash ? text : undefined),
+    pay: async (call: string) => {
+      stored.push(call);
+      return { status: 200, body: {} };
+    },
     save: async (contract: string) => {
       stored.push(contract);
       return { status: 200, body: { hash } };
@@ -48,6 +52,13 @@ test("uploads are limited in number and size", async () => {
   const large = await ask(path, upload(1_000_001));
   expect([large.answer.status, large.stored]).toEqual([413, []]);
   expect((await ask(path, { method: "DELETE" })).answer.status).toBe(405);
+});
+
+test("a call to pay for is passed on, within the same limits", async () => {
+  const post = (size: number) => ({ ...upload(size), method: "POST" });
+  expect((await ask("/api/fees", post(9))).stored).toEqual([text]);
+  expect((await ask("/api/fees", post(9), false)).stored).toEqual([]);
+  expect((await ask("/api/fees")).answer.status).toBe(405);
 });
 
 test("every other address is left to the site's own pages", async () => {

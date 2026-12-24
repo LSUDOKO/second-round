@@ -3,7 +3,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The pages are static files. Only /api/ runs code: it keeps published tables.
+  // The pages are static files. Only /api/ runs code: it keeps published tables and pays network fees.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -15,5 +15,6 @@
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
   ],
-  "observability": { "enabled": true }
+  // Only failures are logged, not visits.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

@@ -29,6 +29,8 @@ To report a problem privately, use **Report a vulnerability** on this repository
 | A hidden row soaks up deposits | A row or sum with more catch-up than debt is refused | `tests/table.rs` |
 | A token pretends to be a Stellar asset | The contract checks what kind of contract it is | `tests/lifecycle.rs` |
 | A link sends a person to a fake contract, whose claim would ask the wallet to send away their own tokens | The claim page and `bun run repay claim` compare the deployed code and the table with the expected ones before asking for a signature | `e2e/claim.spec.ts` |
+| Our service swaps a table, or a call that a payee signed | The page checks the table against the contract, and the signature covers the whole claim | `tests/unit/fees.test.ts`, `e2e/claim.spec.ts` |
+| Someone uses our service to pay for other calls | It pays only for a claim or a delivery that pays someone, on a contract that runs our code. It never signs for its own account inside a call | `tests/unit/fees.test.ts` |
 
 Tests of the contract are in `contracts/second-round/src/`. `bun run mutants` breaks a copy of the
 contract in 16 ways, such as removing a check, and fails unless a test notices each one.
@@ -48,4 +50,6 @@ contract in 16 ways, such as removing a check, and fails unless a test notices e
 None by default. If you set a Sentry DSN, bugs are reported after keys, addresses, signatures and hashes are
 removed. `tests/unit/monitoring.test.ts` checks the bytes that are sent. The site
 downloads Sentry only when a bug happens. No city, address or visit is recorded.
+The service limits how often one network address can ask, and keeps no log of visits. It stores published tables, which
+are public already, and the key of the testnet account that pays fees.
 
