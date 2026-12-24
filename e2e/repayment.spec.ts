@@ -48,8 +48,8 @@ test("the Comet table is marked as a calculation", async ({ page }) => {
     page.getByText("This is a calculation on public data, not a repayment."),
   ).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Paid here" })).toHaveCount(0);
-  expect(tables()).toBe(1);
   await expect(page.getByRole("heading", { name: "BLND" })).toBeVisible();
+  expect(tables()).toBe(1);
   const blnd = page.locator("section", { has: page.getByRole("heading", { name: "BLND" }) });
   await expect(blnd.locator("tbody tr")).toHaveCount(10);
   await blnd.getByRole("button", { name: "Show all 570 rows" }).click();
