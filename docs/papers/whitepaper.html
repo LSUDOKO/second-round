@@ -43,7 +43,7 @@
 <figcaption><b>Figure 1.</b> The Comet incident, read from the ledger on 25 December 2026. Each gold dot is a payment that nobody has collected two months later.</figcaption>
 </figure>
 
-<p>Partial recovery is the usual case, not an accident of this one. One public database of 272 large crypto thefts records money coming back in 57 of them. In only 26 was it half or more of the loss <a class="ref" href="#r3">[3]</a>. Recovery in several steps also has a history: when the Nomad bridge reopened after its 2022 exploit, it gave each user a token for their share, meant to cover funds that would be recovered later as well <a class="ref" href="#r4">[4]</a>. The Stellar Development Foundation now asks DeFi teams to prepare <q>a user restitution plan that the team can actually execute</q> <a class="ref" href="#r5">[5]</a>.</p>
+<p>This incident is not alone. One public database of 272 large crypto thefts records money coming back in 57 of them, and in 31 of those 57 it was less than half of the loss <a class="ref" href="#r3">[3]</a>. Recovery in several steps also has a history: when the Nomad bridge reopened after its 2022 exploit, it gave each user a token for their share, meant to cover funds that would be recovered later as well <a class="ref" href="#r4">[4]</a>. The Stellar Development Foundation now asks DeFi teams to prepare <q>a user restitution plan that the team can actually execute</q> <a class="ref" href="#r5">[5]</a>.</p>
 <p>We have no connection to the teams in the Comet incident. No second payment has been confirmed there, and no recovery team has agreed to use this software. The incident is our model case because all of its numbers are public.</p>
 
 <h2 id="goals">2. What a second round needs</h2>
@@ -82,7 +82,7 @@
 <tr><td><code>top_up</code></td><td>anyone</td><td>after the lock, until the budget period ends</td></tr>
 <tr><td><code>end_budget</code></td><td>anyone; the rest goes to a fixed address</td><td>after the budget period</td></tr>
 </table>
-<p>There is no pause, no upgrade and no withdrawal function. The price of that choice is that a share whose account can never receive stays locked in the contract.</p>
+<p>There is no pause and no upgrade, and no function takes repayment money out except to pay a row. Only XLM left in the budget can go back, to an address fixed at the start. The price of that choice is that a share whose account can never receive stays locked in the contract.</p>
 
 <h2 id="table">4. The table</h2>
 <p>Each row names a person, the address that receives, the amount <i>owed</i>, the amount paid <i>before</i> this contract existed, and a <i>catch-up</i> amount. Catch-up is what the person needs to reach the share that round one gave to others. The contract does not store the rows. It stores one Merkle sum tree for each asset, and every payment carries a proof.</p>
@@ -119,7 +119,7 @@
 </figure>
 
 <h3>Properties</h3>
-<p>The sum tree guarantees that the rows which can be proved add up to at most <i>T</i> and <i>C</i>. <code>deposit</code> and <code>count</code> guarantee <i>N ≤ T</i>. From this:</p>
+<p>The sum tree guarantees that the rows which can be proved add up to at most <i>T</i> in debt and <i>C</i> in catch-up. No node may have more catch-up than debt, so they also add up to at most <i>T</i> − <i>C</i> in debt beyond catch-up. <code>deposit</code> and <code>count</code> guarantee <i>N ≤ T</i>. From this:</p>
 <ol class="props">
   <li><b>Payments never exceed deposits.</b> The first parts add up to at most min(<i>N</i>, <i>C</i>) and the second parts to at most max(0, <i>N</i> − <i>C</i>). Together that is <i>N</i>. Rounding only lowers it.</li>
   <li><b>Nobody gets more than they are owed.</b> With <i>N ≤ T</i>, the parts are at most <i>c<sub>i</sub></i> and <i>u<sub>i</sub></i> − <i>c<sub>i</sub></i>, so <i>due<sub>i</sub></i> ≤ <i>u<sub>i</sub></i>.</li>
@@ -177,7 +177,7 @@
 <tr><td>Can money return from another chain?</td><td>10 test USDC burned on Arc Testnet, minted into a repayment and paid to three people as 6, 3 and 1</td></tr>
 <tr><td>How many rows fit in one transaction?</td><td>66 were paid and 67 failed. We use 60</td></tr>
 <tr><td>What does a payment cost?</td><td>About 0.052 XLM in fees the first time a row is paid, and 0.0006 XLM in later rounds</td></tr>
-<tr><td>Would the real payments arrive?</td><td>Of the 1,058 rows in the Comet table, 925 would arrive today and 133 lack a trustline. At most 66.5 XLM would open them all</td></tr>
+<tr><td>Would the real payments arrive?</td><td>Of the 1,058 rows in the Comet table, 925 would have arrived on 24 December 2026 and 133 lacked a trustline. At most 66.5 XLM would open them all</td></tr>
 <tr><td>Do two calculators agree?</td><td>Yes, on every row of the Comet table and on the ledger's own transfers to all 570 accounts</td></tr>
 </table>
 <h3>Tests</h3>
@@ -196,7 +196,7 @@
 <tr><td>The lead inflates the table's totals or hides a row</td><td>Sums are proved with each row. Anyone can rebuild the tree from the file before the lock</td></tr>
 <tr><td>Someone changes a row, or proves it twice</td><td>The proof fails, and the paid record belongs to the row number</td></tr>
 <tr><td>One bad row blocks a batch</td><td>A refused transfer skips that row only</td></tr>
-<tr><td>Someone drains the XLM budget</td><td>One account and one trustline for each address, and a claim must pay something</td></tr>
+<tr><td>Someone drains the XLM budget</td><td>Each address gets help once for its account and once for each trustline, and a claim must pay something</td></tr>
 <tr><td>Someone claims for another person</td><td>The receiving address must sign, and money goes only there</td></tr>
 <tr><td>A hostile token calls back into the contract</td><td>Only Stellar Asset Contracts are accepted</td></tr>
 <tr><td>Our service is hacked</td><td>It cannot move repayment money. It holds a testnet key that pays fees</td></tr>
