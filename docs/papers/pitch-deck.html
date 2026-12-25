@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Second Round: pitch deck</title>
+<meta name="author" content="Arpit Singh">
+<link rel="stylesheet" href="pitch-deck.css">
+</head>
+<body>
+
+<section class="dark">
+  <img class="coin" style="top:200px;width:700px;right:70px" src="../../web/art/coin.webp" alt="A glass coin with a silver and a gold half ring">
+  <div class="at" style="left:130px;top:250px;width:960px">
+    <img src="../../web/public/icon.svg" alt="" width="104" height="104">
+    <h1 style="font-size:142px;margin:34px 0 26px;white-space:nowrap">Second Round</h1>
+    <p class="big">Repay the people hurt by an exploit on Stellar, as the stolen money comes back in pieces.</p>
+    <p class="quiet" style="margin-top:56px">Arpit Singh</p>
+  </div>
+</section>
+
+<section class="goldbg">
+  <h1 class="at" style="left:130px;top:120px;width:1500px;font-size:148px">Stolen money rarely comes back whole</h1>
+  <svg class="at" style="left:130px;top:600px" width="1660" height="230" id="thefts" role="img" aria-label="272 dots, 57 filled, 26 of them dark"></svg>
+  <p class="at" style="left:130px;top:862px;width:1660px;font-size:38px"><b>272</b> large crypto thefts. Money came back in <b>57</b> of them. In only <b>26</b> was it half or more.</p>
+  <p class="at src" style="left:130px;top:968px">Source: <a href="https://czb.com/en/hacks/recovery.html">CZB, How much stolen crypto is ever returned</a>, read on 25 December 2026</p>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:110px;width:1500px;font-size:104px">It happened on Stellar this year</h1>
+  <p class="at big" style="left:130px;top:350px;width:1500px">In August an attacker drained the pool behind Blend. In October the victims were paid back in part.</p>
+  <div class="at bar" style="top:560px"><b>BLND</b><i><s style="width:41.2%">41.2% paid</s><em>36.0M still owed to 570 people</em></i></div>
+  <div class="at bar" style="top:710px"><b>USDC</b><i><s style="width:29.8%">29.8% paid</s><em>474,756 still owed to 488 people</em></i></div>
+  <p class="at src" style="left:130px;top:938px;width:1600px">Read from the public ledger on 25 December 2026: <a href="https://github.com/LSUDOKO/second-round/tree/main/data/comet">data/comet</a>. We have no connection to the teams involved, and no second payment has been confirmed.</p>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:150px;width:860px;font-size:330px;line-height:.9;color:#ffc24a">106</h1>
+  <p class="at big" style="left:130px;top:500px;width:760px">of 113 payments that could not be delivered are still waiting, two months later.</p>
+  <p class="at" style="left:130px;top:730px;width:760px;font-size:32px;color:#c9ced5">On Stellar, you cannot receive a token before you open a trustline for it. The payer can take this money back after 182 days.</p>
+  <img class="at" style="left:1060px;top:170px;width:740px" src="../../web/art/vault.webp" alt="A glass safe with gold coins that nobody collected">
+  <p class="at src" style="left:130px;top:968px">Live: <a href="https://second-round.adoranto737.workers.dev/unclaimed/">second-round.adoranto737.workers.dev/unclaimed</a></p>
+</section>
+
+<section class="pearl">
+  <h1 class="at" style="left:130px;top:120px;width:1660px;font-size:116px">When more money comes back, the work starts again</h1>
+  <div class="at three" style="top:560px">
+    <p><b>A new list</b>Someone subtracts the first payment for every person, and everyone has to trust the list again.</p>
+    <p><b>Skipped people fall behind</b>Whoever got nothing in round one shares the new money with those who did.</p>
+    <p><b>An operator decides</b>One team chooses who is paid, how much and when, every time.</p>
+  </div>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:120px;width:1060px;font-size:124px">One table, locked once</h1>
+  <img class="at" style="left:1190px;top:130px;width:640px" src="../../web/art/tablet.webp" alt="A glass tablet with four rows">
+  <ol class="at steps" style="left:130px;top:470px;width:980px">
+    <li><b>Publish</b> who is owed what, and what they already got.</li>
+    <li><b>Object</b> in public while it can still change.</li>
+    <li><b>Lock</b> it. After that nobody can change it, not even the lead.</li>
+    <li><b>Pay</b> every piece that comes back by the same rule. Anyone can send it.</li>
+  </ol>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:100px;width:1660px;font-size:112px">Skipped people go first. Then everyone rises together.</h1>
+  <svg class="at" style="left:130px;top:430px" width="1660" height="540" id="rule" role="img" aria-label="Sharing 200 only by what is still owed gives 77.5, 77.5, 62.5 and 62.5. Second Round gives 70 to each"></svg>
+  <p class="at src" style="left:130px;top:986px">Four people are owed 100 each. Silver was paid before, gold is the same new 200. The right side is a <a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4">real run on testnet</a>.</p>
+</section>
+
+<section class="pearl">
+  <h1 class="at" style="left:130px;top:110px;width:1660px;font-size:112px">No Stellar account? One signature is enough.</h1>
+  <p class="at big" style="left:130px;top:385px;width:1560px">The contract opens the account and the trustline from a small budget, and pays, in one transaction. Our service covers the network fee.</p>
+  <img class="at shot" style="left:130px;top:545px;width:1660px" src="art/shot-paid.webp" alt="The site after a run: Ana, Ben, Cam and Dee each have 70 of 100 MOCK">
+  <p class="at src" style="left:130px;top:986px">A finished run on the live site. Try it: <a href="https://second-round.adoranto737.workers.dev/try/">second-round.adoranto737.workers.dev/try</a></p>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:110px;width:1660px;font-size:112px">Money found on another chain comes straight back</h1>
+  <p class="at big" style="left:130px;top:385px;width:1560px">USDC burned on Arc Testnet is minted into the repayment through Circle's bridge. The page shows whose share it raised.</p>
+  <img class="at shot" style="left:130px;top:590px;width:1660px" src="art/shot-return.webp" alt="The site says: Counted. It raised the share of 3 people">
+  <p class="at src" style="left:130px;top:986px"><a href="https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa">Burned on Arc</a>, <a href="https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff">minted on Stellar</a>. Only the way from Arc has been tried.</p>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:110px;width:1660px;font-size:92px">Tested at the size of the real incident</h1>
+  <svg class="at" style="left:130px;top:300px" width="1660" height="470" id="people" role="img" aria-label="570 gold dots"></svg>
+  <p class="at big" style="left:130px;top:810px;width:1660px"><b>570</b> accounts, <b>2</b> rounds, <b>20</b> delivery transactions, <b>0</b> left waiting.</p>
+  <p class="at src" style="left:130px;top:968px">Throwaway accounts with the real BLND debts: <a href="https://stellar.expert/explorer/testnet/contract/CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA">contract CCDS6Z5E...6GMQBZA</a>. One share rounds to zero in round one, so 569 were paid then.</p>
+</section>
+
+<section class="pearl">
+  <h1 class="at" style="left:130px;top:130px;width:820px;font-size:112px">Nobody has to take our word</h1>
+  <p class="at big" style="left:130px;top:560px;width:740px">Anyone can audit a repayment from the ledger, on the site or with one command.</p>
+  <pre class="at" style="left:130px;top:830px">bun run repay audit</pre>
+  <img class="at shot" style="left:970px;top:130px;width:820px" src="art/shot-audit.webp" alt="The audit answers Yes to five checks">
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:90px;width:1660px;font-size:92px">The contract holds the money. Everything else is replaceable.</h1>
+  <svg class="at" style="left:130px;top:370px" width="1660" height="620" viewBox="0 0 1660 620" role="img" aria-label="Lead, depositors and USDC from other chains lead into the repayment contract, which pays people directly or by claim. A service delivers and pays fees">
+    <defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0l8 4-8 4z" fill="#c9ced5"/></marker></defs>
+    <g fill="none" stroke="#c9ced5" stroke-width="3"><path d="M420 85h190" marker-end="url(#m)"/><path d="M420 285h190" marker-end="url(#m)"/><path d="M420 485h95v-85h95" marker-end="url(#m)"/><path d="M1050 135h190" marker-end="url(#m)"/><path d="M1050 325h190" marker-end="url(#m)"/><path d="M1240 535H830v-90" marker-end="url(#m)"/></g>
+    <g class="node"><rect x="0" y="20" width="420" height="130" rx="24"/><text x="36" y="76" class="t">Recovery lead</text><text x="36" y="118">publishes the table</text>
+    <rect x="0" y="220" width="420" height="130" rx="24"/><text x="36" y="276" class="t">Anyone with money</text><text x="36" y="318">deposits on Stellar</text>
+    <rect x="0" y="420" width="420" height="130" rx="24"/><text x="36" y="476" class="t">USDC elsewhere</text><text x="36" y="518">burned there, minted here</text>
+    <rect x="1240" y="70" width="420" height="130" rx="24"/><text x="1276" y="126" class="t">Can receive</text><text x="1276" y="168">paid without a signature</text>
+    <rect x="1240" y="260" width="420" height="130" rx="24"/><text x="1276" y="316" class="t">Cannot receive yet</text><text x="1276" y="358">claims with one signature</text>
+    <rect x="1240" y="470" width="420" height="130" rx="24"/><text x="1276" y="526" class="t">Our service, or you</text><text x="1276" y="568">delivers and pays fees</text></g>
+    <rect x="612" y="20" width="438" height="424" rx="34" fill="#ffc24a"/><g fill="#101114"><text x="652" y="100" style="font-size:44px;font-weight:600">Soroban contract</text><text x="652" y="170">The table's root and totals</text><text x="652" y="222">The payout rule</text><text x="652" y="274">Who got how much</text><text x="652" y="326">The money</text><text x="652" y="378">A budget for new accounts</text></g>
+  </svg>
+</section>
+
+<section class="pearl">
+  <h1 class="at" style="left:130px;top:110px;width:1700px;font-size:92px">Others start over. This keeps paying.</h1>
+  <table class="at" style="left:130px;top:280px;width:1660px">
+    <tr><th></th><th>Debts fixed once</th><th>Next round without a new list</th><th>Who sends the money</th></tr>
+    <tr class="us"><td>Second Round</td><td>Yes</td><td>Yes</td><td>Anyone</td></tr>
+    <tr><td>Merkl, the closest</td><td>No, a list for each round</td><td>No</td><td>People claim</td></tr>
+    <tr><td>Claimable balances</td><td>For one payment</td><td>No, a new set each time</td><td>People collect</td></tr>
+    <tr><td>OpenZeppelin distributor</td><td>For one payment</td><td>No</td><td>People claim</td></tr>
+    <tr><td>Stellar Disbursement Platform</td><td>No</td><td>No</td><td>An organisation</td></tr>
+  </table>
+  <p class="at src" style="left:130px;top:960px;width:1660px">We found no other Stellar contract that fixes the debts, counts earlier payments and lets anyone deliver the next one. Merkl is better if you trust one operator for every round, or if the debts are not final.</p>
+</section>
+
+<section class="dark">
+  <h1 class="at" style="left:130px;top:100px;width:1660px;font-size:92px">Four questions, answered by running it</h1>
+  <div class="at four" style="top:330px">
+    <p><b>Does it work?</b>A whole repayment on testnet in about two minutes, with no key.<code>bun run demo</code></p>
+    <p><b>Is it new?</b>The rule remembers. It is 24 lines, worked out twice by code that shares nothing.<code>contracts/second-round/src/rule.rs</code></p>
+    <p><b>Who needs it?</b>The 574 people in one incident on Stellar, and the team that has to pay them.<code>bun run import-comet --live</code></p>
+    <p><b>Can you build on it?</b>61 contract tests, 87 client tests, 68 browser tests. 16 of 16 planted faults were noticed.<code>bun run mutants</code></p>
+  </div>
+</section>
+
+<section class="goldbg">
+  <h1 class="at" style="left:130px;top:110px;width:1660px;font-size:128px">What we need next</h1>
+  <div class="at three" style="top:370px;font-size:36px">
+    <p><b>One recovery team</b>A rehearsal on testnet with their own table, and a list of what is missing for them.</p>
+    <p><b>An independent audit</b>911 lines hold the money. They need a review by people who are not us.</p>
+    <p><b>Then mainnet</b>Not before both.</p>
+  </div>
+  <p class="at" style="left:130px;top:700px;width:1560px;font-size:34px">Today it runs on testnet, with test money. No recovery team has agreed to use it yet.</p>
+  <p class="at" style="left:130px;top:850px;width:1660px;font-size:40px;font-weight:600"><a href="https://second-round.adoranto737.workers.dev">second-round.adoranto737.workers.dev</a><br><a href="https://github.com/LSUDOKO/second-round">github.com/LSUDOKO/second-round</a></p>
+  <p class="at" style="right:130px;top:906px;font-size:40px">Arpit Singh</p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const put = (id, s) => $(id).insertAdjacentHTML("beforeend", s);
+for (let i = 0; i < 272; i++) {
+  const x = 13 + (i % 55) * 30.25, y = 14 + Math.floor(i / 55) * 46;
+  put("thefts", `<circle cx="${x}" cy="${y}" r="11" fill="${i < 26 ? "#101114" : i < 57 ? "#fff" : "none"}" stroke="${i < 26 ? "#101114" : i < 57 ? "#fff" : "#3c2604"}" stroke-width="2"/>`);
+}
+for (let i = 0; i < 570; i++) put("people", `<circle cx="${12 + (i % 38) * 44.2}" cy="${14 + Math.floor(i / 38) * 31}" r="9" fill="#ffc24a"/>`);
+const four = (left, title, rows, strong) => {
+  let s = `<text x="${left}" y="34" fill="#f2f3f5" style="font-size:38px;font-weight:600">${title}</text>`;
+  rows.forEach(([name, before, now], i) => {
+    const x = left + i * 188, h = 3.3, base = 486, top = base - 100 * h;
+    s += `<text x="${x + 66}" y="${top - 18}" text-anchor="middle" fill="${strong ? "#ffc24a" : "#f2f3f5"}" style="font-size:42px;font-weight:600">${before + now}</text>`;
+    s += `<rect x="${x}" y="${base - (before + now) * h}" width="132" height="${now * h}" fill="#ffc24a"/>`;
+    if (before) s += `<rect x="${x}" y="${base - before * h}" width="132" height="${before * h}" fill="#c9ced5"/>`;
+    s += `<rect x="${x}" y="${top}" width="132" height="${100 * h}" rx="6" fill="none" stroke="#ffffff70" stroke-width="2"/><text x="${x + 66}" y="528" text-anchor="middle" fill="#f2f3f5" style="font-size:32px">${name}</text>`;
+  });
+  put("rule", s);
+};
+four(0, "Only by what is still owed", [["Ana", 40, 37.5], ["Ben", 40, 37.5], ["Cam", 0, 62.5], ["Dee", 0, 62.5]]);
+four(940, "Second Round", [["Ana", 40, 30], ["Ben", 40, 30], ["Cam", 0, 70], ["Dee", 0, 70]], true);
+</script>
+</body>
+</html>

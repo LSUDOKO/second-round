@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/public/icon.svg" alt="Second Round logo: two halves of a ring, one silver and one gold" width="96">
+  <img src="web/public/icon.svg" alt="Second Round logo: two halves of a ring, one silver and one gold" width="112">
 </p>
 
 <h1 align="center">Second Round</h1>
@@ -10,17 +10,20 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/testnet.yml"><img alt="Testnet run" src="https://github.com/LSUDOKO/second-round/actions/workflows/testnet.yml/badge.svg"></a>
-  <a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4"><img alt="Soroban contract on Stellar testnet" src="https://img.shields.io/badge/Soroban-testnet-ffc24a?labelColor=000000"></a>
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-c9ced5?labelColor=000000"></a>
+  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LSUDOKO/second-round/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=000000&color=c48a1c"></a>
+  <a href="https://github.com/LSUDOKO/second-round/actions/workflows/testnet.yml"><img alt="Testnet run" src="https://img.shields.io/github/actions/workflow/status/LSUDOKO/second-round/testnet.yml?branch=main&style=for-the-badge&label=Testnet%20run&labelColor=000000&color=c48a1c"></a>
+  <a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4"><img alt="Soroban contract on Stellar testnet" src="https://img.shields.io/badge/Soroban-Protocol%2030%20testnet-ffc24a?style=for-the-badge&labelColor=000000"></a>
+  <a href="#what-the-tests-cover"><img alt="61 contract tests" src="https://img.shields.io/badge/contract%20tests-61-c9ced5?style=for-the-badge&labelColor=000000"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-c9ced5?style=for-the-badge&labelColor=000000"></a>
 </p>
 
 <p align="center">
   <a href="https://second-round.adoranto737.workers.dev"><b>Website</b></a> ·
   <a href="https://second-round.adoranto737.workers.dev/try/"><b>Run a repayment in your browser</b></a> ·
+  <a href="docs/pitch-deck.pdf"><b>Pitch deck</b></a> ·
+  <a href="docs/whitepaper.pdf"><b>White paper</b></a> ·
   <a href="#for-judges">For judges</a> ·
-  <a href="docs/DESIGN.md">Design</a> ·
+  <a href="#contracts-and-transactions">Contracts</a> ·
   <a href="docs/RUNBOOK.md">Run your own</a>
 </p>
 
@@ -28,28 +31,71 @@
   <img src="docs/brand/banner.jpg" alt="Second Round: stolen money comes back in pieces. A broken glass coin, partly put back together with gold" width="100%">
 </p>
 
+Built by **Arpit Singh** for Stellar Hacks: Full Orbit.
+
+## In one minute
+
+**The problem.** In August 2026 an attacker drained a pool that Blend uses on Stellar. In October the victims were paid
+back in part. **570 people are still owed 36.0M BLND, and 488 are still owed 474,756 USDC.** If more money comes back,
+the team has to work out every share again, count the first payment, and reach the people who could not receive it.
+
+**What Second Round does.** The recovery lead publishes one table: who is owed what, and what they already got. It locks
+for good. After that, anyone can send recovered money to a Soroban contract, and anyone can deliver it. People who were
+skipped are brought level first. Someone with no Stellar account signs once and is paid.
+
+| Claim | Measured result | Check it |
+|---|---|---|
+| It works from start to finish | Four people repaid over two recoveries on testnet, in about two minutes, with no key | `bun run demo` |
+| It handles a real incident's size | 570 accounts repaid in 2 rounds of 10 transactions. 35,989,916.2146896 MOCK came in and the same amount went out | `bun run verify` |
+| No account is needed to be paid | One signature opened an account and a trustline, and paid 40 MOCK | [Transaction](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) |
+| Money can return from another chain | 10 test USDC burned on Arc Testnet, minted into a repayment, paid to three people | [Burn](https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa), [mint](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) |
+| The problem is real | 106 of 113 payments that could not be delivered in October are still waiting | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
+| The tests notice mistakes | We broke the contract in 16 ways. The tests caught 16 | `bun run mutants` |
+
+## Important links
+
+| What | Link |
+|---|---|
+| Live site | [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev) |
+| Try a repayment, no wallet needed | [/try](https://second-round.adoranto737.workers.dev/try/) |
+| Pitch deck, 15 slides | [docs/pitch-deck.pdf](docs/pitch-deck.pdf) |
+| White paper, 9 pages | [docs/whitepaper.pdf](docs/whitepaper.pdf) |
+| Main contract on testnet | [CBJERH52...YW3WQ4](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) |
+| Design and known limits | [docs/DESIGN.md](docs/DESIGN.md) |
+| Our own security review | [docs/REVIEW.md](docs/REVIEW.md) |
+| Steps for a recovery team | [docs/RUNBOOK.md](docs/RUNBOOK.md) |
+| The real incident's data, with sources | [data/comet](data/comet/README.md) |
+
+<table>
+<tr>
+<td width="58%"><a href="docs/pitch-deck.pdf"><img src="docs/media/deck-cover.jpg" alt="First slide of the pitch deck"></a></td>
+<td width="42%"><a href="docs/whitepaper.pdf"><img src="docs/media/paper-cover.jpg" alt="First page of the white paper"></a></td>
+</tr>
+</table>
+
 ## How to run
 
 ```bash
+git clone https://github.com/LSUDOKO/second-round && cd second-round
 bun install && bun run demo
 ```
 
 You need [Bun](https://bun.sh) 1.4 and nothing else: no key, no account, no Rust. In about two minutes it
 repays four people on testnet over two recoveries, and prints a link for every transaction.
 
-| On testnet | |
-|---|---|
-| Contract | [`CBJERH52...YW3WQ4`](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) |
-| Opened an account and paid it, with one signature | [`d4b853fe...`](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) |
-| Paid four people in one transaction, with no signature from them | [`56312401...`](https://stellar.expert/explorer/testnet/tx/563124012a169208949d5019a6e259b5107088b8c4805d414114cc79b26a2976) |
-
-`bun run verify` checks all of this against the code in this repository.
+| Next | Command | Needs |
+|---|---|---|
+| Compare the saved runs on testnet with this code | `bun run verify` | Bun |
+| Bring test USDC back from Arc Testnet | `bun run cross-chain` | Bun |
+| Read the real incident from the ledger again | `bun run import-comet --live` | Bun |
+| Run the site at http://localhost:4180 | `bun run build && bun run preview` | Bun |
+| Run every check that needs no network | `bun run check` | Rust, which `rustup` installs at the pinned version |
 
 ## See it work
 
 ![The landing page: a glass coin breaks, then comes back in three parts while four people are repaid](docs/media/story.gif)
 
-The coin breaks into the amounts of the testnet run above. 80 comes back and only Ana and Ben get it. The next
+The coin breaks into the amounts of the testnet run. 80 comes back and only Ana and Ben get it. The next
 80 goes to Cam and Dee, who were skipped. Then 120 is shared. The last 120 is still missing, so the coin stays
 open. A test compares its pieces with the published table.
 
@@ -61,82 +107,199 @@ plays here about 9 times faster. This is [the contract it made](https://stellar.
 | Look up what an address is owed | See what the next deposit would pay |
 |---|---|
 | ![Picking Dee shows 70 of 100 paid and what stops the rest](docs/media/look-up.gif) | ![Typing 60 shows 15 more for each person](docs/media/next-deposit.gif) |
-
-| Bring in USDC that was burned on another chain | Audit a repayment to 570 people from the ledger |
-|---|---|
+| **Bring in USDC that was burned on another chain** | **Audit a repayment to 570 people from the ledger** |
 | ![Bringing in 10 test USDC from Arc, which says that this money already arrived](docs/media/return.gif) | ![The audit answers Yes to five checks, one of them that 570 people were paid in 20 transactions](docs/media/audit.gif) |
+| **Build a table for an incident from its debts** | **Object to a table before it locks** |
+| ![Building the Comet table from a list of debts and the ledger](docs/media/build.gif) | ![Reading the objections to a table and writing a new one](docs/media/object.gif) |
 
-Both were recorded on the live site. The audit took 9 seconds, and that wait is shortened. The USDC had already arrived,
-and the page says so instead of bringing it in twice.
-
-## For judges
-
-| Criterion | What to look at | Check it yourself |
-|---|---|---|
-| **Working product** | One command, or one button on the site, runs a whole repayment on testnet. Someone with no Stellar account is paid with one signature. Money that is found on another chain comes back too. | `bun run demo`, `bun run cross-chain`, then `bun run verify`. Or press **Start the repayment** on the [site](https://second-round.adoranto737.workers.dev/try/) |
-| **Innovation** | The debts are fixed once. Each later deposit first brings up the people an earlier round skipped, then shares the rest by what is still owed. Nobody posts a new list. Each source of money gets its own address of the contract, which Protocol 30 made possible, so everyone sees whose share it raised. | [`rule.rs`](contracts/second-round/src/rule.rs), [`returns.ts`](src/lib/returns.ts), and [how others differ](#why-not-something-else) |
-| **Market fit** | A real incident on Stellar: 570 people are still owed BLND, and 106 of 113 undelivered payments were still waiting after two months. Stellar's own [security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) ask DeFi teams for "a user restitution plan that the team can actually execute". | `bun run import-comet --live` reads them from the ledger. [What each person would get next](https://second-round.adoranto737.workers.dev/repayment/?table=comet) |
-| **Code quality** | The payout rule is written twice, by code that shares nothing, and compared on every Comet row. The contract was broken in 16 ways on purpose, and the tests noticed each one. | `bun run check`, `bun run mutants`, and [CI](.github/workflows/ci.yml) |
+The last four were recorded on the live site. Waiting times are shortened. In the return, the USDC had already arrived, and
+the page says so instead of bringing it in twice.
 
 ## The problem
 
-In August 2026 an attacker drained the BLND and USDC pool that Blend uses on Stellar. In October the team
-paid people back in part. We read that payment from the ledger ([data](data/comet/README.md)):
+**On 25 August 2026** an attacker took [717,518.92 USDC](https://eww.monster/blend-comet-exploit/) from the Comet BLND/USDC
+pool that Blend uses on Stellar. White hats saved part of the pool. **On 23 October** the recovery team paid out what it had.
+We read that payment from the public ledger and joined it with the published list of debts.
 
-- 36.0M BLND and 474.8K USDC are still owed, to 570 and 488 people.
-- 113 payments could not be delivered, so they were left as claimable balances. Two months later, **106
-  were still not collected**. The payer can take them back after 182 days.
+![BLND is 41.2 percent paid and 36.0 million is still owed to 570 people. USDC is 29.8 percent paid and 474,756 is still owed to 488 people](docs/media/problem.jpg)
 
-If more money comes back, the team must work out every share again, count the first payment, and reach the
-people who could not receive it. That is what this does.
+| | BLND | USDC |
+|---|---|---|
+| Owed at first | 61,204,633.93 | 676,561.29 |
+| Paid on 23 October 2026 | 25,214,717.71 (41.2%) | 201,805.65 (29.8%) |
+| **Still owed** | **35,989,916.21** | **474,755.63** |
+| People still owed | 570 | 488 |
+| Payments that could not be delivered | 94 | 19 |
+| Of those, still not collected on 25 December 2026 | 89 | 17 |
+
+Those last payments are real money, and you can [see them on the site](https://second-round.adoranto737.workers.dev/unclaimed/), read live from the main network:
+
+![The Unclaimed page reads 106 waiting payments for 96 addresses from the main network](docs/media/unclaimed.gif)
+
+Three things go wrong here, and none of them is about finding the money:
+
+1. **The work starts again.** Another payment needs a new list. Someone subtracts the first payment for each person and each
+   asset, and everyone has to trust the new list as much as the first.
+2. **People who could not receive fall behind.** On Stellar an account must exist and must have opened a trustline before it
+   can hold a token. 113 payments were left as claimable balances for this reason. The payer can take them back after 182 days.
+3. **An operator stays in the middle.** Whoever posts the lists decides who is paid, how much and when.
+
+**This is the usual case.** Of [272 large crypto thefts](https://czb.com/en/hacks/recovery.html) in one public database, money came back in 57. In
+only 26 was it half or more. Recovery in steps has a history too: when the Nomad bridge reopened after its 2022 exploit, it gave users
+[tokens for their share](https://tokenist.com/nomad-bridge-to-relaunch-and-provide-partial-refunds-via-nfts/) that also cover funds recovered later.
+
+We have no connection to the teams in the Comet incident. No second payment has been confirmed there. It is our model
+case because all of its numbers are public.
 
 ## How it works
 
-1. The recovery lead publishes a table: who is owed what, and what they already got. Everyone can check it
-   during a notice period. Then it locks for good, and the lead has no power left.
-2. Anyone can send recovered money to the contract. It refuses more than is owed.
-3. Our service delivers the money of the 20 repayments that were shared last, and anyone can do the same for any
+1. **Publish.** The recovery lead publishes a table: who is owed what, and what they already got. Everyone can check it
+   and object during a notice period.
+2. **Lock.** The table locks for good, and the lead has no power left.
+3. **Deposit.** Anyone can send recovered money to the contract. It refuses more than is owed.
+4. **Deliver.** Our service delivers the money of the 20 repayments that were shared last, and anyone can do the same for any
    repayment. People who can receive are paid without doing anything.
-4. Someone with no trustline, or no account, signs once. The contract opens what is missing from a small
+5. **Claim.** Someone with no trustline, or no account, signs once. The contract opens what is missing from a small
    XLM budget and pays them in the same transaction.
 
-**People who were skipped go first.** New money brings them level with everyone else, and then the rest is
-shared by what is still owed. Nobody has to post a new list for round three.
+### The payout rule
 
-```mermaid
-flowchart LR
-    Lead -->|table, then locked| Contract
-    Money[Recovered money] -->|deposit| Contract
-    Contract -->|deliver, 60 people a transaction| Ready[People who can receive]
-    Contract -->|claim, one signature| Missing[People with no account or trustline]
+![The same 200 shared in two ways: only by what is still owed gives 77.5, 77.5, 62.5 and 62.5. Second Round gives 70 to each](docs/media/rule.jpg)
+
+Four people are owed 100 each. Round one gave Ana and Ben 40, and skipped Cam and Dee. Then 200 more comes back.
+Sharing it only by what is still owed leaves Cam and Dee behind for good. Second Round brings them to 40 first, then shares the
+rest, and everyone reaches 70.
+
+```text
+due = catch_up × min(N, C) / C  +  (unpaid − catch_up) × max(0, N − C) / (T − C)
+
+N  new money so far      T  all unpaid debt      C  all catch-up
 ```
 
-## The site
+Both parts are rounded down. The result depends only on the total that came back, so ten small deposits and one large one end at the same amounts.
+Payments never exceed deposits, nobody gets more than they are owed, and full funding pays everyone exactly. The
+[white paper](docs/whitepaper.pdf) has the arguments, and [`rule.rs`](contracts/second-round/src/rule.rs) has the code.
 
-It is live at [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev). To run your own copy,
-use `bun install && bun run build && bun run preview` and open http://localhost:4180. The pages are static files that
-read the network directly. One small service of ours, in `worker/`, does three things. It keeps published tables, so that
-a link is enough to claim. It pays the network fee of a claim, so that a person with no XLM can make one. And it
-looks at each of the 20 newest shared repayments every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
-contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
-gets what.
+![The rule moving: gold fills the empty columns first, then all four rise together](docs/media/payout-rule.webp)
 
-- **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
-- **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
-- **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
-  before Varial opens. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
-- **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
-  button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
-  would get next.
-- **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
-  take it back. You can practise collecting some on testnet with one signature and no account.
-- **Return**: give each source its own address, send test XLM to it, and see whose share it raised. Or bring USDC from
-  another chain straight into a repayment.
-- **Check a table** against the records behind it, see which payments would be refused, and see whose line changed
-  between two versions. The files stay in your browser. **Build a table** for any incident from a list of debts and the
-  account that already paid some of them. **Object** in public to a table that has not locked yet.
+## For judges
 
-## Check our claims
+The four criteria and their points are the event's own. For each one: what we claim, where the proof is, and how to repeat it.
+
+### Working product, 30 points
+
+> Does it build, run and do what your README says?
+
+| What it does | Proof | Repeat it |
+|---|---|---|
+| Builds and runs from a clean copy | [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) builds and tests every change | `bun install && bun run demo` |
+| Runs a whole repayment on testnet | [The demo contract](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) and its nine linked transactions | Press **Start the repayment** on [Try it](https://second-round.adoranto737.workers.dev/try/) |
+| Pays someone with no Stellar account, with one signature | [`d4b853fe71...`](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) | The demo prints a new one |
+| Pays 570 people | [The contract](https://stellar.expert/explorer/testnet/contract/CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA), 20 delivery transactions, 0 left waiting | `bun run verify`, or a new one with `bun run rehearse` |
+| Brings USDC back from another chain | [Burn on Arc](https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa), [mint on Stellar](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) | `bun run cross-chain` |
+| Runs the code that is in this repository | `verify` compares the wasm, the table and the ledger | `bun run verify`: PASS on every line |
+
+### Innovation, 25 points
+
+> Is this new for Stellar, or a real twist on a known idea?
+
+Paying in rounds is a known idea, and so are Merkle payouts. These are the twists:
+
+- **The debts are fixed once, and the rule remembers.** Each deposit first brings up the people an earlier round skipped, even
+  when that round was paid before this contract existed. Nobody posts a new list. [`rule.rs`](contracts/second-round/src/rule.rs)
+- **The table proves its own totals.** A sum tree carries the debts up to the root, so a dishonest author cannot promise more than the
+  published total. [`table.rs`](contracts/second-round/src/table.rs)
+- **One signature from nothing to paid.** In one transaction the contract creates the account, opens the trustline and pays.
+- **Everyone sees whose share a deposit raised.** Each source of money gets its own address of the same contract, which Protocol 30 made
+  possible. [`returns.ts`](src/lib/returns.ts)
+- **Money burned on another chain is minted into the repayment itself**, not into a team's wallet.
+
+We looked for other Stellar contracts that do this and found none. The closest is Merkl, and [we say when it is the better choice](#why-not-something-else).
+
+### Market fit, 25 points
+
+> Who is it for, and would they actually use it?
+
+- **For recovery leads** who got part of the money back and expect more. They publish once and are done.
+- **For the people who were hurt.** They see what they are owed, what they got and what stops the rest, without asking anyone.
+- **For finders and exchanges** who want to return money and show that it reached people.
+
+| Evidence of the need | Source |
+|---|---|
+| 574 people were hurt in one incident on Stellar, and 570 are still owed BLND | The ledger: `bun run import-comet --live` |
+| 106 of 113 undelivered payments were still waiting after two months | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
+| 133 of the 1,058 payments still owed would be refused today, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
+| Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
+
+**What we cannot show yet:** a recovery team that uses it. None has agreed. The [runbook](docs/RUNBOOK.md) is written so that one can rehearse on
+testnet with its own table, and [this page](https://second-round.adoranto737.workers.dev/repayment/?table=comet) shows what each person in the Comet table would get next.
+
+### Code quality, 20 points
+
+> Would another developer trust it and build on it?
+
+- **The rule is written twice**, by code that shares nothing, and compared on every Comet row. [`src/reference`](src/reference)
+- **The tests are tested.** 16 faults were put into a copy of the contract, one at a time. All 16 were caught. `bun run mutants`
+- **We attacked it ourselves** and published what we found, including one critical fault in the fee service that is now fixed. [Our review](docs/REVIEW.md)
+- **Small and pinned.** The contract is 911 lines of Rust without its tests. Tool and library versions are locked.
+- **Made to be reused.** [`src/lib`](src/lib) is a plain TypeScript client, and [the command line](#use-it-for-your-own-repayment) covers every step.
+
+## Contracts and transactions
+
+Everything is on Stellar **testnet**. Each address opens in a public explorer.
+
+| Contract | What it proves |
+|---|---|
+| [`CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4`](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) | The demo repayment: four people, two recoveries |
+| [`CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA`](https://stellar.expert/explorer/testnet/contract/CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA) | A real incident's size: 570 accounts, two rounds |
+| [`CA6SPHRVPYJV4R2QCNUGY4AOEGL5NDFCICNYQDGEPP5N6J7HL5BTQWON`](https://stellar.expert/explorer/testnet/contract/CA6SPHRVPYJV4R2QCNUGY4AOEGL5NDFCICNYQDGEPP5N6J7HL5BTQWON) | Paid with USDC that came from Arc Testnet |
+| [`CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK`](https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK) | Objections to tables. It holds no money |
+| [`CCMWSR3GS6G7SNXFCR4B42BKTVWHDMEFBRQRCN34EQ3FNFOCO3PKG4SM`](https://stellar.expert/explorer/testnet/contract/CCMWSR3GS6G7SNXFCR4B42BKTVWHDMEFBRQRCN34EQ3FNFOCO3PKG4SM) | An open repayment for the Return page |
+| [`CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24`](https://stellar.expert/explorer/testnet/contract/CBLAY5HVD4HVM6PUGQBYRH3ZDHCPF6EQRM2RW7NUO5P3P3QHV3P2QD24) | People who cannot be paid yet, for four different reasons |
+
+| Transaction | What happened |
+|---|---|
+| [`e93287ca91...`](https://stellar.expert/explorer/testnet/tx/e93287ca9124deea330f73f0dbcc0e1527becaa81a6e3091d194cabf716b09ab) | The repayment was created |
+| [`d2f0e3f592...`](https://stellar.expert/explorer/testnet/tx/d2f0e3f59244f9d1f7ddd79823027c5cb2ddf53b73ad55d521756e103a03ab25) | 80 MOCK came back |
+| [`ae07df4a6f...`](https://stellar.expert/explorer/testnet/tx/ae07df4a6fff3e393fc429c0032fe0a57356ee4f5d03dc3739bf6257e4ee11ac) | Cam signed once and was paid |
+| [`d4b853fe71...`](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) | Dee had no account. One signature opened it and paid |
+| [`563124012a...`](https://stellar.expert/explorer/testnet/tx/563124012a169208949d5019a6e259b5107088b8c4805d414114cc79b26a2976) | Four people paid in one transaction, with no signature from them |
+| [`905d7ebe33...`](https://stellar.expert/explorer/testnet/tx/905d7ebe333331a9f1462a6243f3879aa1451b9aac13cbadfeebe0c28cbf528a) | The first of 20 deliveries to 570 accounts |
+| [`90672e40a1...`](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) | 10 test USDC minted straight into a repayment |
+| [`b0a1a50896...`](https://stellar.expert/explorer/testnet/tx/b0a1a508961a4e8bb92bb0bb20acd718c6d0eea965ff7b5f628dcb58e0dd737b) | That USDC paid to three people |
+
+All the others are in [`deployments`](deployments). SHA-256 of the deployed code, which `bun run verify` compares:
+
+```text
+second_round.wasm  0d641fc0982c878705a4d5b9c04c485bf0c5c1487adc9f4fa0dbad6824678f69
+objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665ea2
+```
+
+## Results
+
+| Measured on testnet | Result |
+|---|---|
+| Accounts repaid in one repayment | 570. Round one paid 569, because one share rounds to zero |
+| Delivery transactions | 10 for each round |
+| Money in and out | 35,989,916.2146896 MOCK in, the same amount out |
+| Rows that fit in one transaction | 66 were paid and 67 failed. We send 60 |
+| Fee for each person | About 0.052 XLM the first time, 0.0006 XLM in later rounds |
+| Help for someone with no account | 1.5 XLM from the budget, for the account and one trustline |
+| Whole run in the browser | 101 seconds |
+
+### What the tests cover
+
+| Kind | Count | What they cover |
+|---|---|---|
+| Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
+| Client and service tests | 87 | Tables, fees, delivery, error messages, the separate calculator |
+| Browser tests | 55, and 13 more on testnet | The site, keyboard use, accessibility |
+| Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
+
+### Check our claims
+
+<details>
+<summary>15 claims, each with a command or a page, and what to expect</summary>
 
 | Claim | How to check it | Expect |
 |---|---|---|
@@ -156,6 +319,61 @@ gets what.
 | The contract keeps its money rules | `cargo test --locked` | 61 tests. One makes random calls in random order, and 14 are attacks from [our own security review](docs/REVIEW.md) |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
 | Payouts are worked out twice | `bun run test` | A calculator with no shared code agrees on every Comet row |
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Lead[Recovery lead] -->|table, then locked| Contract
+    Money[Anyone with money] -->|deposit| Contract
+    Chain[USDC on another chain] -->|burn there, mint here| Contract
+    People[Anyone] -->|object| Objections[Objections contract]
+    Contract[Repayment contract] -->|deliver, 60 people a transaction| Ready[People who can receive]
+    Contract -->|claim, one signature| Missing[People with no account or trustline]
+    Service[Our service, or you] -->|delivers, pays fees| Contract
+```
+
+![The parts of the system appear one by one around the contract](docs/media/architecture.webp)
+
+The contract holds the money and applies the rule. Everything else can be replaced. The pages are static files that
+read the network directly. One small service of ours, in `worker/`, does three things: it keeps published tables, so that
+a link is enough to claim. It pays the network fee of a claim. And it
+looks at each of the 20 newest shared repayments every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
+contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
+gets what.
+
+| Path | What it is |
+|---|---|
+| `contracts/second-round` | The Soroban contract, for Protocol 30. `rule.rs` is the payout rule, `table.rs` checks rows. |
+| `contracts/objections` | A second, small contract that keeps objections to a table. It holds no money, and the repayment does not depend on it. |
+| `src/lib` | The client: build a table, deliver, claim |
+| `src/cli` | The commands above |
+| `web` | The site |
+| `worker` | The service that keeps published tables, pays network fees and delivers by itself |
+| `src/reference` | The separate calculator |
+| `data/comet` | The real incident, with its sources |
+| `docs` | [White paper](docs/whitepaper.pdf), [pitch deck](docs/pitch-deck.pdf), their [sources](docs/papers), [design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [our security review](docs/REVIEW.md), [picture prompts](docs/brand/PROMPTS.md) |
+
+Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Workers, Sentry, the Varial wallet and Circle's CCTP.
+
+## The site
+
+- **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
+- **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
+- **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
+  before Varial opens. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
+- **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
+  button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
+  would get next.
+- **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
+  take it back. You can practise collecting some on testnet with one signature and no account.
+- **Return**: give each source its own address, send test XLM to it, and see whose share it raised. Or bring USDC from
+  another chain straight into a repayment.
+- **Check a table** against the records behind it, see which payments would be refused, and see whose line changed
+  between two versions. The files stay in your browser. **Build a table** for any incident from a list of debts and the
+  account that already paid some of them. **Object** in public to a table that has not locked yet.
 
 ## Use it for your own repayment
 
@@ -205,21 +423,6 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 Second Round fits when the money comes back in parts, the debts are known, and people should not have to trust the
 team again each time.
 
-## In this repository
+## Author
 
-| Path | What it is |
-|---|---|
-| `contracts/second-round` | The Soroban contract, for Protocol 30. `rule.rs` is the payout rule, `table.rs` checks rows. |
-| `contracts/objections` | A second, small contract that keeps objections to a table. It holds no money, and the repayment does not depend on it. |
-| `src/lib` | The client: build a table, deliver, claim |
-| `src/cli` | The commands above |
-| `web` | The site |
-| `worker` | The service that keeps published tables, pays network fees and delivers by itself |
-| `src/reference` | The separate calculator |
-| `data/comet` | The real incident, with its sources |
-| `docs` | [Design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [our security review](docs/REVIEW.md), [picture prompts](docs/brand/PROMPTS.md) |
-
-`bun run check` runs every check that needs no network. The contract part needs Rust, which `rustup` installs at
-the pinned version by itself.
-
-MIT licence.
+Made by **Arpit Singh**. MIT licence.

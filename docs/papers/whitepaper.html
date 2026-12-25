@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Second Round: repaying the victims of an exploit in instalments</title>
+<meta name="author" content="Arpit Singh">
+<meta name="description" content="A debt table that is fixed once, and a payout rule that counts what each person already got">
+<link rel="stylesheet" href="whitepaper.css">
+</head>
+<body>
+
+<header class="cover">
+  <img src="../../web/public/icon.svg" alt="Second Round logo" width="58" height="58">
+  <h1>Second Round</h1>
+  <p class="sub">Repaying the victims of an exploit in instalments, with a debt table that is fixed once</p>
+  <p class="by"><b>Arpit Singh</b><br>25 December 2026 · version 1.0<br>
+  <a href="https://second-round.adoranto737.workers.dev">second-round.adoranto737.workers.dev</a> · <a href="https://github.com/LSUDOKO/second-round">github.com/LSUDOKO/second-round</a></p>
+</header>
+
+<section class="abstract">
+<h2>Abstract</h2>
+<p>When stolen money comes back after an exploit, it often comes back in part. The team pays people what it has, some of them cannot receive it, and if more money arrives later the whole calculation starts again. Second Round is a Soroban contract that makes each later payment a mechanical step. The recovery lead publishes one table: who is owed what, and what they already got. After a public notice period the table locks for good, and the lead has no power left. From then on anyone can deposit recovered money and anyone can deliver it. New money first brings people who were skipped level with the others, and is then shared in proportion to what is still owed.</p>
+<p>We show that payments never exceed deposits or debts, that the result does not depend on how the money was split into deposits, and that a fully funded table pays everyone exactly. On Stellar testnet the contract repaid 570 throwaway accounts, with the debts of a real incident, in two rounds of ten transactions each. People with no Stellar account were paid with one signature. The software runs on testnet only and has not been audited independently.</p>
+</section>
+
+<h2 id="problem">1. The problem</h2>
+<p>On 25 August 2026 an attacker drained 717,518.92 USDC from the Comet BLND/USDC pool that Blend uses on Stellar <a class="ref" href="#r1">[1]</a>. White hats saved part of the pool. On 23 October the recovery team paid out what it had. We read that payment from the public ledger, joined it with the published list of debts <a class="ref" href="#r2">[2]</a>, and got the picture in Figure 1.</p>
+
+<p>Three things go wrong at this point, and none of them is about finding the money.</p>
+<ol>
+  <li><b>The work starts again.</b> A second payment needs a new list. Someone has to subtract the first payment, for every person and every asset, and everyone has to trust the new list as much as the first.</li>
+  <li><b>People who could not receive fall behind.</b> On Stellar an account must exist and must have opened a trustline before it can hold a token. In October, 113 payments were left as claimable balances because the receiver could not hold the token. The payer can take them back after 182 days.</li>
+  <li><b>The operator stays in the middle.</b> Whoever posts the lists decides, each time, who is paid and how much.</li>
+</ol>
+<figure>
+<svg viewBox="-1 0 682 206" role="img" aria-labelledby="f1t"><title id="f1t">Share of the Comet debts paid in October 2026</title>
+  <g class="lab"><text x="0" y="24" class="b">BLND</text><text x="0" y="42">570 people still owed</text><text x="0" y="86" class="b">USDC</text><text x="0" y="104">488 people still owed</text></g>
+  <g><rect x="150" y="10" width="530" height="34" rx="8" class="tube"/><path d="M158 10h210v34h-210a8 8 0 0 1-8-8v-18a8 8 0 0 1 8-8z" class="silver"/><text x="166" y="32" class="b">41.2% paid: 25,214,718</text><text x="668" y="32" text-anchor="end">35,989,916 still owed</text></g>
+  <g><rect x="150" y="72" width="530" height="34" rx="8" class="tube"/><path d="M158 72h150v34h-150a8 8 0 0 1-8-8v-18a8 8 0 0 1 8-8z" class="silver"/><text x="166" y="94" class="b">29.8%: 201,806</text><text x="668" y="94" text-anchor="end">474,756 still owed</text></g>
+  <g id="dots"></g>
+  <text x="0" y="150" class="b">113 payments</text><text x="0" y="168">could not be delivered.</text><text x="0" y="186">106 are still waiting.</text>
+</svg>
+<figcaption><b>Figure 1.</b> The Comet incident, read from the ledger on 25 December 2026. Each gold dot is a payment that nobody has collected two months later.</figcaption>
+</figure>
+
+<p>Partial recovery is the usual case, not an accident of this one. One public database of 272 large crypto thefts records money coming back in 57 of them. In only 26 was it half or more of the loss <a class="ref" href="#r3">[3]</a>. Recovery in several steps also has a history: when the Nomad bridge reopened after its 2022 exploit, it gave each user a token for their share, meant to cover funds that would be recovered later as well <a class="ref" href="#r4">[4]</a>. The Stellar Development Foundation now asks DeFi teams to prepare <q>a user restitution plan that the team can actually execute</q> <a class="ref" href="#r5">[5]</a>.</p>
+<p>We have no connection to the teams in the Comet incident. No second payment has been confirmed there, and no recovery team has agreed to use this software. The incident is our model case because all of its numbers are public.</p>
+
+<h2 id="goals">2. What a second round needs</h2>
+<table>
+<tr><th>Goal</th><th>What it means here</th></tr>
+<tr><td>Fixed debts</td><td>The table of debts is published once and cannot change after the lock, not even by its author.</td></tr>
+<tr><td>Memory</td><td>What people got before this contract existed counts. Nobody is paid twice for the same loss.</td></tr>
+<tr><td>Skipped people first</td><td>Someone who got nothing in round one is brought level before others get more.</td></tr>
+<tr><td>No operator</td><td>Anyone can deposit, deliver and check. If our service disappears, everything still works.</td></tr>
+<tr><td>Reach</td><td>Someone with no trustline, or no account at all, can be paid with one signature.</td></tr>
+<tr><td>Checkable</td><td>Anyone can compare the table with its sources and the payments with the ledger.</td></tr>
+</table>
+<p>Two things are not goals. The contract does not recover money, and it cannot judge whether a debt is real. It proves that a row is in the table, not that the table is fair.</p>
+
+<h2 id="life">3. Life of a repayment</h2>
+<figure>
+<svg viewBox="-1 0 682 150" role="img" aria-labelledby="f2t"><title id="f2t">States of a repayment: notice, locked, cancelled</title>
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#5b6068"/></marker></defs>
+  <g class="line"><path d="M96 45h62" marker-end="url(#a)"/><path d="M328 45h92" marker-end="url(#a)"/><path d="M243 75v26" marker-end="url(#a)"/></g>
+  <text x="48" y="50" text-anchor="middle" class="b">create</text>
+  <rect x="160" y="15" width="166" height="60" rx="10" class="box"/><text x="243" y="40" text-anchor="middle" class="b">Notice period</text><text x="243" y="59" text-anchor="middle">anyone checks and objects</text>
+  <text x="374" y="36" text-anchor="middle">time passes</text>
+  <rect x="422" y="15" width="258" height="60" rx="10" class="gold"/><text x="551" y="40" text-anchor="middle" class="b">Locked for good</text><text x="551" y="59" text-anchor="middle">deposit, count, deliver, claim</text>
+  <rect x="160" y="103" width="166" height="36" rx="10" class="box"/><text x="243" y="126" text-anchor="middle">Cancelled</text>
+  <text x="256" y="93">cancel (lead)</text>
+  <text x="422" y="110">The lead can replace the table during</text><text x="422" y="128">the notice. Each change restarts the clock.</text>
+</svg>
+<figcaption><b>Figure 2.</b> The lead can act only during the notice period. The default is 72 hours.</figcaption>
+</figure>
+<table>
+<tr><th>Function</th><th>Who can call it</th><th>When</th></tr>
+<tr><td>constructor</td><td>the deployer, with the lead's signature</td><td>once</td></tr>
+<tr><td><code>replace_table</code>, <code>cancel</code></td><td>the lead</td><td>notice period only</td></tr>
+<tr><td><code>deposit</code>, <code>count</code>, <code>deliver</code></td><td>anyone</td><td>after the lock, for good</td></tr>
+<tr><td><code>claim</code></td><td>the payee signs, anyone can send it</td><td>after the lock, for good</td></tr>
+<tr><td><code>top_up</code></td><td>anyone</td><td>after the lock, until the budget period ends</td></tr>
+<tr><td><code>end_budget</code></td><td>anyone; the rest goes to a fixed address</td><td>after the budget period</td></tr>
+</table>
+<p>There is no pause, no upgrade and no withdrawal function. The price of that choice is that a share whose account can never receive stays locked in the contract.</p>
+
+<h2 id="table">4. The table</h2>
+<p>Each row names a person, the address that receives, the amount <i>owed</i>, the amount paid <i>before</i> this contract existed, and a <i>catch-up</i> amount. Catch-up is what the person needs to reach the share that round one gave to others. The contract does not store the rows. It stores one Merkle sum tree for each asset, and every payment carries a proof.</p>
+<p>A plain Merkle tree proves that a row is in the list. A sum tree also proves the totals: every node carries the debt and the catch-up below it, and the hash covers both children's sums separately.</p>
+<div class="eq"><math display="block"><mrow><mi>leaf</mi><mo>=</mo><mi>H</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>claimant</mi><mo>,</mo><mi>pay_to</mi><mo>,</mo><mi>owed</mi><mo>,</mo><mi>prior</mi><mo>,</mo><mi>catch_up</mi><mo>)</mo></mrow></math>
+<math display="block"><mrow><mi>node</mi><mo>=</mo><mi>H</mi><mo>(</mo><mn>1</mn><mo>,</mo><msub><mi>h</mi><mi>L</mi></msub><mo>,</mo><msub><mi>u</mi><mi>L</mi></msub><mo>,</mo><msub><mi>c</mi><mi>L</mi></msub><mo>,</mo><msub><mi>h</mi><mi>R</mi></msub><mo>,</mo><msub><mi>u</mi><mi>R</mi></msub><mo>,</mo><msub><mi>c</mi><mi>R</mi></msub><mo>)</mo></mrow></math></div>
+<p><i>H</i> is SHA-256, <i>u</i> is the debt still unpaid and <i>c</i> the catch-up. A proof is refused if its length is wrong, if a sum is negative, if catch-up is larger than debt, or if the top does not equal the stored root and both stored totals. So rows that can be proved never add up to more than the published total, even if the author built the tree dishonestly.</p>
+
+<figure>
+<svg viewBox="-1 0 682 224" role="img" aria-labelledby="f3t"><title id="f3t">The sum tree of the demo table</title>
+  <g class="line"><path d="M340 50v18H170v18"/><path d="M340 68h170v18"/><path d="M170 124v18H85v18"/><path d="M170 142h85v18"/><path d="M510 124v18h-85v18"/><path d="M510 142h85v18"/></g>
+  <g text-anchor="middle">
+  <rect x="235" y="8" width="210" height="42" rx="9" class="gold"/><text x="340" y="34" class="b">owed 320 · catch-up 80</text>
+  <rect x="75" y="86" width="190" height="38" rx="9" class="box"/><text x="170" y="110">120 · 0</text>
+  <rect x="415" y="86" width="190" height="38" rx="9" class="box"/><text x="510" y="110">200 · 80</text>
+  <rect x="10" y="160" width="150" height="52" rx="9" class="box"/><text x="85" y="182" class="b">Ana</text><text x="85" y="201">60 · 0</text>
+  <rect x="180" y="160" width="150" height="52" rx="9" class="box"/><text x="255" y="182" class="b">Ben</text><text x="255" y="201">60 · 0</text>
+  <rect x="350" y="160" width="150" height="52" rx="9" class="box"/><text x="425" y="182" class="b">Cam</text><text x="425" y="201">100 · 40</text>
+  <rect x="520" y="160" width="150" height="52" rx="9" class="box"/><text x="595" y="182" class="b">Dee</text><text x="595" y="201">100 · 40</text></g>
+</svg>
+<figcaption><b>Figure 3.</b> The demo table as a sum tree. Everyone is owed 100. Ana and Ben got 40 in round one; Cam and Dee got nothing, so each has a catch-up of 40.</figcaption>
+</figure>
+<p>The contract also stores the SHA-256 hash of the table file. Anyone can rebuild the tree from the file and compare. A separate tool, <code>check-table</code>, compares the file with the records behind it and finds repeated, missing, changed and invented rows.</p>
+
+<h2 id="rule">5. The payout rule</h2>
+<p>For one asset, let <i>N</i> be the money counted so far, <i>T</i> the total unpaid debt in the table and <i>C</i> the total catch-up. For row <i>i</i>, let <i>u<sub>i</sub></i> be the unpaid debt and <i>c<sub>i</sub></i> the catch-up. What the row should have received by now is</p>
+<div class="eq"><math display="block"><mrow><msub><mi>due</mi><mi>i</mi></msub><mo>(</mo><mi>N</mi><mo>)</mo><mo>=</mo><mrow><mo>⌊</mo><mfrac><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>·</mo><mi>min</mi><mo>(</mo><mi>N</mi><mo>,</mo><mi>C</mi><mo>)</mo></mrow><mi>C</mi></mfrac><mo>⌋</mo></mrow><mo>+</mo><mrow><mo>⌊</mo><mfrac><mrow><mo>(</mo><msub><mi>u</mi><mi>i</mi></msub><mo>−</mo><msub><mi>c</mi><mi>i</mi></msub><mo>)</mo><mo>·</mo><mi>max</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>N</mi><mo>−</mo><mi>C</mi><mo>)</mo></mrow><mrow><mi>T</mi><mo>−</mo><mi>C</mi></mrow></mfrac><mo>⌋</mo></mrow></mrow></math></div>
+<p>A part whose denominator is zero is zero. A payment is <i>due<sub>i</sub>(N)</i> minus what this contract already sent to the row. The first part brings skipped people level. The second shares the rest by what is still owed.</p>
+<figure>
+<svg viewBox="-1 0 682 236" role="img" aria-labelledby="f4t"><title id="f4t">The same 200 shared by plain pro rata and by Second Round</title>
+  <g id="cols"></g>
+</svg>
+<figcaption><b>Figure 4.</b> The same 200 units shared in two ways. Silver was paid before, gold is new. Sharing only by what is still owed leaves Cam and Dee behind. With catch-up, everyone reaches 70 of 100. The right side is what the <a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4">testnet run</a> paid.</figcaption>
+</figure>
+
+<h3>Properties</h3>
+<p>The sum tree guarantees that the rows which can be proved add up to at most <i>T</i> and <i>C</i>. <code>deposit</code> and <code>count</code> guarantee <i>N ≤ T</i>. From this:</p>
+<ol class="props">
+  <li><b>Payments never exceed deposits.</b> The first parts add up to at most min(<i>N</i>, <i>C</i>) and the second parts to at most max(0, <i>N</i> − <i>C</i>). Together that is <i>N</i>. Rounding only lowers it.</li>
+  <li><b>Nobody gets more than they are owed.</b> With <i>N ≤ T</i>, the parts are at most <i>c<sub>i</sub></i> and <i>u<sub>i</sub></i> − <i>c<sub>i</sub></i>, so <i>due<sub>i</sub></i> ≤ <i>u<sub>i</sub></i>.</li>
+  <li><b>A share never shrinks.</b> Both parts can only grow with <i>N</i>, so nobody ever owes money back.</li>
+  <li><b>History does not matter.</b> <i>due<sub>i</sub></i> depends on <i>N</i> alone. Ten small deposits and one large one end at the same amounts, in whatever order rows are delivered.</li>
+  <li><b>Full funding pays exactly.</b> At <i>N = T</i> the fractions are whole numbers and <i>due<sub>i</sub> = u<sub>i</sub></i>.</li>
+  <li><b>Rounding is tiny.</b> Two roundings per row leave less than 2<i>n</i> of the token's smallest unit undelivered for <i>n</i> rows. For 570 rows that is under 0.00012 of a token, and it is paid as more money arrives.</li>
+</ol>
+<p>Amounts are 64-bit integers in the token's smallest unit, and products use 128 bits, so no step can overflow. The rule is 24 lines of Rust in <code>rule.rs</code>.</p>
+
+<h2 id="paying">6. Paying people</h2>
+<h3>People who can receive do nothing</h3>
+<p>Anyone can call <code>deliver</code> with a batch of rows and their proofs. Our client sends 60 at a time. If a token refuses one transfer, for example because the trustline is missing, that row is skipped and stays payable, and the others are paid. The paid record is written only after the transfer succeeds. Calling it again pays nothing twice. A small service calls it every few minutes for the 20 repayments that were shared last. It has no special rights.</p>
+<h3>People who cannot receive sign once</h3>
+<p>On Stellar, opening an account and a trustline locks up a small reserve of XLM. Someone who lost their money may have none. The lead or anyone else can fill a separate XLM budget in the contract. The payee then signs a single <code>claim</code>. In one transaction the contract creates the account if needed, opens the missing trustlines from the budget and pays every asset that is due. The budget helps each address once for an account and once per trustline, and a claim that would pay nothing is refused, so empty claims cannot drain it. Another party can pay the network fee, so a person with no XLM at all can claim.</p>
+<h3>Money that is found on another chain</h3>
+<p>Stolen funds often move. If someone holds USDC on another supported chain, they can burn it there through Circle's Cross-Chain Transfer Protocol with the repayment contract as the recipient. The same amount is minted straight into the repayment. <code>count</code> then adds it to the pool. We ran this with test USDC from Arc Testnet; other chains are not tested.</p>
+<h3>Whose share did it raise?</h3>
+<p>Protocol 30 gives a contract many addresses that all lead to the same balance. A finder and an exchange can each get their own. When money arrives, the page shows which source sent it and how much each person's share rose.</p>
+
+<h2 id="objections">7. Objections</h2>
+<p>A table that only its author can question is not worth much. A second, small contract keeps what people say about a table before it locks. An objection needs the signature of the address it names, and that address does not have to be in the table, so someone who was left out can speak. Only the lead can answer, and nobody can delete another person's objection. It holds no money, and the repayment does not know about it, so a fault there cannot touch the funds. An objection does not block the lock, because then one person could stop everyone's repayment.</p>
+
+<h2 id="system">8. The system</h2>
+<figure>
+<svg viewBox="-1 0 682 272" role="img" aria-labelledby="f5t"><title id="f5t">Parts of the system and what each one can do</title>
+  <g class="line"><path d="M170 50h64" marker-end="url(#a)"/><path d="M170 136h64" marker-end="url(#a)"/><path d="M170 222h32v-54h32" marker-end="url(#a)"/><path d="M446 76h64" marker-end="url(#a)"/><path d="M446 136h64" marker-end="url(#a)"/><path d="M510 222H340v-48" marker-end="url(#a)"/></g>
+  <g text-anchor="middle">
+  <rect x="0" y="22" width="170" height="56" rx="10" class="box"/><text x="85" y="46" class="b">Recovery lead</text><text x="85" y="65">publishes the table</text>
+  <rect x="0" y="108" width="170" height="56" rx="10" class="box"/><text x="85" y="132" class="b">Anyone with money</text><text x="85" y="151">deposits on Stellar</text>
+  <rect x="0" y="194" width="170" height="56" rx="10" class="box"/><text x="85" y="218" class="b">USDC elsewhere</text><text x="85" y="237">burned, minted here</text>
+  <rect x="236" y="22" width="210" height="152" rx="12" class="gold"/><text x="341" y="62" class="b big">Repayment contract</text><text x="341" y="88">root, totals, paid records</text><text x="341" y="108">the payout rule</text><text x="341" y="128">money and XLM budget</text>
+  <rect x="512" y="42" width="168" height="56" rx="10" class="box"/><text x="596" y="66" class="b">Can receive</text><text x="596" y="85">paid, no signature</text>
+  <rect x="512" y="108" width="168" height="56" rx="10" class="box"/><text x="596" y="132" class="b">Cannot receive</text><text x="596" y="151">claims, one signature</text>
+  <rect x="512" y="194" width="168" height="56" rx="10" class="box"/><text x="596" y="218" class="b">Our service, or you</text><text x="596" y="237">delivers, pays fees</text></g>
+</svg>
+<figcaption><b>Figure 5.</b> The contract holds the money and applies the rule. Everything else can be replaced by anyone.</figcaption>
+</figure>
+<table>
+<tr><th>Part</th><th>Built with</th><th>What happens if it fails or lies</th></tr>
+<tr><td>Repayment contract</td><td>Rust, soroban-sdk 30, 911 lines without tests</td><td>It holds the money, so this is the part to audit</td></tr>
+<tr><td>Objections contract</td><td>Rust, separate</td><td>Objections are lost. No money is at risk</td></tr>
+<tr><td>Command line</td><td>TypeScript, Bun</td><td>Use the site, or write your own client</td></tr>
+<tr><td>Site</td><td>React, static files that read the network directly</td><td>Run your own copy</td></tr>
+<tr><td>Service</td><td>One Cloudflare Worker</td><td>People send their own claims and deliveries</td></tr>
+<tr><td>Separate calculator</td><td>TypeScript that shares no code with the client</td><td>It exists to disagree when we are wrong</td></tr>
+</table>
+
+<h2 id="results">9. Results</h2>
+<p>All runs are on Stellar testnet, with an asset called MOCK or test USDC and throwaway accounts. <code>bun run verify</code> reads them from the network and compares them with the code in the repository. We ran it on 25 December 2026 and every line passed.</p>
+<table>
+<tr><th>Question</th><th>Measured</th></tr>
+<tr><td>Does it handle a real incident's size?</td><td>570 accounts with the BLND debts of the Comet table. Round one: 569 paid in 10 transactions, because one share rounds to zero. Round two: all 570 in 10 transactions. 35,989,916.2146896 MOCK deposited and the same amount paid out</td></tr>
+<tr><td>Can someone with no account be paid?</td><td>Yes. One signature created the account, opened the trustline and paid 40 MOCK, with 1.5 XLM from the budget</td></tr>
+<tr><td>Can money return from another chain?</td><td>10 test USDC burned on Arc Testnet, minted into a repayment and paid to three people as 6, 3 and 1</td></tr>
+<tr><td>How many rows fit in one transaction?</td><td>66 were paid and 67 failed. We use 60</td></tr>
+<tr><td>What does a payment cost?</td><td>About 0.052 XLM in fees the first time a row is paid, and 0.0006 XLM in later rounds</td></tr>
+<tr><td>Would the real payments arrive?</td><td>Of the 1,058 rows in the Comet table, 925 would arrive today and 133 lack a trustline. At most 66.5 XLM would open them all</td></tr>
+<tr><td>Do two calculators agree?</td><td>Yes, on every row of the Comet table and on the ledger's own transfers to all 570 accounts</td></tr>
+</table>
+<h3>Tests</h3>
+<table>
+<tr><th>Kind</th><th class="n">Count</th><th>What they cover</th></tr>
+<tr><td>Contract tests</td><td class="n">61</td><td>Rules, life cycle, claims and proofs. 14 are attacks, and one makes random calls in random order and checks the money rules after each</td></tr>
+<tr><td>Client and service tests</td><td class="n">87</td><td>Table tools, fees, delivery, error messages, the separate calculator</td></tr>
+<tr><td>Browser tests</td><td class="n">55</td><td>The site, keyboard use and accessibility. 13 more run on testnet</td></tr>
+<tr><td>Broken on purpose</td><td class="n">16 of 16</td><td>We put 16 faults into a copy of the contract, one at a time. The tests noticed each of them</td></tr>
+</table>
+
+<h2 id="security">10. Security</h2>
+<table class="long">
+<tr><th>Attack or fault</th><th>What stops it</th></tr>
+<tr><td>The lead changes a debt later</td><td>No function can change the table after the lock</td></tr>
+<tr><td>The lead inflates the table's totals or hides a row</td><td>Sums are proved with each row. Anyone can rebuild the tree from the file before the lock</td></tr>
+<tr><td>Someone changes a row, or proves it twice</td><td>The proof fails, and the paid record belongs to the row number</td></tr>
+<tr><td>One bad row blocks a batch</td><td>A refused transfer skips that row only</td></tr>
+<tr><td>Someone drains the XLM budget</td><td>One account and one trustline for each address, and a claim must pay something</td></tr>
+<tr><td>Someone claims for another person</td><td>The receiving address must sign, and money goes only there</td></tr>
+<tr><td>A hostile token calls back into the contract</td><td>Only Stellar Asset Contracts are accepted</td></tr>
+<tr><td>Our service is hacked</td><td>It cannot move repayment money. It holds a testnet key that pays fees</td></tr>
+</table>
+<p>On 24 and 25 December 2026 we tried to break the project ourselves, with three AI reviewers who worked separately. They found no way to steal, overpay or lock money in the repayment contract. They did find one critical fault in the fee service and several smaller ones, and those are fixed <a class="ref" href="#r6">[6]</a>. This was our own review. It does not replace an independent audit, which has to come before any real money.</p>
+
+<h2 id="limits">11. Limits</h2>
+<ul>
+  <li>The table is only as honest as the lead who publishes it.</li>
+  <li>An issuer can freeze a token held by any address, including the contract. If the issuer enabled clawback, it can take tokens back.</li>
+  <li>The contract cannot see payments made elsewhere after the lock.</li>
+  <li>If the table file is lost, nobody can prove a row. It has to be published where it will last.</li>
+  <li>A share whose owner never appears stays in the contract.</li>
+  <li>Only Stellar Asset Contracts work. Custom token contracts, such as pool shares, do not.</li>
+  <li>Large exploits are rare. The same contract fits any fixed list of debts that is paid in instalments, but we have no evidence yet that others want that.</li>
+</ul>
+
+<h2 id="related">12. Related work</h2>
+<table>
+<tr><th>Project</th><th>How it pays</th><th>Better when</th></tr>
+<tr><td>Merkl <a class="ref" href="#r7">[7]</a></td><td>The closest. Live on Stellar, with compensation lists in September and November 2026. The operator posts a new list for each round, and people claim</td><td>You trust one operator for every round, or the debts are not final</td></tr>
+<tr><td>Claimable balances</td><td>Built into Stellar. A new set for each round, which people have to collect</td><td>There is one payment, or you want unclaimed money back</td></tr>
+<tr><td>OpenZeppelin distributor</td><td>Marks each row as claimed once</td><td>There is one payment to many people</td></tr>
+<tr><td>Stellar Disbursement Platform</td><td>An organisation runs every payout</td><td>You need identity checks or cash pickup</td></tr>
+</table>
+<p>Paying in rounds is not a new idea, and neither are Merkle payouts. We found no other Stellar contract that fixes the debts once, counts what was already paid and lets anyone deliver each new deposit.</p>
+
+<h2 id="next">13. What comes next</h2>
+<ol>
+  <li><b>A rehearsal with a real recovery team.</b> Their own table, on testnet, with their objections about what is missing.</li>
+  <li><b>An independent audit</b> of the 911 lines that hold the money.</li>
+  <li><b>Mainnet</b>, only after both.</li>
+</ol>
+
+<h2 id="repeat">14. Repeat our results</h2>
+<pre>git clone https://github.com/LSUDOKO/second-round &amp;&amp; cd second-round
+bun install
+bun run demo          # a whole repayment on testnet, about two minutes, no key needed
+bun run verify        # compares the saved runs with this code
+bun run cross-chain   # brings test USDC back from Arc Testnet
+bun run import-comet --live   # reads the incident from the ledger again</pre>
+<table class="ids">
+<tr><th>On Stellar testnet</th><th>Contract</th></tr>
+<tr><td>Demo repayment, two rounds</td><td><a href="https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4">CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4</a></td></tr>
+<tr><td>570 accounts, two rounds</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA">CCDS6Z5EIVOWOPPMYWG6GYXEBSTOQSSB64LUXXOLTQAPTVJHD6GMQBZA</a></td></tr>
+<tr><td>Paid with USDC from Arc</td><td><a href="https://stellar.expert/explorer/testnet/contract/CA6SPHRVPYJV4R2QCNUGY4AOEGL5NDFCICNYQDGEPP5N6J7HL5BTQWON">CA6SPHRVPYJV4R2QCNUGY4AOEGL5NDFCICNYQDGEPP5N6J7HL5BTQWON</a></td></tr>
+<tr><td>Objections</td><td><a href="https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK">CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK</a></td></tr>
+</table>
+
+<h2 id="refs">References</h2>
+<ol class="refs">
+  <li id="r1">The $717K exploit of Blend's backstop pool on Stellar, 6 December 2026. <a href="https://eww.monster/blend-comet-exploit/">eww.monster/blend-comet-exploit</a></li>
+  <li id="r2">Xycloo Labs, Blend Comet LP remediation: ownership at the cutoff and payout table, October 2026. <a href="https://github.com/xycloo/blend-comet-lp-remediation">github.com/xycloo/blend-comet-lp-remediation</a>. Our copy, the payments and the method are in <a href="https://github.com/LSUDOKO/second-round/tree/main/data/comet">data/comet</a>.</li>
+  <li id="r3">CZB, How much stolen crypto is ever returned, read on 25 December 2026. <a href="https://czb.com/en/hacks/recovery.html">czb.com/en/hacks/recovery.html</a></li>
+  <li id="r4">The Tokenist, Nomad Bridge to relaunch and provide partial refunds via NFTs, 8 December 2022. <a href="https://tokenist.com/nomad-bridge-to-relaunch-and-provide-partial-refunds-via-nfts/">tokenist.com</a></li>
+  <li id="r5">Stellar Development Foundation, Stellar DeFi Security Standards and Best Practices, 20 July 2026. <a href="https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices">stellar.org/blog</a></li>
+  <li id="r6">Second Round, Our own security review, December 2026. <a href="https://github.com/LSUDOKO/second-round/blob/main/docs/REVIEW.md">docs/REVIEW.md</a></li>
+  <li id="r7">Merkl. <a href="https://merkl.xyz">merkl.xyz</a></li>
+</ol>
+<p class="end">MIT licence. The glass coin in the logo and all figures are illustrations; every number has its source above or in the repository.</p>
+
+<script>
+// Figure 1: 113 dots, 106 of them gold. Figure 4: the two ways to share 200.
+const dots = document.getElementById("dots");
+for (let i = 0; i < 113; i++) {
+  const x = 158 + (i % 38) * 13.9, y = 142 + Math.floor(i / 38) * 19;
+  dots.insertAdjacentHTML("beforeend", `<circle cx="${x}" cy="${y}" r="4.6" class="${i < 106 ? "d" : "e"}"/>`);
+}
+const cols = document.getElementById("cols");
+const draw = (left, title, rows) => {
+  let s = `<text x="${left}" y="16" class="b">${title}</text>`;
+  rows.forEach(([name, before, now], i) => {
+    const x = left + i * 80, h = 1.5, base = 208, top = base - 100 * h;
+    s += `<rect x="${x}" y="${top}" width="56" height="${100 * h}" rx="8" class="tube"/>`;
+    s += `<rect x="${x}" y="${base - (before + now) * h}" width="56" height="${now * h}" class="gold"/>`;
+    if (before) s += `<rect x="${x}" y="${base - before * h}" width="56" height="${before * h}" class="silver"/>`;
+    s += `<text x="${x + 28}" y="${top - 8}" text-anchor="middle" class="b">${before + now}</text><text x="${x + 28}" y="228" text-anchor="middle">${name}</text>`;
+  });
+  cols.insertAdjacentHTML("beforeend", s);
+};
+draw(8, "Only by what is still owed", [["Ana", 40, 37.5], ["Ben", 40, 37.5], ["Cam", 0, 62.5], ["Dee", 0, 62.5]]);
+draw(372, "Second Round", [["Ana", 40, 30], ["Ben", 40, 30], ["Cam", 0, 70], ["Dee", 0, 70]]);
+</script>
+</body>
+</html>
