@@ -324,16 +324,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Lead[Recovery lead] -->|table, then locked| Contract
-    Money[Anyone with money] -->|deposit| Contract
-    Chain[USDC on another chain] -->|burn there, mint here| Contract
-    People[Anyone] -->|object| Objections[Objections contract]
-    Contract[Repayment contract] -->|deliver, 60 people a transaction| Ready[People who can receive]
-    Contract -->|claim, one signature| Missing[People with no account or trustline]
-    Service[Our service, or you] -->|delivers, pays fees| Contract
-```
+![The recovery lead publishes the table, anyone deposits on Stellar, and USDC from another chain is minted in. The Soroban contract pays people who can receive, and people who cannot yet receive claim with one signature. Our service, or you, delivers and pays fees](docs/media/system.jpg)
 
 ![The parts of the system appear one by one around the contract](docs/media/architecture.webp)
 
