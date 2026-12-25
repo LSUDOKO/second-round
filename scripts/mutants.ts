@@ -74,9 +74,30 @@ const MUTANTS: [file: string, from: string, to: string, meaning: string][] = [
 ];
 
 await rm(COPY, { recursive: true, force: true });
-for (const path of ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "contracts", "fixtures"]) {
+for (const path of [
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "contracts",
+  "deployments",
+  "fixtures",
+]) {
   await cp(`${ROOT}/${path}`, `${COPY}/${path}`, { recursive: true });
 }
+
+// The random test is slow, and the others must be enough without it.
+const test = () =>
+  Bun.spawnSync(
+    ["cargo", "test", "--locked", "--quiet", "-p", "second-round", "--", "--skip", "sequence"],
+    {
+      cwd: COPY,
+      env: { ...process.env, CARGO_TARGET_DIR: `${ROOT}/target/mutants-build` },
+    },
+  );
+
+// Without this, a copy that does not compile looks like tests that noticed nothing.
+const whole = test();
+if (!whole.success) throw new Error(`The unbroken copy fails:\n${whole.stderr}${whole.stdout}`);
 
 let missed = 0;
 for (const [name, from, to, meaning] of MUTANTS) {
@@ -84,11 +105,7 @@ for (const [name, from, to, meaning] of MUTANTS) {
   const code = await file.text();
   if (code.split(from).length !== 2) throw new Error(`Update this script: ${meaning}`);
   await file.write(code.replace(from, () => to));
-  // The random test is slow, and the others must be enough without it.
-  const tests = Bun.spawnSync(["cargo", "test", "--quiet", "--", "--skip", "sequence"], {
-    cwd: COPY,
-    env: { ...process.env, CARGO_TARGET_DIR: `${ROOT}/target/mutants-build` },
-  });
+  const tests = test();
   await file.write(code);
   const caught = tests.stdout.toString().includes("test result: FAILED");
   if (!caught) missed++;
