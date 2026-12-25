@@ -144,8 +144,8 @@ Three things go wrong here, and none of them is about finding the money:
    can hold a token. 113 payments were left as claimable balances for this reason. The payer can take them back after 182 days.
 3. **An operator stays in the middle.** Whoever posts the lists decides who is paid, how much and when.
 
-**This is the usual case.** Of [272 large crypto thefts](https://czb.com/en/hacks/recovery.html) in one public database, money came back in 57. In
-only 26 was it half or more. Recovery in steps has a history too: when the Nomad bridge reopened after its 2022 exploit, it gave users
+**When money comes back, it is often only a part.** Of [272 large crypto thefts](https://czb.com/en/hacks/recovery.html) in one public database, money came
+back in 57. In 31 of those 57, it was less than half. Recovery in steps has a history too: when the Nomad bridge reopened after its 2022 exploit, it gave users
 [tokens for their share](https://tokenist.com/nomad-bridge-to-relaunch-and-provide-partial-refunds-via-nfts/) that also cover funds recovered later.
 
 We have no connection to the teams in the Comet incident. No second payment has been confirmed there. It is our model
@@ -228,7 +228,7 @@ We looked for other Stellar contracts that do this and found none. The closest i
 |---|---|
 | 574 people were hurt in one incident on Stellar, and 570 are still owed BLND | The ledger: `bun run import-comet --live` |
 | 106 of 113 undelivered payments were still waiting after two months | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
-| 133 of the 1,058 payments still owed would be refused today, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
+| 133 of the 1,058 payments still owed would have been refused on 24 December 2026, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
 | Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
 
 **What we cannot show yet:** a recovery team that uses it. None has agreed. The [runbook](docs/RUNBOOK.md) is written so that one can rehearse on
@@ -299,7 +299,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 ### Check our claims
 
 <details>
-<summary>15 claims, each with a command or a page, and what to expect</summary>
+<summary>16 claims, each with a command or a page, and what to expect</summary>
 
 | Claim | How to check it | Expect |
 |---|---|---|
