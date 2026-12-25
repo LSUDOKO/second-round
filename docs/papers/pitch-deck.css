@@ -1,0 +1,224 @@
+@font-face {
+  font-family: Outfit;
+  src: url("../../web/fonts/outfit.woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Mono;
+  src: url("../../web/fonts/jetbrains-mono.woff2");
+  font-weight: 100 800;
+}
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+body {
+  margin: 0;
+  font:
+    400 32px / 1.4 Outfit,
+    sans-serif;
+  text-rendering: geometricPrecision;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+section {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  break-after: page;
+}
+section:last-of-type {
+  break-after: auto;
+}
+.dark {
+  background: url("art/dark-glass.jpg") center / cover;
+  color: #f2f3f5;
+}
+.goldbg {
+  background: url("art/gold-flood.jpg") center / cover;
+  color: #101114;
+}
+.pearl {
+  background: url("art/silver-ground.jpg") center / cover;
+  color: #101114;
+}
+.at {
+  position: absolute;
+  margin: 0;
+}
+h1 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+b {
+  font-weight: 600;
+}
+.big {
+  font-size: 44px;
+  line-height: 1.32;
+}
+.quiet {
+  color: #c9ced5;
+  font-size: 34px;
+}
+.src {
+  font-size: 25px;
+}
+.dark .src {
+  color: #c9ced5;
+}
+.coin {
+  position: absolute;
+  top: 130px;
+  right: 60px;
+  width: 820px;
+}
+.bar {
+  left: 130px;
+  width: 1660px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  font-size: 40px;
+}
+.bar b {
+  width: 130px;
+}
+.bar i {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 104px;
+  overflow: hidden;
+  border: 2px solid #ffffff70;
+  border-radius: 24px;
+  font-style: normal;
+}
+.bar s {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-left: 32px;
+  box-sizing: border-box;
+  background: #c9ced5;
+  color: #101114;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bar em {
+  padding-right: 32px;
+  font-style: normal;
+}
+.three {
+  left: 130px;
+  width: 1660px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 80px;
+  font-size: 34px;
+}
+.three b {
+  display: block;
+  margin-bottom: 18px;
+  font-size: 48px;
+  line-height: 1.12;
+}
+.steps {
+  padding: 0;
+  list-style: none;
+  font-size: 40px;
+}
+.steps li {
+  margin-bottom: 26px;
+}
+.steps b {
+  color: #ffc24a;
+}
+.shot {
+  box-sizing: border-box;
+  padding: 26px 30px;
+  border: 2px solid #ffffff40;
+  border-radius: 26px;
+  background: #000;
+}
+pre,
+code {
+  font-family: Mono, monospace;
+}
+pre {
+  padding: 24px 38px;
+  border-radius: 20px;
+  background: #0b0c0e;
+  color: #ffc24a;
+  font-size: 38px;
+}
+.node rect {
+  fill: #17191d;
+  stroke: #ffffff50;
+  stroke-width: 2;
+}
+svg text {
+  font-size: 30px;
+}
+.node text {
+  fill: #c9ced5;
+}
+.node .t {
+  fill: #fff;
+  font-size: 36px;
+  font-weight: 600;
+}
+table {
+  border-collapse: collapse;
+  font-size: 32px;
+}
+th,
+td {
+  padding: 17px 30px 17px 0;
+  border-bottom: 2px solid #10111430;
+  text-align: left;
+}
+th {
+  font-weight: 600;
+}
+td:first-child {
+  font-weight: 600;
+}
+.us td {
+  padding-left: 0;
+  color: #7a4a00;
+  font-size: 40px;
+  font-weight: 600;
+}
+.four {
+  left: 130px;
+  width: 1660px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 62px 110px;
+  font-size: 35px;
+}
+.four b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 52px;
+}
+.four code {
+  display: block;
+  margin-top: 16px;
+  color: #ffc24a;
+  font-size: 29px;
+}
