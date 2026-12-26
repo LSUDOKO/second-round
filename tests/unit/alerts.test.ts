@@ -112,6 +112,19 @@ test("a chat with two addresses gets three a day in all, and a silent Telegram i
   expect(answering[0]?.text).toContain("a token called native, made by");
 });
 
+test("people who got enough today do not use up a visit for the others", async () => {
+  const [storage, sent] = [memory(), telegram()];
+  for (let chat = 1; chat <= 12; chat++) await hear(storage, chat, ANA, none);
+  // Ten in each visit, so everyone has had their three after six.
+  for (const contract of ["A", "A", "B", "B", "C", "C"]) {
+    await alertWaiting(storage, settings, contract, table, stuck(10n, "no account"));
+  }
+  expect(sent.length).toBe(36);
+  await hear(storage, 13, ANA, none);
+  await alertWaiting(storage, settings, "D", table, stuck(10n, "no account"));
+  expect(sent.slice(36).map(({ chat_id }) => chat_id)).toEqual([13]);
+});
+
 test("a failed message is tried again, and a person who blocked the bot is forgotten", async () => {
   const storage = memory();
   await hear(storage, 7, ANA, none);

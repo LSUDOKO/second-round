@@ -1,6 +1,15 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { Account, Asset, Keypair, Operation, type Transaction } from "@stellar/stellar-sdk";
-import { server, signerOf, submit } from "../../src/lib/network";
+import {
+  Account,
+  Asset,
+  Keypair,
+  Operation,
+  type Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
+import { type AssembledTransaction, SentTransaction } from "@stellar/stellar-sdk/contract";
+import { PASSPHRASE, server, signerOf, submit } from "../../src/lib/network";
+import { send } from "../../src/lib/repayment";
 
 const fetching = spyOn(globalThis, "fetch");
 afterEach(() => fetching.mockReset());
@@ -76,4 +85,41 @@ test("a transaction that may have landed is never called a failure", async () =>
   await expect(submit(sender, [pay], [other])).rejects.toMatchObject(maybe);
   account.mockRestore();
   poll.mockRestore();
+});
+
+test("the same holds for a contract call, such as creating a repayment or a deposit", async () => {
+  const key = Keypair.random();
+  const signed = new TransactionBuilder(new Account(key.publicKey(), "1"), {
+    fee: "100",
+    networkPassphrase: PASSPHRASE,
+  })
+    .addOperation(Operation.bumpSequence({ bumpTo: "2" }))
+    .setTimeout(60)
+    .build();
+  signed.sign(key);
+  // What the library does once a wallet has signed: it sends, then asks until there is an end.
+  const call = {
+    signed,
+    result: 0,
+    options: { server, timeoutInSeconds: 5, parseResultXdr: () => "made" },
+  } as unknown as AssembledTransaction<unknown>;
+  call.signAndSend = () => SentTransaction.init(call);
+  const rpc = (result: object) => Response.json({ jsonrpc: "2.0", id: 1, result });
+  const hash = signed.hash().toHex();
+  const end = spyOn(server, "getTransaction").mockImplementation(
+    async () => ({ status: "SUCCESS", returnValue: {} }) as never,
+  );
+  fetching.mockRejectedValueOnce(dropped).mockResolvedValueOnce(rpc({ status: "DUPLICATE", hash }));
+  expect(await send(Promise.resolve(call))).toEqual({ hash, result: "made" });
+  // The second answer can also be an error, once the first sending is final.
+  fetching.mockRejectedValueOnce(dropped).mockResolvedValueOnce(rpc({ status: "ERROR", hash }));
+  expect((await send(Promise.resolve(call))).hash).toBe(hash);
+
+  end.mockRejectedValue(dropped);
+  fetching.mockResolvedValue(rpc({ status: "PENDING", hash }));
+  await expect(send(Promise.resolve(call))).rejects.toMatchObject({
+    code: "Unconfirmed",
+    message: expect.stringContaining(`/tx/${hash}`),
+  });
+  end.mockRestore();
 });
