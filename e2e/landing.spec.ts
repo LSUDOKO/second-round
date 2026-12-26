@@ -64,7 +64,8 @@ test("without motion the page shows the last picture at once", async ({ page }) 
   await expect(page.locator(".tally")).toHaveCSS("opacity", "1");
 });
 
-test("nothing stays hidden on the way down", async ({ page }) => {
+test("nothing stays hidden on the way down", async ({ page, browserName }) => {
+  test.slow(browserName === "webkit", "Without a graphics card, WebKit draws the coin slowly");
   await page.goto("/");
   const headings = page.locator("main :is(h1, h2, h3)");
   for (const heading of await headings.all()) {

@@ -55,13 +55,10 @@ test("nothing is reported from a build without a DSN", async ({ page }) => {
 test("a page that crashes says so, and reports it", async ({ page }) => {
   const sent = await outside(page);
   await page.addInitScript(() => {
-    Object.defineProperty(Intl.NumberFormat.prototype, "format", {
-      get() {
-        throw new Error("a bug while drawing");
-      },
-    });
+    // The page's own code must fail: WebKit hides the text of an error from a test's script.
+    Object.defineProperty(Intl.NumberFormat.prototype, "format", { value: undefined });
   });
   await page.goto(`${MONITORED}/repayment/`);
   await expect(page.getByText("This page failed. Reload it to try again.")).toBeVisible();
-  await expect.poll(() => sent.map(({ body }) => body).join()).toContain("a bug while drawing");
+  await expect.poll(() => sent.map(({ body }) => body).join()).toContain("is not a function");
 });
