@@ -11,11 +11,16 @@ export function settle(debts: Debt[], payments: Payment[]): Debt[] {
     const key = `${asset} ${payTo}`;
     owedAt.set(key, (owedAt.get(key) ?? 0n) + owed);
   }
+  const passed = new Map<string, bigint>();
   return debts.map((debt) => {
     const key = `${debt.asset} ${debt.payTo}`;
     // An address can serve two people. The ledger shows one sum for both, so it is split by what
-    // each is owed.
-    const paid = ((got.get(key) ?? 0n) * debt.owed) / (owedAt.get(key) || 1n);
+    // each is owed. Everyone's part ends where the next one's begins, in the order of the list, so
+    // rounding loses nothing.
+    const upTo = (sum: bigint) => ((got.get(key) ?? 0n) * sum) / (owedAt.get(key) || 1n);
+    const before = passed.get(key) ?? 0n;
+    passed.set(key, before + debt.owed);
+    const paid = upTo(before + debt.owed) - upTo(before);
     return { ...debt, paid };
   });
 }
