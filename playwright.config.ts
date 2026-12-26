@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 const url = "http://localhost:4180";
 
@@ -8,7 +8,12 @@ export default defineConfig({
   reporter: "list",
   timeout: 90_000, // The accessibility check is slow on a busy machine.
   // PW_CHANNEL=chrome uses an installed Chrome, so nothing has to be downloaded.
-  use: { baseURL: url, channel: process.env.PW_CHANNEL },
+  // PW_DEVICE="iPhone 15" uses the size and touch of that phone, and WebKit, the engine of Safari.
+  use: {
+    ...devices[process.env.PW_DEVICE ?? ""],
+    baseURL: url,
+    channel: process.env.PW_CHANNEL,
+  },
   // Never reuses a running server, which could be showing another build.
   webServer: [
     { command: "bun --bun run preview", url },
