@@ -75,6 +75,43 @@ test("a stranger with many tables cannot flood a person, nor silence a reminder"
   expect(sent.length).toBe(4);
 });
 
+test("two rows are told as one sum, and money that waits again after a payment is new", async () => {
+  const [storage, sent] = [memory(), telegram()];
+  await hear(storage, 7, ANA, none);
+  const [row] = stuck(30_000_000n, "no trustline")[0]?.waiting ?? [];
+  const twice = [{ waiting: [row, { ...row, due: 20_000_000n }] }] as { waiting: Waiting[] }[];
+  const visit = (pools: { waiting: Waiting[] }[]) =>
+    alertWaiting(storage, settings, "A", table, pools);
+  await visit(twice);
+  await visit(twice);
+  await visit([{ waiting: [] }]);
+  await visit(stuck(10_000_000n, "full"));
+  expect(sent.map(({ text }) => text.split(" ")[0])).toEqual(["5", "1"]);
+});
+
+test("a chat with two addresses gets three a day in all, and a silent Telegram is asked once", async () => {
+  const [storage, sent] = [memory(), telegram()];
+  await hear(storage, 7, ANA, none);
+  await hear(storage, 7, BEN, none);
+  const both = {
+    ...table,
+    assets: [{ asset: "native:G", rows: [{ payTo: ANA }, { payTo: BEN }] }],
+  } as unknown as TableFile;
+  const waiting = [ANA, BEN].map((payTo) => ({ payTo, due: 10n, block: "no account" }));
+  const pools = [{ waiting }] as unknown as { waiting: Waiting[] }[];
+  fetching.mockRejectedValue(new Error("timed out"));
+  await alertWaiting(storage, settings, "Z", both, pools);
+  expect(fetching).toHaveBeenCalledTimes(1);
+  sent.length = 0;
+  const answering = telegram();
+  for (const contract of ["A", "B", "C"]) {
+    await alertWaiting(storage, settings, contract, both, pools);
+  }
+  expect(answering.length).toBe(2); // The one that failed counts.
+  // A token that calls itself native is not XLM.
+  expect(answering[0]?.text).toContain("a token called native, made by");
+});
+
 test("a failed message is tried again, and a person who blocked the bot is forgotten", async () => {
   const storage = memory();
   await hear(storage, 7, ANA, none);
@@ -107,10 +144,11 @@ test("the Comet payout: an answer at once, then one reminder 30, 7 and 1 days be
   expect(answer).toContain("2.5 BLND from the Comet payout is waiting");
   expect(answer).toContain("The payer may take it back from");
   const told: number[] = [];
-  for (; left > -3; left--) {
+  // Once an hour, like the timer, and the balance ends at some hour of the day.
+  for (left = 31.2; left > -1; left -= 1 / 24) {
     const before = sent.length;
     await remind(storage, settings, unclaimed);
-    if (sent.length > before) told.push(left);
+    if (sent.length > before) told.push(Math.round(left * 10) / 10);
   }
   expect(told).toEqual([30, 7, 1]);
 });

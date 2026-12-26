@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { contractLink, txLink } from "../../src/lib/endpoints";
 import { Save } from "../save";
-import { money } from "../tables";
+import { money, short } from "../tables";
 import type { Lead, Running as Opened } from "./tools";
 import { type Doing, Progress, Who, type Work } from "./work";
 
@@ -311,7 +311,7 @@ function Money({
         <select id="asset" value={asset} onChange={(event) => setAsset(event.target.value)}>
           {assets.map(({ asset, code }) => (
             <option key={asset} value={asset}>
-              {code}
+              {asset === "native" ? code : `${code} from ${short(asset.split(":")[1] ?? "")}`}
             </option>
           ))}
         </select>

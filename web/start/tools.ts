@@ -96,6 +96,12 @@ function exact(text: string) {
       "This table is for the main network. Repayments run on testnet only, so build one for testnet.",
     );
   }
+  const names = table.assets.map(({ asset }) => asset);
+  if (!names.length || names.length > 8 || new Set(names).size < names.length) {
+    throw new TableError("A repayment needs from 1 to 8 different assets.");
+  }
+  const empty = table.assets.find(({ rows }) => !rows.length);
+  if (empty) throw new TableError(`Nobody in this table is still owed ${empty.asset}.`);
   return table;
 }
 
@@ -190,7 +196,9 @@ export async function topUp(contract: string, who: Lead, text: string) {
 
 function mustLead(who: Lead, { lead }: Opened) {
   if (who.address !== lead) {
-    throw new TableError(`Only the lead can do this. You are signing as ${who.address}.`);
+    throw new TableError(
+      `Only the lead can do this, and you sign as ${who.address}. Sign with something else.`,
+    );
   }
 }
 

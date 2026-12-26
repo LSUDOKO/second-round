@@ -26,6 +26,7 @@ test("network trouble is told apart from bugs", () => {
   expect(code("NetworkError when attempting to fetch resource.")).toBe("NetworkDown"); // Firefox
   expect(code("Load failed")).toBe("NetworkDown"); // Safari
   expect(code("socket hang up")).toBe("NetworkDown");
+  expect(code("The socket connection was closed unexpectedly")).toBe("NetworkDown"); // Bun
   expect(code("The operation timed out.")).toBe("NetworkDown");
   expect(code("Request failed with status code 429")).toBe("NetworkBusy");
   expect(code("TRY_AGAIN_LATER")).toBe("NetworkBusy");

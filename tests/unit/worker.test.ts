@@ -1,10 +1,11 @@
 import { expect, mock, test } from "bun:test";
 import saved from "../../deployments/testnet.json";
 import { hashOf } from "../../src/lib/file";
+import { secretOf } from "../../worker/alerts";
 
 mock.module("cloudflare:workers", () => ({ DurableObject: class {} }));
 mock.module("../../deployments/second_round.wasm", () => ({ default: new ArrayBuffer(0) }));
-const { default: service, network } = await import("../../worker/index");
+const { default: service, network, Desk } = await import("../../worker/index");
 
 const text = await Bun.file("deployments/testnet-table.json").text();
 const hash = hashOf(text).toHex();
@@ -82,6 +83,19 @@ test("only a message with the right kind of secret reaches the bot", async () =>
   expect(await (await ask("/api/alerts")).answer.json()).toEqual({ bot: null });
   expect((await ask("/api/alerts", upload(9))).answer.status).toBe(405);
   expect((await ask("/api/alerts/x")).answer.status).toBe(404);
+});
+
+test("the desk itself refuses a message with another secret", async () => {
+  const desk = Object.assign(Object.create(Desk.prototype), {
+    env: { TELEGRAM_TOKEN: "123:made-up" },
+    ctx: { storage: { get: async () => undefined, put: async () => {} } },
+  }) as InstanceType<typeof Desk>;
+  const update = JSON.stringify({ message: { chat: { id: 7, type: "private" }, text: "/start" } });
+  expect((await desk.hear("a".repeat(64), update)).status).toBe(401);
+  expect(await desk.hear(secretOf("123:made-up"), update)).toMatchObject({
+    status: 200,
+    body: { method: "sendMessage", chat_id: 7 },
+  });
 });
 
 test("every other address is left to the site's own pages", async () => {

@@ -44,7 +44,19 @@ test("a lead publishes, deposits, and three people are paid @testnet", async ({ 
   await expect(page.getByText("Every payment in it would arrive today.")).toBeVisible({
     timeout: 90_000,
   });
-  await expect(page.getByLabel("How long can people object?")).toHaveValue("30");
+  const notice = page.getByLabel("How long can people object?");
+  await expect(notice).toHaveValue("30");
+  // The practice notice is never kept for another table.
+  await page.getByLabel("Who is owed what").setInputFiles("deployments/testnet-table.json");
+  await expect(notice).toHaveValue("259200", { timeout: 60_000 });
+  // Choosing the throwaway key again finds the one that holds the money.
+  const signer = page.getByText("You sign as");
+  const before = await signer.textContent();
+  await page.getByRole("button", { name: "Sign with something else" }).click();
+  await expect(page.getByLabel("With my Hana wallet")).toBeEnabled();
+  await page.getByRole("button", { name: "Make a practice table" }).click();
+  await expect(notice).toHaveValue("30", { timeout: 90_000 });
+  await expect(signer).toHaveText(before ?? "");
   await accessible(page);
   await page.getByRole("button", { name: "Create the repayment" }).click();
 
@@ -162,7 +174,7 @@ test("a table that cannot be repaid here is refused, and so is another contract 
   });
   await expect(page.getByRole("button", { name: "Deposit it" })).toHaveCount(0);
 
-  // Somebody else's repayment can take a deposit, but shows no power to change it.
+  // Anyone can deposit into somebody else's repayment. This one is locked, so nobody can change it.
   await page.goto(`/start/?contract=${saved.contract}`);
   await expect(page.getByRole("button", { name: "Deposit it" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Cancel the repayment" })).toHaveCount(0);

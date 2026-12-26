@@ -47,3 +47,33 @@ test("a person's wallet and the sender each sign once, whichever of them is the 
   }
   for (const spy of spies) spy.mockRestore();
 });
+
+test("a transaction that may have landed is never called a failure", async () => {
+  const [sender, other] = [Keypair.random(), Keypair.random()];
+  const account = spyOn(server, "getAccount").mockImplementation(
+    async (id) => new Account(id, "1"),
+  );
+  const pay = Operation.bumpSequence({ bumpTo: "2", source: other.publicKey() });
+  const rpc = (result: object) => Response.json({ jsonrpc: "2.0", id: 1, result });
+  const hash = "ab".repeat(32);
+  // The network took it, its answer was lost, and the second answer calls it a duplicate.
+  fetching
+    .mockRejectedValueOnce(dropped)
+    .mockResolvedValueOnce(rpc({ status: "DUPLICATE", hash }))
+    .mockResolvedValue(rpc({ status: "SUCCESS", latestLedger: 1 }));
+  const poll = spyOn(server, "pollTransaction").mockImplementation(
+    async () => ({ status: "SUCCESS" }) as never,
+  );
+  expect((await submit(sender, [pay], [other])).hash).toBe(hash);
+
+  // The network stopped answering after it took the transaction, or before we heard that it did.
+  const maybe = { code: "Unconfirmed", message: expect.stringMatching(/https:\S+[0-9a-f]{64}$/) };
+  poll.mockRejectedValue(dropped);
+  fetching.mockReset();
+  fetching.mockResolvedValue(rpc({ status: "PENDING", hash }));
+  await expect(submit(sender, [pay], [other])).rejects.toMatchObject(maybe);
+  fetching.mockRejectedValue(new TypeError("Failed to fetch"));
+  await expect(submit(sender, [pay], [other])).rejects.toMatchObject(maybe);
+  account.mockRestore();
+  poll.mockRestore();
+});

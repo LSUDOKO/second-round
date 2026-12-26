@@ -431,7 +431,8 @@ bun run repay renew   <contract> table.json             # keeps the records for 
   Comet incident.
 - **Not tried:** Safari itself and real phones. [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) runs the
   browser tests a second time in WebKit, the engine of Safari, with the size and touch of an iPhone 15. The Varial extension was used by hand on the live site, by someone with no
-  Stellar account. Hana was tried on testnet with [a stand-in](e2e/object.spec.ts), not with the real extension, and so was [Albedo](e2e/start.spec.ts). Returns from another chain were made with real test USDC from Arc only. The other chains on
+  Stellar account. Hana was tried on testnet with [a stand-in](e2e/object.spec.ts), not with the real extension. With the real Albedo we made
+  [this repayment](https://stellar.expert/explorer/testnet/contract/CBTO3SWJTIY7VSS4R3C5CJH65V5NAQBCB2DACFRL6F3LYCKBDWFPK3SP), and the rest of its page was tried with [a stand-in](e2e/start.spec.ts). No alert went through the real Telegram yet. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser
   wallet was tested with a stand-in, not with a real extension.
 

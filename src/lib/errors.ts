@@ -25,6 +25,8 @@ const TEXT = {
   NoObjection: "There is no such objection.",
   NetworkBusy: "The network is busy. Try again in a minute.",
   NetworkDown: "The network cannot be reached.",
+  Unconfirmed:
+    "This was sent, but the network did not say how it ended. It may have worked, so look before you try again.",
   NotFound: "Testnet has no record of this. It may have been reset.",
   CostsTooMuch: "The service does not pay this much for one call. Send it yourself.",
   Archived:
@@ -41,8 +43,10 @@ export class UserError extends Error {
   constructor(
     readonly code: Code,
     options?: ErrorOptions,
+    /** Where to look, for example. It is shown after the sentence. */
+    more = "",
   ) {
-    super(TEXT[code], options);
+    super(`${TEXT[code]} ${more}`.trim(), options);
   }
 }
 
@@ -55,7 +59,7 @@ const ERRORS: Record<string, { message: string }> = {
 
 /** Bun, Chrome, Firefox and Safari each say it their own way. */
 const OFFLINE =
-  /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|ECONNRESET|socket hang up|timed? ?out|\b50[234]\b/i;
+  /unable to connect|fetch failed|failed to fetch|network ?error|load failed|ENOTFOUND|ECONNRESET|socket hang up|connection was closed|timed? ?out|\b50[234]\b/i;
 
 /** Turns known contract, network and wallet failures into a UserError, and leaves bugs alone. */
 export function explain(error: unknown): unknown {

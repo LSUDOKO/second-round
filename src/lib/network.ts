@@ -8,9 +8,9 @@ import {
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { KeypairSigner, type Signer } from "@stellar/stellar-sdk/contract";
-import { HORIZON_URL, RPC_URL } from "./endpoints";
-import { UserError } from "./errors";
+import { KeypairSigner, SentTransaction, type Signer } from "@stellar/stellar-sdk/contract";
+import { HORIZON_URL, RPC_URL, txLink } from "./endpoints";
+import { explain, UserError } from "./errors";
 
 export * from "./endpoints";
 export const PASSPHRASE = Networks.TESTNET;
@@ -29,6 +29,27 @@ server.httpClient.post = async (...request) => {
     }
   }
 };
+
+const sendTransaction = server.sendTransaction.bind(server);
+server.sendTransaction = async (tx) => {
+  const sent = await sendTransaction(tx);
+  // If the first answer was lost, the second says "duplicate", or an error once it is final.
+  const known =
+    sent.status === "DUPLICATE" ||
+    (sent.status === "ERROR" && (await server.getTransaction(sent.hash)).status !== "NOT_FOUND");
+  return known ? { ...sent, status: "PENDING", errorResult: undefined } : sent;
+};
+
+/** What to say when a signed transaction may be on its way, but the network stopped answering. */
+export function unconfirmed(error: unknown, hash: string): unknown {
+  const { SendFailed, TransactionStillPending } = SentTransaction.Errors;
+  if (error instanceof SendFailed) return error; // The network answered, and did not take it.
+  const known = explain(error);
+  const lost =
+    error instanceof TransactionStillPending ||
+    (known instanceof UserError && ["NetworkDown", "NetworkBusy"].includes(known.code));
+  return lost ? new UserError("Unconfirmed", { cause: error }, txLink(hash)) : error;
+}
 
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -50,6 +71,7 @@ export const clientOptions = (source?: Source) => ({
   fee: MAX_FEE,
   ...(source && {
     publicKey: signerOf(source).address,
+    address: signerOf(source).address,
     signTransaction: signerOf(source),
   }),
 });
@@ -78,15 +100,20 @@ export async function submit(
   tx.signatures.push(...theirs, ...(await signaturesFrom(sender, tx)));
   tx.sign(...cosigners);
 
-  let sent = await server.sendTransaction(tx);
+  const hash = tx.hash().toHex();
+  const lost = (error: unknown) => {
+    throw unconfirmed(error, hash);
+  };
+  let sent = await server.sendTransaction(tx).catch(lost);
   for (let tries = 0; sent.status === "TRY_AGAIN_LATER" && tries < 8; tries++) {
     await sleep(3000);
-    sent = await server.sendTransaction(tx);
+    sent = await server.sendTransaction(tx).catch(lost);
   }
   if (sent.status === "TRY_AGAIN_LATER") throw new UserError("NetworkBusy");
   if (sent.status === "ERROR") throw new Error("Rejected", { cause: sent.errorResult });
-  const done = await server.pollTransaction(sent.hash, { attempts: 60 });
-  if (done.status !== "SUCCESS") throw new Error(`Transaction ${sent.hash} ${done.status}`);
+  const done = await server.pollTransaction(hash, { attempts: 60 }).catch(lost);
+  if (done.status === "NOT_FOUND") throw new UserError("Unconfirmed", {}, txLink(hash));
+  if (done.status !== "SUCCESS") throw new Error(`Transaction ${hash} ${done.status}`);
   const left = tx.operations.findIndex(({ type }) => type === "createClaimableBalance");
   return {
     hash: sent.hash,
