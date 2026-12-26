@@ -13,6 +13,7 @@ import "./site.css";
 const PAGES = [
   ["/look-up/", "Look up"],
   ["/try/", "Try it"],
+  ["/start/", "Start one"],
   ["/claim/", "Claim"],
   ["/repayment/", "Repayment"],
   ["/return/", "Return"],

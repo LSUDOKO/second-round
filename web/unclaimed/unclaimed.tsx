@@ -4,9 +4,10 @@ import { PUBLIC_HORIZON_URL } from "../../src/lib/endpoints";
 import type { Step } from "../../src/lib/story";
 import { wrong } from "../address";
 import vault from "../art/vault.webp";
-import { SignerChoice } from "../signer";
+import { ANY_ADDRESS, SignerChoice } from "../signer";
 import { money, short } from "../tables";
 import { Intro, mount } from "../ui";
+import { WALLETS, type Wallet } from "../wallets";
 
 type Reading =
   { state: "loading" } | { state: "failed" } | { state: "ready"; balances: Unclaimed[]; at: Date };
@@ -197,7 +198,7 @@ const BUTTON: Record<Phase, string> = {
 
 function Practice() {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [wallet, setWallet] = useState(false);
+  const [wallet, setWallet] = useState<Wallet>();
   const [steps, setSteps] = useState<Step[]>([]);
   const [problem, setProblem] = useState("");
   const sign = useRef(() => {});
@@ -214,7 +215,7 @@ function Practice() {
       return setPhase("failed");
     }
     try {
-      const visitor = wallet ? await tools.varial() : tools.throwaway();
+      const visitor = wallet ? await tools.wallet(wallet) : tools.throwaway();
       const ready = () =>
         new Promise<void>((resolve) => {
           sign.current = () => {
@@ -247,7 +248,14 @@ function Practice() {
           else if (!busy) start();
         }}
       >
-        <SignerChoice legend="How will you sign?" wallet={wallet} choose={setWallet} busy={busy} />
+        <SignerChoice
+          wallets={WALLETS}
+          about={ANY_ADDRESS}
+          legend="How will you sign?"
+          wallet={wallet}
+          choose={setWallet}
+          busy={busy}
+        />
         <div className="go">
           <button type="submit" aria-disabled={phase === "running"}>
             {BUTTON[phase]}
