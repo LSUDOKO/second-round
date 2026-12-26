@@ -83,6 +83,7 @@ export default defineConfig({
         page(""),
         page("look-up/"),
         page("try/"),
+        page("start/"),
         page("claim/"),
         page("repayment/"),
         page("check/"),

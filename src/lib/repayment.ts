@@ -1,17 +1,9 @@
-import {
-  Asset,
-  type Keypair,
-  Operation,
-  rpc,
-  StrKey,
-  scValToNative,
-  type xdr,
-} from "@stellar/stellar-sdk";
+import { Asset, Operation, rpc, StrKey, xdr } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, SignAuthEntry } from "@stellar/stellar-sdk/contract";
 import { Client } from "../generated/client";
 import { explain, UserError } from "./errors";
 import { hashOf, parseTable, TableError, type TableFile, toAsset, toJson } from "./file";
-import { clientOptions, contractId, server, submit } from "./network";
+import { clientOptions, contractId, type Source, server, signerOf, submit } from "./network";
 import { buildTable, type Row } from "./table";
 
 /** The network limits event size, which allows 66 rows. This leaves room for long asset codes. */
@@ -44,7 +36,7 @@ const toImport = ({ asset, rows }: Pool) => {
   };
 };
 
-export const connect = (contractId: string, source?: Keypair) =>
+export const connect = (contractId: string, source?: Source) =>
   new Client({ ...clientOptions(source), contractId });
 
 const same = (a: Uint8Array, b: Uint8Array) =>
@@ -118,9 +110,20 @@ export const commitment = (table: TableFile) => ({
   imports: toPools(table).map(toImport),
 });
 
+/** Puts the code on the network, unless it is there already, and returns its hash. */
+async function upload(source: Source, wasm: Uint8Array): Promise<Uint8Array> {
+  const hash = hashOf(wasm);
+  const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
+  const { entries, latestLedger } = await server.getLedgerEntries(key);
+  if ((entries[0]?.liveUntilLedgerSeq ?? 0) <= latestLedger) {
+    await submit(source, [Operation.uploadContractWasm({ wasm })]);
+  }
+  return hash;
+}
+
 /** Publishes a table. Deposits are refused until `notice` seconds have passed. */
 export async function create(
-  lead: Keypair,
+  lead: Source,
   table: TableFile,
   wasm: Uint8Array,
   terms: { returnTo: string; notice: bigint; budgetPeriod: bigint },
@@ -129,12 +132,12 @@ export async function create(
   if (table.assets.some(({ asset }) => asset.split(":")[1] === terms.returnTo)) {
     throw new TableError("The return address issues one of the tokens. Choose another address.");
   }
-  const upload = await submit(lead, [Operation.uploadContractWasm({ wasm })]);
+  const wasmHash = await upload(lead, wasm);
   const { hash, result } = await send(
     Client.deploy(
       {
         setup: {
-          lead: lead.publicKey(),
+          lead: signerOf(lead).address,
           return_to: terms.returnTo,
           xlm: contractId(Asset.native()),
           notice: terms.notice,
@@ -142,7 +145,7 @@ export async function create(
         },
         ...commitment(table),
       },
-      { ...clientOptions(lead), wasmHash: scValToNative(upload.value as never) as Uint8Array },
+      { ...clientOptions(lead), wasmHash },
     ),
   );
   return { client: result, hash };

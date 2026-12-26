@@ -2,6 +2,10 @@
 
 For the person leading a recovery. Everything here runs on testnet.
 
+You can do steps 3 and 4 [on the site](https://second-round.adoranto737.workers.dev/start/) with a wallet: publish, share the
+link, replace or cancel during the notice period, deposit, and add XLM. Try it there with the practice table first. The commands
+below do the same, and also answer objections, count money that was sent straight to the contract, and renew records.
+
 ## 1. Write down who is owed what
 
 `debts.csv` has one line per person and asset. Leave `pay_to` empty to pay the claimant directly.

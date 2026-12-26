@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Step } from "../../src/lib/story";
 import coin from "../art/coin.webp";
-import { SignerChoice } from "../signer";
+import { ANY_ADDRESS, SignerChoice } from "../signer";
 import { money } from "../tables";
 import { Bar, Intro, Key, mount } from "../ui";
-import type { Wallet } from "../wallets";
+import { WALLETS, type Wallet } from "../wallets";
 
 type Chapter = { title: string; steps: Step[] };
 type Phase = "idle" | "running" | "sign" | "done" | "failed";
@@ -88,6 +88,8 @@ function Try() {
       >
         <SignerChoice
           legend="How will you sign as Dee?"
+          wallets={WALLETS}
+          about={ANY_ADDRESS}
           wallet={wallet}
           choose={setWallet}
           busy={busy}

@@ -47,7 +47,7 @@ export function check(table: string, source: string): Report {
   };
 }
 
-function read(text: string) {
+export function read(text: string) {
   try {
     return parseTable(text);
   } catch (error) {

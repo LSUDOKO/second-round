@@ -190,8 +190,8 @@ function Ready({ table, records, hash, assets, notes, matchesComet }: Made) {
         <dd className="mono whole">{hash}</dd>
         <dt>Next</dt>
         <dd>
-          Publish both files, so that people can check them. On testnet,{" "}
-          <code>bun run repay create table.json</code> makes the repayment.
+          Publish both files, so that people can check them. If the table is for testnet,{" "}
+          <a href="/start/">start the repayment</a> with it.
         </dd>
       </dl>
       <Safe table={table} />

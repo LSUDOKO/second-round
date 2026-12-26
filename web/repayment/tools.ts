@@ -10,6 +10,7 @@ import { fromJson, type Published } from "../tables";
 export { describe } from "../wallet";
 
 export type Opened = {
+  lead: string;
   table: Published;
   fileHash: string;
   locksAt: Date;
@@ -19,12 +20,13 @@ export type Opened = {
   pools: Awaited<ReturnType<typeof readState>>;
 };
 
-/** Checks a repayment the way a claim does, then reads who is still waiting. */
-export async function open(contract: string): Promise<Opened> {
-  const text = await sharedTable(contract);
+/** Checks a repayment the way a claim does, then reads who is still waiting. Without a table file it asks for the one that was shared. */
+export async function open(contract: string, given?: string): Promise<Opened> {
+  const text = given ?? (await sharedTable(contract));
   const { client, config, table } = await checkRepayment(contract, text, await wasm());
   const [pools, budget] = await Promise.all([readState(contract, table), client.budget()]);
   return {
+    lead: `${config.lead}`,
     table: fromJson(text),
     fileHash: config.file_hash.toHex(),
     locksAt: new Date(Number(config.locks_at) * 1000),
