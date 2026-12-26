@@ -31,11 +31,26 @@ On 26 December 2026 an outside review confirmed four problems. None was in the r
 | `bun run verify` did not check who got the USDC that came from Arc | It checks the 6, 3 and 1 USDC against the separate calculator. `src/cli/verify.ts` |
 | When one address serves several people, rounding could lose the smallest unit of a payment | The parts add up to the payment. `tests/unit/settle.test.ts` |
 
+## Found before the start page and the alerts were merged
+
+On 26 December 2026 an AI reviewer who had not seen the work read the new wallet, start page and alerts. It found no way to steal
+money, forge a message to the bot or read its token. We checked its 12 findings in the code and fixed them. The main ones:
+
+| What could happen | Now |
+|---|---|
+| The network took a transaction but its answer was lost, and the page called it a failure. A second press could deposit twice, or make a second repayment | A repeated answer counts as taken. If the end is unknown, the message says so and links to the transaction. `tests/unit/network.test.ts` |
+| After practising, a real table kept the notice period of 30 seconds | Each new file starts at 3 days. `e2e/start.spec.ts` |
+| The last reminder about the Comet payout came about 5 hours before the payer could take it back, not a day | The timer looks once an hour. `tests/unit/alerts.test.ts` |
+| Someone who was paid and then got stuck again with less was not told | A payment that arrived is forgotten, so the next one is new. `tests/unit/alerts.test.ts` |
+| A token could call itself XLM in a message, and a slow Telegram could hold up payments for minutes | Its code and issuer are named as such, and a visit stops at the first silence. `tests/unit/alerts.test.ts` |
+| A lead who chose the wrong wallet had to reload the page | They can choose again, and a throwaway key is kept while the page is open. `e2e/start.spec.ts` |
+
 ## Known, and not fixed
 
 - Someone who shares 20 repayments can push others out of our service's list. See [SECURITY.md](../SECURITY.md#what-nothing-here-stops).
 - Someone who objects from many new accounts all the time can get in the way of others. An answer to an objection does not
   prove which text it answers. Both are in [DESIGN.md](DESIGN.md#objections), and a full fix needs a new objections contract.
+- A stranger can use up the three alerts a chat gets in a day, so a real one comes later. See [DESIGN.md](DESIGN.md#alerts).
 - `cargo audit` lists two holes in packages that only the contract's test tools use. They are not in the deployed code.
 
 ## Tried against the contract, without success

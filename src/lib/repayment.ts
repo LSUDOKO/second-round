@@ -3,7 +3,15 @@ import type { AssembledTransaction, SignAuthEntry } from "@stellar/stellar-sdk/c
 import { Client } from "../generated/client";
 import { explain, UserError } from "./errors";
 import { hashOf, parseTable, TableError, type TableFile, toAsset, toJson } from "./file";
-import { clientOptions, contractId, type Source, server, signerOf, submit } from "./network";
+import {
+  clientOptions,
+  contractId,
+  type Source,
+  server,
+  signerOf,
+  submit,
+  unconfirmed,
+} from "./network";
 import { buildTable, type Row } from "./table";
 
 /** The network limits event size, which allows 66 rows. This leaves room for long asset codes. */
@@ -169,8 +177,9 @@ export async function send<T>(
   pending: Promise<AssembledTransaction<T>>,
   payer?: Payer,
 ): Promise<{ hash: string; result: T }> {
+  let tx: AssembledTransaction<T> | undefined;
   try {
-    const tx = await pending;
+    tx = await pending;
     read(tx);
     if (payer) {
       const call = tx.built?.operations[0];
@@ -181,7 +190,7 @@ export async function send<T>(
     const sent = await tx.signAndSend();
     return { hash: sent.sendTransactionResponse?.hash ?? "", result: sent.result };
   } catch (error) {
-    throw explain(error);
+    throw explain(tx?.signed ? unconfirmed(error, tx.signed.hash().toHex()) : error);
   }
 }
 

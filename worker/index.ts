@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import wasm from "../deployments/second_round.wasm";
+import { readUnclaimed } from "../src/comet/unclaimed";
 import { explain, UserError } from "../src/lib/errors";
 import { hashOf, TableError } from "../src/lib/file";
 import { submit } from "../src/lib/network";
@@ -93,12 +94,23 @@ export class Desk extends DurableObject<Env> {
     }
     const { chat, text } = JSON.parse(update).message ?? {};
     if (chat?.type !== "private" || typeof text !== "string") return { status: 200, body: {} };
-    const reply = await hear(this.ctx.storage, chat.id, text);
+    const reply = await hear(this.ctx.storage, chat.id, text, () => this.unclaimed());
     const body = { method: "sendMessage", chat_id: chat.id, text: reply };
     return { status: 200, body: { ...body, link_preview_options: { is_disabled: true } } };
   }
 
-  /** Once a day: money on the main network that may soon be taken back. */
+  /** The list for everyone who writes within five minutes, so that nobody can make us read it often. */
+  private unclaimed(): ReturnType<typeof readUnclaimed> {
+    if (!this.list || this.list.until < Date.now()) {
+      const read = readUnclaimed();
+      this.list = { read, until: Date.now() + 300_000 };
+      read.catch(() => (this.list = undefined));
+    }
+    return this.list.read;
+  }
+  private list?: { read: ReturnType<typeof readUnclaimed>; until: number };
+
+  /** Once an hour: money on the main network that may soon be taken back. */
   async remind(): Promise<void> {
     await this.alerts(() => remind(this.ctx.storage, this.env));
   }

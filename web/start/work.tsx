@@ -17,6 +17,8 @@ export function useWork() {
   const [steps, setSteps] = useState<Step[]>([]);
   const [asking, setAsking] = useState(false);
   const sign = useRef(() => {});
+  /** Kept while the page is open, because its money and its repayment would be lost with it. */
+  const throwaway = useRef<Lead>(undefined);
   const running = useRef(false);
 
   const ready = () =>
@@ -41,7 +43,8 @@ export function useWork() {
     if (tools) {
       const who = async () => {
         if (me) return me;
-        const found = await tools.lead(wallet, ready);
+        const found = (!wallet && throwaway.current) || (await tools.lead(wallet, ready));
+        if (!wallet) throwaway.current = found;
         setMe(found);
         return found;
       };
@@ -57,17 +60,32 @@ export function useWork() {
     return !failed;
   };
 
-  return { wallet, setWallet, me, busy, problem, steps, asking, sign, run };
+  /** Asks again who signs. */
+  const change = () => !running.current && setMe(undefined);
+
+  return { wallet, setWallet, me, change, busy, problem, steps, asking, sign, run };
 }
 export type Work = ReturnType<typeof useWork>;
 
-/** Who signs. It cannot change once the page has used it, because the money is in that account. */
+/** Who signs, and a way to choose again. */
 export function Who({ work, legend }: { work: Work; legend: string }) {
   if (work.me) {
     return (
-      <p>
-        You sign as <span className="mono whole">{work.me.address}</span>
-      </p>
+      <div>
+        <p>
+          You sign as <span className="mono whole">{work.me.address}</span>
+        </p>
+        <p>
+          <button
+            type="button"
+            className="plain"
+            aria-disabled={Boolean(work.busy)}
+            onClick={work.change}
+          >
+            Sign with something else
+          </button>
+        </p>
+      </div>
     );
   }
   return (
@@ -83,6 +101,7 @@ export function Who({ work, legend }: { work: Work; legend: string }) {
 }
 
 export function Progress({ work: { busy, problem, steps, asking, sign } }: { work: Work }) {
+  const [link] = /https:\S+$/.exec(problem) ?? [];
   return (
     <>
       {steps.length > 0 && (
@@ -106,7 +125,8 @@ export function Progress({ work: { busy, problem, steps, asking, sign } }: { wor
       )}
       {problem && (
         <p role="alert" className="problem">
-          {problem}
+          {link ? problem.slice(0, -link.length) : problem}
+          {link && <a href={link}>See the transaction</a>}
         </p>
       )}
     </>

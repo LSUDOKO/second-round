@@ -24,6 +24,8 @@ const MOST = 500;
 const EACH = 5;
 /** Anyone can put an address in a table of their own, so a stranger could cause messages. */
 const A_DAY = 3;
+/** Payments wait while messages are sent, so each visit sends only a few. */
+const A_VISIT = 10;
 /** Days before the payer may take a balance back. */
 const REMIND = [1, 7, 30];
 const DAY = 86_400_000;
@@ -49,7 +51,7 @@ async function telegram<T>(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(5_000),
     });
     const { result } = await response.json();
     return { status: response.status, result };
@@ -138,42 +140,63 @@ export async function hear(
   return `${start}\n\n${now}\n\n${end}`;
 }
 
-/** Sends a message, unless this chat got enough today, and remembers what it said. */
+const mine = (one: Alert, { chat, address }: Alert) => one.chat === chat && one.address === address;
+const today = (one: Alert, day: string) => (one.today?.day === day ? one.today.count : 0);
+
+/** Reads the list again each time, because someone may have written to the bot in between. */
+async function change(
+  storage: Storage,
+  whose: Alert,
+  how: (one: Alert) => Alert,
+): Promise<Alert[]> {
+  const list = await all(storage);
+  await storage.put(
+    "alerts",
+    list.map((one) => (mine(one, whose) ? how(one) : one)),
+  );
+  return list;
+}
+
+/**
+ * Sends a message, unless this chat got enough today, and remembers what it said. Returns whether
+ * Telegram answers at all: if not, the caller stops, because payments wait for it.
+ */
 async function tell(
   storage: Storage,
   settings: Settings,
-  { chat, address }: Alert,
+  whose: Alert,
   about: string,
   value: string,
   text: string,
   most = Number.POSITIVE_INFINITY,
-) {
+): Promise<boolean> {
+  const { chat } = whose;
   const day = new Date().toISOString().slice(0, 10);
-  const change = async (how: (one: Alert) => Alert) => {
-    // Read again each time, because someone may have written to the bot in between.
-    const list = await all(storage);
-    const same = (one: Alert) => one.chat === chat && one.address === address;
-    await storage.put(
-      "alerts",
-      list.map((one) => (same(one) ? how(one) : one)),
-    );
-    return list.find(same);
-  };
-  const count = ({ today }: Alert) => (today?.day === day ? today.count : 0);
+  const list = await all(storage);
+  const theirs = list.filter((one) => one.chat === chat);
+  if (!theirs.some((one) => mine(one, whose))) return true; // They wrote /stop just now.
+  if (theirs.reduce((sum, one) => sum + today(one, day), 0) >= most) return true;
   // Counted first, so that a send that fails half way cannot repeat for ever.
-  const before = await change((one) => ({ ...one, today: { day, count: count(one) + 1 } }));
-  if (!before || count(before) >= most) return;
+  await change(storage, whose, (one) => ({
+    ...one,
+    today: { day, count: today(one, day) + 1 },
+  }));
   const { status } = await telegram(settings, "sendMessage", {
     chat_id: chat,
     text,
     link_preview_options: { is_disabled: true },
   });
-  if (status === 403) return drop(storage, chat); // They blocked the bot.
-  if (status !== 200) return console.error(`Telegram did not take a message: ${status}`);
-  await change((one) => ({
-    ...one,
-    told: Object.fromEntries([...Object.entries(one.told), [about, value]].slice(-20)),
-  }));
+  if (status === 200) {
+    await change(storage, whose, (one) => ({
+      ...one,
+      told: Object.fromEntries([...Object.entries(one.told), [about, value]].slice(-20)),
+    }));
+  } else if (status === 403) {
+    await drop(storage, chat); // They blocked the bot.
+  } else {
+    console.error(`Telegram did not take a message: ${status}`);
+  }
+  return status > 0 && status !== 429 && status < 500;
 }
 
 const OPEN =
@@ -199,17 +222,32 @@ export async function alertWaiting(
   table: TableFile,
   pools: { waiting: Waiting[] }[],
 ): Promise<void> {
+  let left = A_VISIT;
   for (const [i, { waiting }] of pools.entries()) {
-    const code = table.assets[i]?.asset.split(":")[0]?.replace("native", "XLM");
-    for (const { payTo, due, block } of waiting) {
-      if (!block) continue;
-      const about = `${contract} ${i}`;
-      for (const one of await all(storage)) {
-        if (one.address !== payTo || due <= toUnits(one.told[about] ?? "0")) continue;
-        // Nothing the lead wrote goes in, because a stranger can be the lead.
-        const text = `${fromUnits(due)} ${code} is waiting for ${short(payTo)} on testnet. This is test money.\n\n${FIX[block]}\n\n${SITE_URL}/claim/?contract=${contract}\n\n${NEVER}`;
-        await tell(storage, settings, one, about, fromUnits(due), text, A_DAY);
+    const { asset = "", rows = [] } = table.assets[i] ?? {};
+    const people = new Set(rows.map(({ payTo }) => payTo));
+    const about = `${contract} ${i}`;
+    for (const one of await all(storage)) {
+      if (!people.has(one.address)) continue;
+      // One address can stand in several rows.
+      const stuck = waiting.filter(({ payTo, block }) => block && payTo === one.address);
+      const due = stuck.reduce((sum, row) => sum + row.due, 0n);
+      const told = one.told[about];
+      if (!due && told) {
+        // It arrived. Whatever waits after this is new.
+        await change(storage, one, ({ told: { [about]: _, ...told }, ...rest }) => ({
+          ...rest,
+          told,
+        }));
       }
+      const [first] = stuck;
+      if (!first?.block || due <= toUnits(told ?? "0")) continue;
+      if (left-- === 0) return; // The rest are told on the next visit.
+      // Nothing the lead wrote goes in but the name of the token, because a stranger can be the lead.
+      const [code, issuer] = asset.split(":");
+      const money = issuer ? `of a token called ${code}, made by ${short(issuer)},` : "XLM";
+      const text = `${fromUnits(due)} ${money} is waiting for ${short(one.address)} on testnet. This is test money.\n\n${FIX[first.block]}\n\n${SITE_URL}/claim/?contract=${contract}\n\n${NEVER}`;
+      if (!(await tell(storage, settings, one, about, fromUnits(due), text, A_DAY))) return;
     }
   }
 }
@@ -229,7 +267,7 @@ export async function remind(
       const last = Number(one.told[balance.id] ?? Number.POSITIVE_INFINITY);
       if (one.address !== balance.to || last <= step) continue;
       const text = `${describe(balance)}\n\n${HOW}\n\n${NEVER}`;
-      await tell(storage, settings, one, balance.id, `${step}`, text);
+      if (!(await tell(storage, settings, one, balance.id, `${step}`, text))) return;
     }
   }
 }

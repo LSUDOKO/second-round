@@ -12,8 +12,8 @@
   },
   "rules": [{ "type": "Data", "globs": ["**/*.wasm"] }],
   "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
-  // Once a day the service reminds people of money that may soon be taken back.
-  "triggers": { "crons": ["23 13 * * *"] },
+  // Once an hour the service reminds people of money that may soon be taken back.
+  "triggers": { "crons": ["23 * * * *"] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }

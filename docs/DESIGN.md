@@ -95,13 +95,16 @@ table before it locks. The repayment does not know about it, so a mistake there 
 The bot writes only when a person has to do something. Money that can arrive by itself arrives by itself.
 
 - For repayments on testnet, the visit that delivers also looks for people who are blocked. It writes once for each new amount.
-- For the Comet payout, a timer runs once a day and writes 30, 7 and 1 days before the payer may take a balance back.
+- For the Comet payout, a timer looks once an hour and writes 30, 7 and 1 days before the payer may take a balance back.
 - Telegram was chosen because a link can carry an address, so asking for alerts is one press. Email would need a paid sender
   and a way to prove who owns an address.
-- Anyone can publish a table with someone else's address in it. So nothing that a lead wrote is in a message, and at most three
-  messages a day come from repayments.
+- Anyone can publish a table with someone else's address in it. So of a lead's words only the token's
+  code is in a message, called "a token called", and a chat gets at most three messages a day about repayments. A stranger
+  could use up those three, and the message about a real repayment then comes a day later. Reminders about the Comet payout
+  are not limited by that.
+- Each visit sends at most ten messages and stops at the first one that Telegram does not answer, because payments wait for it.
 - The list has room for 500 addresses, 5 for each chat.
-- A failure at Telegram is logged without the token and never stops a payment.
+- A failure at Telegram is logged without the token. It can hold up the next visit by a few seconds, not a payment that was made.
 
 ## What the prototypes showed
 

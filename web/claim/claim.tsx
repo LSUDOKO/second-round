@@ -200,7 +200,10 @@ function Found({ query: { address, contract }, found, cancelled, signing, collec
             </div>
           ),
         )}
-      {address.startsWith("G") && <Alerts address={address} />}
+      {address.startsWith("G") &&
+        found.some(({ debts, index }) => debts.rows[index]?.payTo === address) && (
+          <Alerts address={address} />
+        )}
       {signing.state === "signing" && (
         <p>
           Approve it in {signing.wallet}. You sign once for everything. If one asset is refused, it

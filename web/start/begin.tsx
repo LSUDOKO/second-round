@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from "react";
-import { money } from "../tables";
+import { money, short } from "../tables";
 import type { Reviewed } from "./tools";
 import { Progress, Who, type Work } from "./work";
 
 const PRACTICE = "30";
+const USUAL = "259200";
 
 /** Checks a table, and publishes it as a new contract. */
 export function Begin({
@@ -14,13 +15,14 @@ export function Begin({
   created: (contract: string, text: string) => void;
 }) {
   const [found, setFound] = useState<Reviewed>();
-  const [terms, setTerms] = useState({ returnTo: "", notice: "259200", days: "180" });
+  const [terms, setTerms] = useState({ returnTo: "", notice: USUAL, days: "180" });
   const set = (key: keyof typeof terms) => (event: { target: { value: string } }) =>
     setTerms({ ...terms, [key]: event.target.value });
   const busy = Boolean(work.busy);
 
   const choose = (text: () => Promise<string>) => {
     setFound(undefined);
+    setTerms({ ...terms, notice: USUAL }); // Never the practice one, which locks in 30 seconds.
     work.run("Checking the table and every account in it.", async ({ tools }) =>
       setFound(await tools.review(await text())),
     );
@@ -86,7 +88,7 @@ export function Begin({
             >
               <option value={PRACTICE}>30 seconds, only to practise</option>
               <option value="86400">1 day</option>
-              <option value="259200">3 days</option>
+              <option value={USUAL}>3 days</option>
               <option value="604800">7 days</option>
               <option value="1209600">14 days</option>
             </select>
@@ -143,7 +145,12 @@ function Table({ table, warnings, xlm }: Reviewed) {
         <tbody>
           {table.assets.map(({ asset, code, rows, owed }) => (
             <tr key={asset}>
-              <th scope="row">{code}</th>
+              <th scope="row">
+                {code}{" "}
+                <small className="mono">
+                  {asset.includes(":") && short(asset.split(":")[1] ?? "")}
+                </small>
+              </th>
               <td data-label="People">{rows.length}</td>
               <td data-label="Still owed">{money(owed)}</td>
             </tr>
