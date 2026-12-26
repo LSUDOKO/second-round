@@ -6,7 +6,8 @@ import { checkCode } from "../../src/lib/repayment";
 import { sponsored } from "../../src/lib/shared";
 import { type Person, personWith } from "../../src/lib/story";
 import { sharedTable, wasm } from "../shared-table";
-import { varial } from "../wallet";
+import { open as wallet } from "../wallet";
+import type { Wallet } from "../wallets";
 
 export { describe } from "../wallet";
 
@@ -29,8 +30,8 @@ export async function open(contract: string): Promise<Opened> {
 }
 
 /** The visitor's wallet, or a new testnet account that stands in for a victim. */
-export async function speaker(kind: "varial" | "throwaway"): Promise<Person> {
-  if (kind === "varial") return varial();
+export async function speaker(name?: Wallet): Promise<Person> {
+  if (name) return wallet(name);
   const key = Keypair.random();
   await server.fundAddress(key.publicKey());
   return personWith(key);

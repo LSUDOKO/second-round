@@ -2,6 +2,10 @@
 
 For the person leading a recovery. Everything here runs on testnet.
 
+You can do steps 3 and 4 [on the site](https://second-round.adoranto737.workers.dev/start/) with a wallet: publish, share the
+link, replace or cancel during the notice period, deposit, and add XLM. Try it there with the practice table first. The commands
+below do the same, and also answer objections, count money that was sent straight to the contract, and renew records.
+
 ## 1. Write down who is owed what
 
 `debts.csv` has one line per person and asset. Leave `pay_to` empty to pay the claimant directly.
@@ -91,6 +95,11 @@ Running it twice is safe: the second run pays nothing.
 You can also leave this to a machine. Once `repay share` has put the table online, our service looks at the
 repayment again and again and pays whoever can be paid, also someone who opens a trustline later. It looks after the
 20 repayments that were shared last, and visits each of them about every five minutes. `bun run repay watch <contract> table.json` does the same from your own computer.
+
+**To send alerts on Telegram** from your own copy of the service, make a bot with [@BotFather](https://t.me/BotFather) and give
+its token to the service: `bunx wrangler@4.177.0 secret put TELEGRAM_TOKEN`. The service then tells Telegram where to send messages, the first
+time someone opens `/api/alerts`. It uses the address in `SITE_URL` in `src/lib/endpoints.ts`. Without a token, the pages do
+not offer alerts. If the token leaks, revoke it at @BotFather and set the new one.
 
 **When the money is on another chain**, it has to be USDC, and the repayment has to owe USDC. Whoever holds it opens
 `/return/`, chooses the chain and sends it with a browser wallet. If someone else has to finish it, they paste the

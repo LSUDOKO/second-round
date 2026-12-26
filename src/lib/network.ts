@@ -8,9 +8,9 @@ import {
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { KeypairSigner, type Signer } from "@stellar/stellar-sdk/contract";
-import { HORIZON_URL, RPC_URL } from "./endpoints";
-import { UserError } from "./errors";
+import { KeypairSigner, SentTransaction, type Signer } from "@stellar/stellar-sdk/contract";
+import { HORIZON_URL, RPC_URL, txLink } from "./endpoints";
+import { explain, UserError } from "./errors";
 
 export * from "./endpoints";
 export const PASSPHRASE = Networks.TESTNET;
@@ -30,6 +30,27 @@ server.httpClient.post = async (...request) => {
   }
 };
 
+const sendTransaction = server.sendTransaction.bind(server);
+server.sendTransaction = async (tx) => {
+  const sent = await sendTransaction(tx);
+  // If the first answer was lost, the second says "duplicate", or an error once it is final.
+  const known =
+    sent.status === "DUPLICATE" ||
+    (sent.status === "ERROR" && (await server.getTransaction(sent.hash)).status !== "NOT_FOUND");
+  return known ? { ...sent, status: "PENDING", errorResult: undefined } : sent;
+};
+
+/** What to say when a signed transaction may be on its way, but the network stopped answering. */
+export function unconfirmed(error: unknown, hash: string): unknown {
+  const { SendFailed, TransactionStillPending } = SentTransaction.Errors;
+  if (error instanceof SendFailed) return error; // The network answered, and did not take it.
+  const known = explain(error);
+  const lost =
+    error instanceof TransactionStillPending ||
+    (known instanceof UserError && ["NetworkDown", "NetworkBusy"].includes(known.code));
+  return lost ? new UserError("Unconfirmed", { cause: error }, txLink(hash)) : error;
+}
+
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** The most a transaction may cost, in stroops. Unused resource fees are refunded. */
@@ -37,48 +58,62 @@ const MAX_FEE = "10000000";
 
 export const contractId = (asset: Asset) => asset.contractId(PASSPHRASE);
 
+/** Who signs a transaction and pays its fee: a key, or a person's own wallet. */
+export type Source = Keypair | Signer;
+export const signerOf = (source: Source): Signer =>
+  "signTransaction" in source ? source : new KeypairSigner(source, PASSPHRASE);
+
 /** Options for a generated client. Without a `source` it can only read. */
-export const clientOptions = (source?: Keypair) => ({
+export const clientOptions = (source?: Source) => ({
   rpcUrl: RPC_URL,
   server,
   networkPassphrase: PASSPHRASE,
   fee: MAX_FEE,
   ...(source && {
-    publicKey: source.publicKey(),
-    signTransaction: new KeypairSigner(source, PASSPHRASE),
+    publicKey: signerOf(source).address,
+    address: signerOf(source).address,
+    signTransaction: signerOf(source),
   }),
 });
 
 /** Sends classic operations, or one contract operation, and waits until they are final. */
 export async function submit(
-  source: Keypair,
+  source: Source,
   operations: xdr.Operation[] | ReturnType<typeof Operation.payment>[],
   cosigners: Keypair[] = [],
   wallet?: Signer,
   records?: xdr.SorobanTransactionData,
 ): Promise<{ hash: string; value?: xdr.ScVal; claimableBalance?: string }> {
-  const builder = new TransactionBuilder(await server.getAccount(source.publicKey()), {
+  const sender = signerOf(source);
+  const builder = new TransactionBuilder(await server.getAccount(sender.address), {
     fee: MAX_FEE,
     networkPassphrase: PASSPHRASE,
-  }).setTimeout(120);
+  }).setTimeout(wallet || sender === source ? 300 : 120); // A person needs time to read.
   for (const operation of operations) builder.addOperation(operation);
   if (records) builder.setSorobanData(records);
   let tx = builder.build();
   if (records || tx.operations[0]?.type === "invokeHostFunction")
     tx = await server.prepareTransaction(tx);
   // The wallet goes first. Whatever it returns, only this exact transaction is signed and sent.
-  if (wallet) tx.signatures.push(...(await signaturesFrom(wallet, tx)));
-  tx.sign(source, ...cosigners);
+  // Each is given it without the other's signature, which would come back a second time.
+  const theirs = wallet ? await signaturesFrom(wallet, tx) : [];
+  tx.signatures.push(...theirs, ...(await signaturesFrom(sender, tx)));
+  tx.sign(...cosigners);
 
-  let sent = await server.sendTransaction(tx);
+  const hash = tx.hash().toHex();
+  const lost = (error: unknown) => {
+    throw unconfirmed(error, hash);
+  };
+  let sent = await server.sendTransaction(tx).catch(lost);
   for (let tries = 0; sent.status === "TRY_AGAIN_LATER" && tries < 8; tries++) {
     await sleep(3000);
-    sent = await server.sendTransaction(tx);
+    sent = await server.sendTransaction(tx).catch(lost);
   }
   if (sent.status === "TRY_AGAIN_LATER") throw new UserError("NetworkBusy");
   if (sent.status === "ERROR") throw new Error("Rejected", { cause: sent.errorResult });
-  const done = await server.pollTransaction(sent.hash, { attempts: 60 });
-  if (done.status !== "SUCCESS") throw new Error(`Transaction ${sent.hash} ${done.status}`);
+  const done = await server.pollTransaction(hash, { attempts: 60 }).catch(lost);
+  if (done.status === "NOT_FOUND") throw new UserError("Unconfirmed", {}, txLink(hash));
+  if (done.status !== "SUCCESS") throw new Error(`Transaction ${hash} ${done.status}`);
   const left = tx.operations.findIndex(({ type }) => type === "createClaimableBalance");
   return {
     hash: sent.hash,

@@ -1,15 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 import wasm from "../deployments/second_round.wasm";
+import { readUnclaimed } from "../src/comet/unclaimed";
 import { explain, UserError } from "../src/lib/errors";
 import { hashOf, TableError } from "../src/lib/file";
 import { submit } from "../src/lib/network";
 import { BATCH, checkRepayment, type Payer } from "../src/lib/repayment";
 import { countArrived } from "../src/lib/returns";
-import { sendWaiting } from "../src/lib/state";
+import { readState, sendWaiting } from "../src/lib/state";
+import { alertWaiting, botName, hear, remind, type Settings, secretOf, wanted } from "./alerts";
 import { account, pay } from "./fees";
 import { patrol, watch } from "./patrol";
 
-type Env = {
+type Env = Settings & {
   DESK: { getByName(name: string): Desk };
   ASSETS: { fetch(request: Request): Promise<Response> };
   LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -56,8 +58,61 @@ export class Desk extends DurableObject<Env> {
       const found = await countArrived(contract, table, payer);
       // One transaction for each asset, so that a visit stays short.
       const sent = await sendWaiting(contract, table, payer, BATCH);
+      await this.alerts(async () => {
+        if (!(await wanted(this.ctx.storage, table))) return;
+        const pools = await readState(contract, table);
+        await alertWaiting(this.ctx.storage, this.env, contract, table, pools);
+      });
       return found.length + sent.length ? "paid" : "quiet";
     });
+  }
+
+  /** A failure here must not hold up a payment. */
+  private async alerts(work: () => Promise<void>): Promise<void> {
+    if (!this.env.TELEGRAM_TOKEN) return;
+    await work().catch((thrown: unknown) => {
+      const error = explain(thrown);
+      if (!(error instanceof UserError)) console.error(error);
+    });
+  }
+
+  /** The bot that people can ask for alerts, if there is one. */
+  async bot(): Promise<string | undefined> {
+    this.setup ??= botName(this.ctx.storage, this.env);
+    const name = await this.setup;
+    // A failure is tried again, but not for everyone who opens a page.
+    if (!name) setTimeout(() => (this.setup = undefined), 60_000);
+    return name;
+  }
+  private setup?: Promise<string | undefined>;
+
+  /** Answers someone who wrote to the bot. Telegram takes the reply from our answer. */
+  async hear(secret: string, update: string): Promise<Answer> {
+    const { TELEGRAM_TOKEN } = this.env;
+    if (!TELEGRAM_TOKEN || secret !== secretOf(TELEGRAM_TOKEN)) {
+      return { status: 401, body: { error: "Only Telegram can use this address." } };
+    }
+    const { chat, text } = JSON.parse(update).message ?? {};
+    if (chat?.type !== "private" || typeof text !== "string") return { status: 200, body: {} };
+    const reply = await hear(this.ctx.storage, chat.id, text, () => this.unclaimed());
+    const body = { method: "sendMessage", chat_id: chat.id, text: reply };
+    return { status: 200, body: { ...body, link_preview_options: { is_disabled: true } } };
+  }
+
+  /** The list for everyone who writes within five minutes, so that nobody can make us read it often. */
+  private unclaimed(): ReturnType<typeof readUnclaimed> {
+    if (!this.list || this.list.until < Date.now()) {
+      const read = readUnclaimed();
+      this.list = { read, until: Date.now() + 300_000 };
+      read.catch(() => (this.list = undefined));
+    }
+    return this.list.read;
+  }
+  private list?: { read: ReturnType<typeof readUnclaimed>; until: number };
+
+  /** Once an hour: money on the main network that may soon be taken back. */
+  async remind(): Promise<void> {
+    await this.alerts(() => remind(this.ctx.storage, this.env));
   }
 
   /** Pays the fee of one call. */
@@ -112,7 +167,8 @@ export function network(ip: string): string {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const [, api, kind, id = ""] = new URL(request.url).pathname.split("/");
-    if (api !== "api" || !(kind === "tables" || (kind === "fees" && !id))) {
+    const known = kind === "tables" || (!id && ["fees", "alerts", "telegram"].includes(kind ?? ""));
+    if (api !== "api" || !known) {
       return env.ASSETS.fetch(request); // the 404 page
     }
     const desk = env.DESK.getByName("testnet");
@@ -127,8 +183,19 @@ export default {
         },
       });
     }
+    if (kind === "alerts" && request.method === "GET") {
+      return json({ status: 200, body: { bot: (await desk.bot()) ?? null } });
+    }
     if (request.method !== (kind === "tables" ? "PUT" : "POST")) {
       return refuse(405, "This address does not do that.");
+    }
+    if (kind === "alerts") return refuse(405, "This address does not do that.");
+    if (kind === "telegram") {
+      // Telegram writes for everyone from a few addresses, so they are not limited.
+      const secret = request.headers.get("x-telegram-bot-api-secret-token") ?? "";
+      const short = Number(request.headers.get("content-length") ?? MAX_BYTES) < 100_000;
+      if (secret.length !== 64 || !short) return refuse(401, "Only Telegram can use this address.");
+      return json(await desk.hear(secret, await request.text()));
     }
     const key = network(request.headers.get("cf-connecting-ip") ?? "");
     if (!(await env.LIMIT.limit({ key })).success) {
@@ -139,5 +206,9 @@ export default {
     }
     const text = await request.text();
     return json(await (kind === "fees" ? desk.pay(text) : desk.save(id, text)));
+  },
+
+  async scheduled(_: unknown, env: Env): Promise<void> {
+    await env.DESK.getByName("testnet").remind();
   },
 };

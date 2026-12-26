@@ -1,10 +1,11 @@
 import { expect, mock, test } from "bun:test";
 import saved from "../../deployments/testnet.json";
 import { hashOf } from "../../src/lib/file";
+import { secretOf } from "../../worker/alerts";
 
 mock.module("cloudflare:workers", () => ({ DurableObject: class {} }));
 mock.module("../../deployments/second_round.wasm", () => ({ default: new ArrayBuffer(0) }));
-const { default: service, network } = await import("../../worker/index");
+const { default: service, network, Desk } = await import("../../worker/index");
 
 const text = await Bun.file("deployments/testnet-table.json").text();
 const hash = hashOf(text).toHex();
@@ -21,6 +22,11 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
     save: async (contract: string) => {
       stored.push(contract);
       return { status: 200, body: { hash } };
+    },
+    bot: async () => undefined,
+    hear: async (secret: string, update: string) => {
+      stored.push(secret, update);
+      return { status: 200, body: {} };
     },
   };
   const env = {
@@ -59,6 +65,37 @@ test("a call to pay for is passed on, within the same limits", async () => {
   expect((await ask("/api/fees", post(9))).stored).toEqual([text]);
   expect((await ask("/api/fees", post(9), false)).stored).toEqual([]);
   expect((await ask("/api/fees")).answer.status).toBe(405);
+});
+
+test("only a message with the right kind of secret reaches the bot", async () => {
+  const secret = "a".repeat(64);
+  const post = (value: string, size = 9) => ({
+    method: "POST",
+    body: "{}",
+    headers: { "x-telegram-bot-api-secret-token": value, "content-length": `${size}` },
+  });
+  expect((await ask("/api/telegram", post(secret), false)).stored).toEqual([secret, "{}"]);
+  for (const bad of [post(""), post("guess"), post(secret, 100_000)]) {
+    const { answer, stored } = await ask("/api/telegram", bad);
+    expect([answer.status, stored]).toEqual([401, []]);
+  }
+  expect((await ask("/api/telegram")).answer.status).toBe(405);
+  expect(await (await ask("/api/alerts")).answer.json()).toEqual({ bot: null });
+  expect((await ask("/api/alerts", upload(9))).answer.status).toBe(405);
+  expect((await ask("/api/alerts/x")).answer.status).toBe(404);
+});
+
+test("the desk itself refuses a message with another secret", async () => {
+  const desk = Object.assign(Object.create(Desk.prototype), {
+    env: { TELEGRAM_TOKEN: "123:made-up" },
+    ctx: { storage: { get: async () => undefined, put: async () => {} } },
+  }) as InstanceType<typeof Desk>;
+  const update = JSON.stringify({ message: { chat: { id: 7, type: "private" }, text: "/start" } });
+  expect((await desk.hear("a".repeat(64), update)).status).toBe(401);
+  expect(await desk.hear(secretOf("123:made-up"), update)).toMatchObject({
+    status: 200,
+    body: { method: "sendMessage", chat_id: 7 },
+  });
 });
 
 test("every other address is left to the site's own pages", async () => {
