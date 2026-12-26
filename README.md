@@ -315,7 +315,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 55, and 13 more on testnet | The site, keyboard use, accessibility |
+| Browser tests | 55, and 13 more on testnet | The site, keyboard use, accessibility. CI runs the 55 in Chrome, and again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims
@@ -416,7 +416,8 @@ bun run repay renew   <contract> table.json             # keeps the records for 
 - **Not done:** this is hackathon software for testnet, so do not use it with real money. There is no independent audit
   and no mainnet deployment, and no recovery team has agreed to use this. We have no connection to the teams in the
   Comet incident.
-- **Not tried:** Safari and phones. The Varial extension was used by hand on the live site, by someone with no
+- **Not tried:** Safari itself and real phones. [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) runs the
+  browser tests a second time in WebKit, the engine of Safari, with the size and touch of an iPhone 15. The Varial extension was used by hand on the live site, by someone with no
   Stellar account. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser
   wallet was tested with a stand-in, not with a real extension.
