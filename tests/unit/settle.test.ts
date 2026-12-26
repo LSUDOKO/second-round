@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Debt, parseDebts, toTable } from "../../src/lib/debts";
+import { type Debt, fromUnits, parseDebts, toTable } from "../../src/lib/debts";
 import { parseTable, toJson } from "../../src/lib/file";
 import { type Payment, readPayouts } from "../../src/lib/payouts";
 import { notes, settle, shareOf } from "../../src/lib/settle";
@@ -58,6 +58,26 @@ test("two people behind one address share what it was paid by what each is owed"
     { ...debt("BEN", 10n), payTo: "SHARED" },
   ];
   expect(settle(two, [payment("SHARED", "0.0000020")]).map(({ paid }) => paid)).toEqual([15n, 5n]);
+});
+
+test("the shares of one payment add up to it, and nobody's is more than they are owed", () => {
+  const split = (owed: bigint[], paid: bigint) => {
+    const people = owed.map((amount, i) => ({ ...debt(`P${i}`, amount), payTo: "SHARED" }));
+    return settle(people, [payment("SHARED", fromUnits(paid))]).map((one) => one.paid);
+  };
+  expect(split([10n, 10n, 10n], 20n)).toEqual([6n, 7n, 7n]);
+  for (const owed of [
+    [1n, 1n, 1n],
+    [44n, 67_198_336_486n],
+    [0n, 7n, 0n, 3n, 1n],
+  ]) {
+    const total = owed.reduce((a, b) => a + b, 0n);
+    for (const paid of [0n, 1n, 2n, total / 2n, total - 1n, total]) {
+      const parts = split(owed, paid);
+      expect(parts.reduce((a, b) => a + b, 0n)).toBe(paid);
+      expect(parts.every((part, i) => part <= (owed[i] ?? 0n))).toBe(true);
+    }
+  }
 });
 
 test("days and payers are checked before anything is read", async () => {
