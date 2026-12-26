@@ -3,11 +3,13 @@ import { txLink } from "../../src/lib/endpoints";
 import type { Transfer } from "../../src/lib/history";
 import type { Claimed } from "../../src/lib/repayment";
 import { wrong } from "../address";
+import { Alerts } from "../alerts";
 import key from "../art/key.webp";
 import { Entry } from "../entry";
 import { Save, toCsv } from "../save";
 import { money } from "../tables";
 import { Address, Intro, mount } from "../ui";
+import { WALLETS, type Wallet } from "../wallets";
 import type { Mine } from "./collect";
 
 type Query = { contract: string; table: string; address: string };
@@ -18,7 +20,7 @@ type View =
   | { state: "found"; query: Query; found: Mine[]; cancelled: boolean };
 type Signing =
   | { state: "idle" }
-  | { state: "signing" }
+  | { state: "signing"; wallet: Wallet }
   | { state: "problem"; text: string }
   | { state: "done"; claims: Claimed[] };
 
@@ -78,10 +80,10 @@ function Claim() {
     await lookUp({ contract: repayment, table, address: typed });
   };
 
-  const collect = async (query: Query, payTo: string) => {
-    setSigning({ state: "signing" });
+  const collect = async (query: Query, payTo: string, wallet: Wallet) => {
+    setSigning({ state: "signing", wallet });
     const { problem, value } = await attempt((tools) =>
-      tools.collect(query.contract, query.table, payTo),
+      tools.collect(query.contract, query.table, payTo, wallet),
     );
     if (!value) return setSigning({ state: "problem", text: problem ?? "" });
     setSigning({ state: "done", claims: value });
@@ -139,7 +141,11 @@ function Claim() {
         {view.state === "looking" && <p>Checking the contract and the table.</p>}
         {view.state === "problem" && <p className="problem">{view.text}</p>}
         {view.state === "found" && (
-          <Found {...view} signing={signing} collect={(payTo) => collect(view.query, payTo)} />
+          <Found
+            {...view}
+            signing={signing}
+            collect={(payTo, wallet) => collect(view.query, payTo, wallet)}
+          />
         )}
       </div>
     </>
@@ -148,7 +154,7 @@ function Claim() {
 
 type FoundProps = Extract<View, { state: "found" }> & {
   signing: Signing;
-  collect: (payTo: string) => void;
+  collect: (payTo: string, wallet: Wallet) => void;
 };
 
 function Found({ query: { address, contract }, found, cancelled, signing, collect }: FoundProps) {
@@ -177,21 +183,28 @@ function Found({ query: { address, contract }, found, cancelled, signing, collec
               <Address id={payTo} network="testnet" /> to collect it.
             </p>
           ) : (
-            <p key={payTo}>
-              <button
-                type="button"
-                aria-disabled={signing.state === "signing"}
-                onClick={() => signing.state !== "signing" && collect(payTo)}
-              >
-                Collect with Varial
-              </button>
-            </p>
+            <div key={payTo}>
+              <p className="buttons">
+                {WALLETS.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-disabled={signing.state === "signing"}
+                    onClick={() => signing.state !== "signing" && collect(payTo, name)}
+                  >
+                    Collect with {name}
+                  </button>
+                ))}
+              </p>
+              <p className="hint">Freighter is now called Varial, so use the first one for it.</p>
+            </div>
           ),
         )}
+      {address.startsWith("G") && <Alerts address={address} />}
       {signing.state === "signing" && (
         <p>
-          Approve it in Varial. You sign once for everything. If one asset is refused, Varial asks
-          again for each of the others.
+          Approve it in {signing.wallet}. You sign once for everything. If one asset is refused, it
+          asks again for each of the others.
         </p>
       )}
       {signing.state === "problem" && (
@@ -312,7 +325,10 @@ mount(
           this money and open what is missing for it.
         </li>
         <li>The table is the one the contract was given.</li>
-        <li>Varial is on testnet, and on the account that is owed the money.</li>
+        <li>
+          Your wallet is on the account that is owed the money. Varial must also be on testnet. Hana
+          does not tell us its network, but your signature is only good on testnet.
+        </li>
       </ul>
       <p>
         Someone has to send the transaction and pay its small network fee. A service of ours does,

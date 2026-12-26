@@ -34,6 +34,28 @@ test("an address finds its money without being sent anywhere", async ({ page, ne
   expect(requests.filter((url) => url.includes("stellar-sdk"))).toEqual([]);
 });
 
+test("alerts are offered with a link to the bot, if the service has one", async ({
+  page,
+  network,
+}) => {
+  network.unclaimed = [waiting(ANA, "1.0000000")];
+  let bot: string | null = "a_bot";
+  await page.route("**/api/alerts", (route) => route.fulfill({ json: { bot } }));
+  const find = async () => {
+    await page.goto("/unclaimed/");
+    await page.getByLabel("Your Stellar address").fill(ANA);
+    await page.getByRole("button", { name: "Find my money" }).click();
+    await expect(page.locator("article")).toBeVisible();
+  };
+  await find();
+  const link = page.getByRole("link", { name: "Tell me on Telegram when money waits" });
+  await expect(link).toHaveAttribute("href", `https://t.me/a_bot?start=${ANA}`);
+  await expect(page.getByText("Telegram sees both.")).toBeVisible();
+  bot = null;
+  await find();
+  await expect(link).toHaveCount(0);
+});
+
 test("a network failure is not shown as nothing waiting", async ({ page, network }) => {
   network.down = true;
   await page.goto("/unclaimed/");

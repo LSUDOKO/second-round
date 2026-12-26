@@ -1,5 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { server } from "../../src/lib/network";
+import { Account, Asset, Keypair, Operation, type Transaction } from "@stellar/stellar-sdk";
+import { server, signerOf, submit } from "../../src/lib/network";
 
 const fetching = spyOn(globalThis, "fetch");
 afterEach(() => fetching.mockReset());
@@ -20,4 +21,29 @@ test("a network that stays down is an error, and so is a refusal", async () => {
   fetching.mockResolvedValue(new Response("", { status: 429 }));
   await server.getNetwork().catch(() => {});
   expect(fetching).toHaveBeenCalledTimes(1);
+});
+
+test("a person's wallet and the sender each sign once, whichever of them is the source", async () => {
+  const [sender, wallet, other] = [Keypair.random(), Keypair.random(), Keypair.random()];
+  const spies = [
+    spyOn(server, "getAccount").mockImplementation(async (id) => new Account(id, "1")),
+    spyOn(server, "sendTransaction").mockImplementation(
+      async () => ({ status: "PENDING", hash: "sent" }) as never,
+    ),
+    spyOn(server, "pollTransaction").mockImplementation(
+      async () => ({ status: "SUCCESS" }) as never,
+    ),
+  ];
+  const pay = Operation.payment({
+    destination: other.publicKey(),
+    asset: Asset.native(),
+    amount: "1",
+  });
+  for (const source of [sender, signerOf(sender)]) {
+    await submit(source, [pay], [other], signerOf(wallet));
+    const [tx] = (spies[1]?.mock.lastCall ?? []) as unknown as [Transaction];
+    const signed = [wallet, sender, other].map((key) => `${key.sign(tx.hash())}`);
+    expect(tx.signatures.map(({ signature }) => `${signature.toBytes()}`)).toEqual(signed);
+  }
+  for (const spy of spies) spy.mockRestore();
 });

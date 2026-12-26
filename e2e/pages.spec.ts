@@ -5,6 +5,7 @@ const PAGES = [
   "/",
   "/look-up/",
   "/try/",
+  "/start/",
   "/claim/",
   "/repayment/",
   "/repayment/?table=comet",
