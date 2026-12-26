@@ -2,7 +2,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import wasmUrl from "../../deployments/second_round.wasm?url";
 import { type Person, personWith, runStory, type Say } from "../../src/lib/story";
 
-export { describe, varial } from "../wallet";
+export { describe, open as wallet } from "../wallet";
 
 export const throwaway = (): Person => personWith(Keypair.random());
 

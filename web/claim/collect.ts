@@ -16,7 +16,8 @@ import { sponsored } from "../../src/lib/shared";
 import { readAccount } from "../chain";
 import { wasm } from "../shared-table";
 import { type Debts, fromJson, short } from "../tables";
-import { varial, WalletProblem } from "../wallet";
+import { open, WalletProblem } from "../wallet";
+import type { Wallet } from "../wallets";
 
 export { sharedTable } from "../shared-table";
 export { describe } from "../wallet";
@@ -67,18 +68,19 @@ export async function lookUp(contract: string, tableText: string, address: strin
   return { found, cancelled: config.cancelled };
 }
 
-/** Asks Varial to sign for `payTo`, and collects everything that is due to it. */
+/** Asks the wallet to sign for `payTo`, and collects everything that is due to it. */
 export async function collect(
   contract: string,
   tableText: string,
   payTo: string,
+  wallet: Wallet,
 ): Promise<Claimed[]> {
   // Checked again here, so that no path reaches the wallet without it.
   const { table } = await checkRepayment(contract, tableText, await wasm());
-  const { address, signAuthEntry } = await varial();
+  const { address, signAuthEntry } = await open(wallet);
   if (address !== payTo) {
     throw new WalletProblem(
-      `Varial is using ${short(address)}, but this money is for ${short(payTo)}. Choose that account in Varial and try again.`,
+      `${wallet} is using ${short(address)}, but this money is for ${short(payTo)}. Choose that account in ${wallet} and try again.`,
     );
   }
   // The person may have no account, so someone else must send the transaction.

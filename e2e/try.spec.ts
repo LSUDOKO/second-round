@@ -26,3 +26,13 @@ test("a whole repayment on the real testnet @testnet", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   console.log(await page.locator('.story a[href*="/contract/"]').getAttribute("href"));
 });
+
+test("a wallet that is not there is named, and nothing starts", async ({ page }) => {
+  await page.goto("/try/");
+  for (const name of ["Varial", "Hana"]) {
+    await page.getByLabel(`With my ${name} wallet`).check();
+    await page.getByRole("button", { name: /^Start/ }).click();
+    await expect(page.getByRole("alert")).toContainText(`${name} is not available`);
+  }
+  await expect(page.locator(".story a")).toHaveCount(0);
+});

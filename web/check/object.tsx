@@ -3,6 +3,7 @@ import saved from "../../deployments/objections.json";
 import { txLink } from "../../src/lib/endpoints";
 import type { Person } from "../../src/lib/story";
 import { Address } from "../ui";
+import { WALLETS, type Wallet } from "../wallets";
 import type { Opened } from "./speak";
 
 const load = () =>
@@ -46,12 +47,12 @@ export function Objections() {
     setSent("");
     attempt("Reading the repayment.", (tools) => show(tools, contract.trim()));
   };
-  const speak = (kind: "varial" | "throwaway") =>
+  const speak = (wallet?: Wallet) =>
     attempt(
-      kind === "varial" ? "Approve it in Varial." : "Opening a test account, then sending.",
+      wallet ? `Approve it in ${wallet}.` : "Opening a test account, then sending.",
       async (tools) => {
         const id = opened?.contract ?? "";
-        const who = await tools.speaker(kind);
+        const who = await tools.speaker(wallet);
         const { hash } = await tools.say(id, who, text);
         setMe(who);
         setSent(hash);
@@ -105,14 +106,21 @@ export function Objections() {
             aria-invalid={bytes > MAX_BYTES}
           />
           <p className="buttons">
-            <button type="button" aria-disabled={Boolean(busy)} onClick={() => speak("varial")}>
-              Object with Varial
-            </button>
+            {WALLETS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-disabled={Boolean(busy)}
+                onClick={() => speak(name)}
+              >
+                Object with {name}
+              </button>
+            ))}
             <button
               type="button"
               className="second"
               aria-disabled={Boolean(busy)}
-              onClick={() => speak("throwaway")}
+              onClick={() => speak()}
             >
               Object with a test account
             </button>

@@ -382,7 +382,7 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
-  before Varial opens. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
+  before your wallet opens. You can sign with Varial, which was called Freighter, or with Hana. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
 - **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
   button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
   would get next.
@@ -424,7 +424,7 @@ bun run repay renew   <contract> table.json             # keeps the records for 
   Comet incident.
 - **Not tried:** Safari itself and real phones. [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) runs the
   browser tests a second time in WebKit, the engine of Safari, with the size and touch of an iPhone 15. The Varial extension was used by hand on the live site, by someone with no
-  Stellar account. Returns from another chain were made with real test USDC from Arc only. The other chains on
+  Stellar account. Hana was tried on testnet with [a stand-in](e2e/object.spec.ts), not with the real extension. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser
   wallet was tested with a stand-in, not with a real extension.
 
