@@ -27,7 +27,8 @@ balance is taken back.
 | People still owed | 570 | 488 |
 | Amount still owed | 35,989,916.21 | 474,755.63 |
 
-- The payer can take back an unclaimed balance 182 days after it was made.
+- The payer can take back an unclaimed balance 182 days after it was made. It still counts as paid, unless the table is
+  built after that. `bun run taken-back` calculates that case: 455,670.01 BLND and 5,353.28 USDC of catch-up. It has not happened.
 - 63 BLND rows and 46 USDC rows got nothing. Each was due less than 0.01, so the catch-up here is tiny.
 - Two payout addresses serve two people each. The ledger shows one sum for both, so we split it by what
   each is owed.

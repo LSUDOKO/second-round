@@ -36,18 +36,19 @@
 <section class="dark">
   <h1 class="at" style="left:130px;top:150px;width:860px;font-size:330px;line-height:.9;color:#ffc24a">106</h1>
   <p class="at big" style="left:130px;top:500px;width:760px">of 113 payments that could not be delivered are still waiting, two months later.</p>
-  <p class="at" style="left:130px;top:730px;width:760px;font-size:32px;color:#c9ced5">On Stellar, you cannot receive a token before you open a trustline for it. The payer can take this money back after 182 days.</p>
+  <p class="at" style="left:130px;top:700px;width:760px;font-size:32px;color:#c9ced5">On Stellar, you cannot receive a token before you open a trustline for it. Our table counts these payments as already paid. The payer can take this money back after 182 days. It would still count as paid, unless the table is built after that.</p>
   <img class="at" style="left:1060px;top:170px;width:740px" src="../../web/art/vault.webp" alt="A glass safe with gold coins that nobody collected">
   <p class="at src" style="left:130px;top:968px">Live: <a href="https://second-round.adoranto737.workers.dev/unclaimed/">second-round.adoranto737.workers.dev/unclaimed</a></p>
 </section>
 
 <section class="pearl">
   <h1 class="at" style="left:130px;top:120px;width:1660px;font-size:116px">When more money comes back, the work starts again</h1>
-  <div class="at three" style="top:560px">
+  <div class="at three" style="top:510px">
     <p><b>A new list</b>Someone subtracts the first payment for every person, and everyone has to trust the list again.</p>
-    <p><b>Skipped people fall behind</b>Whoever got nothing in round one shares the new money with those who did.</p>
+    <p><b>Some cannot receive</b>Without a trustline, the next payment fails again. In Comet this matters more than the rule for skipped people, which moves under 1 BLND there.</p>
     <p><b>An operator decides</b>One team chooses who is paid, how much and when, every time.</p>
   </div>
+  <p class="at src" style="left:130px;top:930px;width:1660px">Calculated, not something that happened: if the payer first took back the 89 uncollected BLND balances, the rule would send the first 455,670 BLND of new money almost entirely to those people. <b>bun run taken-back</b></p>
 </section>
 
 <section class="dark">
@@ -129,7 +130,7 @@
     <p><b>Does it work?</b>A whole repayment on testnet in about two minutes, with no key.<code>bun run demo</code></p>
     <p><b>Is it new?</b>The rule remembers. It is 24 lines, worked out twice by code that shares nothing.<code>contracts/second-round/src/rule.rs</code></p>
     <p><b>Who needs it?</b>The 574 people in one incident on Stellar, and the team that has to pay them.<code>bun run import-comet --live</code></p>
-    <p><b>Can you build on it?</b>61 contract tests, 87 client tests, 68 browser tests. 16 of 16 planted faults were noticed.<code>bun run mutants</code></p>
+    <p><b>Can you build on it?</b>61 contract tests, more than 85 client tests, 68 browser tests. 16 of 16 planted faults were noticed.<code>bun run mutants</code></p>
   </div>
 </section>
 

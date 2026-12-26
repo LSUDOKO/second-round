@@ -59,7 +59,7 @@ skipped are brought level first. Someone with no Stellar account signs once and 
 | Live site | [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev) |
 | Try a repayment, no wallet needed | [/try](https://second-round.adoranto737.workers.dev/try/) |
 | Pitch deck, 15 slides | [docs/pitch-deck.pdf](docs/pitch-deck.pdf) |
-| White paper, 9 pages | [docs/whitepaper.pdf](docs/whitepaper.pdf) |
+| White paper, 10 pages | [docs/whitepaper.pdf](docs/whitepaper.pdf) |
 | Main contract on testnet | [CBJERH52...YW3WQ4](https://stellar.expert/explorer/testnet/contract/CBJERH52G4AP6GH6IZZOVCAARJL2Y6UAF46GUUTZRZIJNQX52BYW3WQ4) |
 | Design and known limits | [docs/DESIGN.md](docs/DESIGN.md) |
 | Our own security review | [docs/REVIEW.md](docs/REVIEW.md) |
@@ -88,6 +88,7 @@ repays four people on testnet over two recoveries, and prints a link for every t
 | Compare the saved runs on testnet with this code | `bun run verify` | Bun |
 | Bring test USDC back from Arc Testnet | `bun run cross-chain` | Bun |
 | Read the real incident from the ledger again | `bun run import-comet --live` | Bun |
+| Calculate what the rule would do if uncollected balances were taken back | `bun run taken-back` | Bun |
 | Run the site at http://localhost:4180 | `bun run build && bun run preview` | Bun |
 | Run every check that needs no network | `bun run check` | Rust, which `rustup` installs at the pinned version |
 
@@ -140,9 +141,30 @@ Three things go wrong here, and none of them is about finding the money:
 
 1. **The work starts again.** Another payment needs a new list. Someone subtracts the first payment for each person and each
    asset, and everyone has to trust the new list as much as the first.
-2. **People who could not receive fall behind.** On Stellar an account must exist and must have opened a trustline before it
+2. **People who cannot receive are hard to pay.** On Stellar an account must exist and must have opened a trustline before it
    can hold a token. 113 payments were left as claimable balances for this reason. The payer can take them back after 182 days.
+   The next payment meets the same accounts again.
 3. **An operator stays in the middle.** Whoever posts the lists decides who is paid, how much and when.
+
+**What Second Round would change in Comet.** The rule that brings skipped people level first moves almost nothing there. The 113
+payments count as already paid, because that money was set aside for those people. The whole catch-up in
+[`table.json`](data/comet/table.json) is about 0.097 BLND in 64 of 570 rows and 0.078 USDC in 47 of 488 rows, as
+`bun run import-comet` prints. What helps in Comet is the rest: the table remembers round one, new money is shared by
+what is still owed, and people with no trustline can be paid.
+
+A balance that the payer takes back still counts as paid, unless the table is built after that. After the lock it
+cannot be corrected.
+
+**Calculated, not something that happened:** suppose the payer takes back the 89 BLND and 17 USDC balances that nobody has collected,
+and makes the table after that. Those people then got nothing in round one, and the catch-up is 455,670.01 BLND
+and 5,353.28 USDC. `bun run taken-back` prints what an example deposit would give each group:
+
+| Example deposit | Who | With the rule | Shared only by what is still owed |
+|---|---|---|---|
+| 1,000,000 BLND | 89 people whose balance was taken back | 465,506.82 | 30,348.39 |
+| | 481 other people | 534,493.18 | 969,651.61 |
+| 10,000 USDC | 17 people whose balance was taken back | 5,476.46 | 373.81 |
+| | 471 other people | 4,523.54 | 9,626.19 |
 
 **When money comes back, it is often only a part.** Of [272 large crypto thefts](https://czb.com/en/hacks/recovery.html) in one public database, money came
 back in 57. In 31 of those 57, it was less than half. Recovery in steps has a history too: when the Nomad bridge reopened after its 2022 exploit, it gave users
@@ -292,7 +314,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 | Kind | Count | What they cover |
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
-| Client and service tests | 87 | Tables, fees, delivery, error messages, the separate calculator |
+| Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
 | Browser tests | 55, and 13 more on testnet | The site, keyboard use, accessibility |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
