@@ -4,6 +4,7 @@ import coin from "../art/coin.webp";
 import { SignerChoice } from "../signer";
 import { money } from "../tables";
 import { Bar, Intro, Key, mount } from "../ui";
+import type { Wallet } from "../wallets";
 
 type Chapter = { title: string; steps: Step[] };
 type Phase = "idle" | "running" | "sign" | "done" | "failed";
@@ -22,7 +23,7 @@ const BUTTON: Record<Phase, string> = {
 
 function Try() {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [wallet, setWallet] = useState(false);
+  const [wallet, setWallet] = useState<Wallet>();
   const [address, setAddress] = useState("");
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [problem, setProblem] = useState("");
@@ -55,7 +56,7 @@ function Try() {
       return;
     }
     try {
-      const visitor = wallet ? await player.varial() : player.throwaway();
+      const visitor = wallet ? await player.wallet(wallet) : player.throwaway();
       setAddress(visitor.address);
       const ready = () =>
         new Promise<void>((resolve) => {

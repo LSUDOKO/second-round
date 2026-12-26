@@ -113,7 +113,7 @@ A batch does fail as a whole if someone adds a trustline between simulation and 
 | Site | Vite and React, static files | It reads the network directly |
 | Service | One Cloudflare Worker with one Durable Object | It keeps tables by hash, pays fees, and delivers with an alarm. Nothing has to trust it, and the site works without it |
 | Client | `@stellar/stellar-sdk` 17.4.0 with generated bindings | |
-| Wallet | `@stellar/varial-sdk` alone | It signed for an address with no account. A multi-wallet kit added 402 packages and 642 MB to every install |
+| Wallets | `@stellar/varial-sdk`, and Hana through what it puts in the page | Both can sign one call that someone else sends, which a person with no XLM needs. A multi-wallet kit added 402 packages and 642 MB to every install |
 | Errors | Sentry, off unless a DSN is set | Expected errors are not sent. Addresses, keys and signatures are removed first |
 
 We considered OpenZeppelin's Stellar distributor. It records "claimed" as yes or no per row, so it cannot pay in rounds, and its published version needs an older SDK.
