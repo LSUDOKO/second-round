@@ -436,7 +436,9 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 ### A second round, done two ways
 
 Merkl's side comes from its own documentation, read on 26 December 2026. "Not found" means that we did not find it in the pages
-listed in [its index](https://docs.merkl.xyz/llms.txt).
+listed in [its index](https://docs.merkl.xyz/llms.txt). An airdrop on Stellar was not found either:
+[the page about Stellar](https://docs.merkl.xyz/merkl-mechanisms/non-evm/stellar) lists other campaign types, so the steps below
+come from the general airdrop page.
 
 | | With a new Merkl list | With this contract |
 |---|---|---|
