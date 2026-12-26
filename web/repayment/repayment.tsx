@@ -119,6 +119,10 @@ function Comet({ url }: { url: string }) {
         in <a href={`${REPO}/data/comet/payments.json`}>the payments read from the ledger</a> on 23
         December 2026 (UTC). <a href="/unclaimed/">See the ones still waiting now</a>.
       </p>
+      <p>
+        This table counts all 113 as paid. If the payer takes one back, it still counts as paid,
+        unless the table is built again after that. Once a table is locked, nobody can correct it.
+      </p>
       {!table && <p role="status">Loading the table.</p>}
       {table === "failed" && (
         <p role="alert" className="problem">

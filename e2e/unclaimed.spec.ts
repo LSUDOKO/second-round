@@ -18,6 +18,9 @@ test("an address finds its money without being sent anywhere", async ({ page, ne
   page.on("request", (request) => requests.push(request.url() + (request.postData() ?? "")));
   await page.goto("/unclaimed/");
   await expect(page.getByText("1, for 1 address")).toBeVisible();
+  await expect(
+    page.getByText("counts them as paid, even if the payer takes one back"),
+  ).toBeVisible();
 
   await page.getByLabel("Your Stellar address").fill(ANA.toLowerCase());
   await page.getByRole("button", { name: "Find my money" }).click();

@@ -285,6 +285,11 @@ mount(
         After the Comet exploit, 113 payments could not be sent straight to the person. Each was
         left on the ledger as a claimable balance. These are the ones still waiting.
       </p>
+      <p>
+        <a href="/repayment/?table=comet">Our table for the incident</a> counts them as paid, even
+        if the payer takes one back later. Only a table built after that would count it as owed
+        again.
+      </p>
     </Intro>
     <p className="notice">
       <strong>This is real money, and this page only reads it.</strong> Others made the payout, and
