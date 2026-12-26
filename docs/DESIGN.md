@@ -46,7 +46,7 @@ due = floor(catch_up * min(N, C) / C)
 
 A part with a zero denominator is zero. A payment is `due` minus what this contract already sent to that row.
 
-**Catch-up goes first.** Some people were skipped in round one, usually because they could not receive. Without this step, new money meant for them is spread over everyone. The importer sets `catch_up = max(0, floor(level * owed) - prior)`, where `level` is the published share that round one reached.
+**Catch-up goes first.** If round one skipped someone, or paid them less than the others, this step brings them level. Without it, new money meant for them is spread over everyone. It hardly matters in the Comet table, where undelivered payments count as paid: the whole catch-up is about 0.097 BLND and 0.078 USDC (`bun run import-comet`). `bun run taken-back` calculates how that changes if the payer takes those balances back first. The importer sets `catch_up = max(0, floor(level * owed) - prior)`, where `level` is the published share that round one reached.
 
 ## The table
 
@@ -133,7 +133,7 @@ Ostium and Trevee repaid people in rounds on other chains, so rounds are not a n
 
 - The table is only as honest as the lead who publishes it.
 - An issuer can freeze a token held by any address, including the contract. If it enabled clawback, it can take tokens back. Rows delivered first are then paid in full and later ones wait. `deposit` refuses to refill the gap, but tokens sent straight to the contract fill it.
-- The contract cannot see payments made elsewhere. An open claimable balance is imported as paid, and listed.
+- The contract cannot see payments made elsewhere. An open claimable balance is imported as paid, and listed. If the payer takes it back later, it still counts as paid, unless the table is built after that.
 - If the table file is lost, nobody can prove a row. It is committed, attached to a release, and its hash is stored on-chain.
 - A stolen payee key means a stolen payout.
 - The contract accepts a notice period of one second. Read `config` before you trust a repayment: the notice, the lead and the return address.

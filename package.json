@@ -22,6 +22,7 @@
     "safety": "bun src/cli/safety.ts",
     "mutants": "bun scripts/mutants.ts",
     "import-comet": "bun src/cli/import-comet.ts",
+    "taken-back": "bun src/cli/taken-back.ts",
     "generate": "stellar-js generate --wasm deployments/second_round.wasm --output-dir target/client --contract-name second-round --overwrite && cp target/client/src/*.ts src/generated/ && stellar-js generate --wasm deployments/objections.wasm --output-dir target/objections --contract-name objections --overwrite && mkdir -p src/generated/objections && cp target/objections/src/*.ts src/generated/objections/",
     "dev": "vite --configLoader native",
     "build": "vite build --configLoader native",

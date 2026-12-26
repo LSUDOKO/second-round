@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { toIncident } from "../../src/comet/entitlements";
+import { ifTakenBack } from "../../src/comet/taken-back";
 import { problems } from "../../src/lib/check";
 import { parseDebts, toCsv, toTable } from "../../src/lib/debts";
 import { parseTable, toJson } from "../../src/lib/file";
@@ -67,5 +68,19 @@ test("the payout rule and the separate calculator agree on every Comet row", asy
       expect(sum <= more && more - sum <= BigInt(rows.length) * 2n).toBe(true);
       if (more === left) expect(sum).toBe(left);
     }
+  }
+});
+
+test("if uncollected balances were taken back, the rule would bring those people level first", async () => {
+  const { table, assets } = ifTakenBack(await read("entitlements.csv").text(), payments);
+  expect(assets.map(({ missed, others }) => [missed.people, others.people])).toEqual([
+    [89, 481],
+    [17, 471],
+  ]);
+  const file = JSON.parse(toJson(table));
+  for (const [i, { catchUp, deposit, missed, others, shares: mine }] of assets.entries()) {
+    expect(mine).toEqual(shares(file, table.assets[i]?.asset ?? "", deposit));
+    expect(catchUp < deposit && missed.withRule > catchUp).toBe(true);
+    expect(missed.without < catchUp / 10n && others.without > others.withRule).toBe(true);
   }
 });

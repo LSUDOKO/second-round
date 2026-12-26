@@ -27,11 +27,14 @@ run("bun run import-comet [--live]", [0, 1], async ([flag]) => {
     const sent = payments.filter((p) => p.asset === asset);
     const waiting = sent.filter((p) => p.sent === "waiting to be claimed");
     const owed = rows.reduce((sum, row) => sum + row.owed - row.prior, 0n);
+    const behind = rows.filter((row) => row.catchUp > 0n);
+    const catchUp = behind.reduce((sum, row) => sum + row.catchUp, 0n);
     console.log(`${asset.split(":")[0]}
   payments on the ledger  ${sent.length}
   still waiting           ${waiting.length}
   people still owed       ${rows.length}
-  amount still owed       ${fromUnits(owed)}`);
+  amount still owed       ${fromUnits(owed)}
+  catch-up                ${fromUnits(catchUp)} in ${behind.length} rows`);
   }
   const found = problems(table, debts);
   for (const problem of found) console.log(`PROBLEM  ${problem}`);

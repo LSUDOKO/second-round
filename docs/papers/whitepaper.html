@@ -29,7 +29,7 @@
 <p>Three things go wrong at this point, and none of them is about finding the money.</p>
 <ol>
   <li><b>The work starts again.</b> A second payment needs a new list. Someone has to subtract the first payment, for every person and every asset, and everyone has to trust the new list as much as the first.</li>
-  <li><b>People who could not receive fall behind.</b> On Stellar an account must exist and must have opened a trustline before it can hold a token. In October, 113 payments were left as claimable balances because the receiver could not hold the token. The payer can take them back after 182 days.</li>
+  <li><b>People who cannot receive are hard to pay.</b> On Stellar an account must exist and must have opened a trustline before it can hold a token. In October, 113 payments were left as claimable balances because the receiver could not hold the token. The payer can take them back after 182 days. The next payment meets the same accounts again.</li>
   <li><b>The operator stays in the middle.</b> Whoever posts the lists decides, each time, who is paid and how much.</li>
 </ol>
 <figure>
@@ -42,6 +42,17 @@
 </svg>
 <figcaption><b>Figure 1.</b> The Comet incident, read from the ledger on 25 December 2026. Each gold dot is a payment that nobody has collected two months later.</figcaption>
 </figure>
+
+<h3>What Second Round would change in Comet</h3>
+<p>The rule that brings skipped people level first moves almost nothing there. The 113 payments count as already paid, because that money was set aside for those people. The whole catch-up in the table is about 0.097 BLND in 64 of 570 rows and 0.078 USDC in 47 of 488 rows (<code>bun run import-comet</code>). What helps in Comet is the rest: the table remembers round one, new money is shared by what is still owed, and people with no trustline can be paid. A balance that the payer takes back still counts as paid, unless the table is built after that.</p>
+<p><b>Calculated, not something that happened:</b> suppose the payer takes back the 89 BLND and 17 USDC balances that nobody has collected, and makes the table after that. The catch-up is then 455,670.01 BLND and 5,353.28 USDC. <code>bun run taken-back</code> prints what an example deposit would give each group:</p>
+<table>
+<tr><th>Example deposit</th><th>Who</th><th class="n">With the rule</th><th class="n">Only by what is still owed</th></tr>
+<tr><td>1,000,000 BLND</td><td>89 people whose balance was taken back</td><td class="n">465,506.82</td><td class="n">30,348.39</td></tr>
+<tr><td></td><td>481 other people</td><td class="n">534,493.18</td><td class="n">969,651.61</td></tr>
+<tr><td>10,000 USDC</td><td>17 people whose balance was taken back</td><td class="n">5,476.46</td><td class="n">373.81</td></tr>
+<tr><td></td><td>471 other people</td><td class="n">4,523.54</td><td class="n">9,626.19</td></tr>
+</table>
 
 <p>This incident is not alone. One public database of 272 large crypto thefts records money coming back in 57 of them, and in 31 of those 57 it was less than half of the loss <a class="ref" href="#r3">[3]</a>. Recovery in several steps also has a history: when the Nomad bridge reopened after its 2022 exploit, it gave each user a token for their share, meant to cover funds that would be recovered later as well <a class="ref" href="#r4">[4]</a>. The Stellar Development Foundation now asks DeFi teams to prepare <q>a user restitution plan that the team can actually execute</q> <a class="ref" href="#r5">[5]</a>.</p>
 <p>We have no connection to the teams in the Comet incident. No second payment has been confirmed there, and no recovery team has agreed to use this software. The incident is our model case because all of its numbers are public.</p>
@@ -184,7 +195,7 @@
 <table>
 <tr><th>Kind</th><th class="n">Count</th><th>What they cover</th></tr>
 <tr><td>Contract tests</td><td class="n">61</td><td>Rules, life cycle, claims and proofs. 14 are attacks, and one makes random calls in random order and checks the money rules after each</td></tr>
-<tr><td>Client and service tests</td><td class="n">87</td><td>Table tools, fees, delivery, error messages, the separate calculator</td></tr>
+<tr><td>Client and service tests</td><td class="n">More than 85</td><td>Table tools, fees, delivery, error messages, the separate calculator</td></tr>
 <tr><td>Browser tests</td><td class="n">55</td><td>The site, keyboard use and accessibility. 13 more run on testnet</td></tr>
 <tr><td>Broken on purpose</td><td class="n">16 of 16</td><td>We put 16 faults into a copy of the contract, one at a time. The tests noticed each of them</td></tr>
 </table>
