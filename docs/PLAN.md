@@ -127,7 +127,7 @@ Change: someone new understands it in a minute and can check every claim.
 - [x] A script shows that the deployed code hash equals the committed wasm.
 - [x] No secret or private path in the files or history.
 - [ ] CI is green on the submitted commit, which has a tagged release.
-- [ ] A video under two minutes shows the real product.
+- [x] A video under two minutes shows the real product.
 
 ## 13. After the first release
 
