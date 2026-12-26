@@ -127,6 +127,8 @@ We considered OpenZeppelin's Stellar distributor. It records "claimed" as yes or
 | OpenZeppelin distributor | One claim per row | Counts earlier payments and pays in rounds |
 | Stellar Disbursement Platform | An organisation sends payouts | Needs an operator for every round |
 
+Merkl is the closest, so the README [walks through a second round done both ways](../README.md#a-second-round-done-two-ways), with a link for each fact. The main difference is where the memory is. A Merkl airdrop takes [a file of addresses and amounts](https://docs.merkl.xyz/merkl-mechanisms/campaign-types/airdrop#json-airdrops), so whoever writes the second file has to subtract the first round. Here the locked table and the rule do it. Merkl's documentation describes [a time in which anyone can dispute a new root](https://docs.merkl.xyz/merkl-mechanisms/technical-overview#disputes), and the creator of a campaign can [move money that nobody claimed](https://docs.merkl.xyz/distribute-with-merkl/campaign-management#-campaign-reallocation). This contract has neither: after the lock a mistake in the table stays, and so does a share that nobody can receive. Merkl is the better choice if one operator is trusted for every round, or if the debts are not final yet.
+
 Ostium and Trevee repaid people in rounds on other chains, so rounds are not a new idea. Merkl's two lists were both called "earnUSDC compensation". We do not know what the loss was, or whether the second list continued the first. We found no other repayment on Stellar with a second round, and no Stellar contract that fixes the debts, counts what was already paid and lets anyone deliver each new deposit up to the amount owed.
 
 ## Known limits
