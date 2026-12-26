@@ -159,7 +159,7 @@ async function change(
 
 /**
  * Sends a message, unless this chat got enough today, and remembers what it said. Returns whether
- * Telegram answers at all: if not, the caller stops, because payments wait for it.
+ * it sent one, or "silent" if Telegram does not answer: then the caller stops, because payments wait.
  */
 async function tell(
   storage: Storage,
@@ -169,13 +169,13 @@ async function tell(
   value: string,
   text: string,
   most = Number.POSITIVE_INFINITY,
-): Promise<boolean> {
+): Promise<boolean | "silent"> {
   const { chat } = whose;
   const day = new Date().toISOString().slice(0, 10);
   const list = await all(storage);
   const theirs = list.filter((one) => one.chat === chat);
-  if (!theirs.some((one) => mine(one, whose))) return true; // They wrote /stop just now.
-  if (theirs.reduce((sum, one) => sum + today(one, day), 0) >= most) return true;
+  if (!theirs.some((one) => mine(one, whose))) return false; // They wrote /stop just now.
+  if (theirs.reduce((sum, one) => sum + today(one, day), 0) >= most) return false;
   // Counted first, so that a send that fails half way cannot repeat for ever.
   await change(storage, whose, (one) => ({
     ...one,
@@ -196,7 +196,7 @@ async function tell(
   } else {
     console.error(`Telegram did not take a message: ${status}`);
   }
-  return status > 0 && status !== 429 && status < 500;
+  return status === 0 || status === 429 || status >= 500 ? "silent" : true;
 }
 
 const OPEN =
@@ -242,12 +242,13 @@ export async function alertWaiting(
       }
       const [first] = stuck;
       if (!first?.block || due <= toUnits(told ?? "0")) continue;
-      if (left-- === 0) return; // The rest are told on the next visit.
       // Nothing the lead wrote goes in but the name of the token, because a stranger can be the lead.
       const [code, issuer] = asset.split(":");
       const money = issuer ? `of a token called ${code}, made by ${short(issuer)},` : "XLM";
       const text = `${fromUnits(due)} ${money} is waiting for ${short(one.address)} on testnet. This is test money.\n\n${FIX[first.block]}\n\n${SITE_URL}/claim/?contract=${contract}\n\n${NEVER}`;
-      if (!(await tell(storage, settings, one, about, fromUnits(due), text, A_DAY))) return;
+      const sent = await tell(storage, settings, one, about, fromUnits(due), text, A_DAY);
+      if (sent) left--;
+      if (sent === "silent" || !left) return; // The rest are told on the next visit.
     }
   }
 }
@@ -267,7 +268,7 @@ export async function remind(
       const last = Number(one.told[balance.id] ?? Number.POSITIVE_INFINITY);
       if (one.address !== balance.to || last <= step) continue;
       const text = `${describe(balance)}\n\n${HOW}\n\n${NEVER}`;
-      if (!(await tell(storage, settings, one, balance.id, `${step}`, text))) return;
+      if ((await tell(storage, settings, one, balance.id, `${step}`, text)) === "silent") return;
     }
   }
 }
