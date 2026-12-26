@@ -3,6 +3,7 @@ import { readUnclaimed, type Unclaimed } from "../../src/comet/unclaimed";
 import { PUBLIC_HORIZON_URL } from "../../src/lib/endpoints";
 import type { Step } from "../../src/lib/story";
 import { wrong } from "../address";
+import { Alerts } from "../alerts";
 import vault from "../art/vault.webp";
 import { ANY_ADDRESS, SignerChoice } from "../signer";
 import { money, short } from "../tables";
@@ -99,7 +100,8 @@ function Find({ balances }: { balances: Unclaimed[] }) {
       <form onSubmit={submit}>
         <label htmlFor="address">Your Stellar address</label>
         <p id="hint" className="hint">
-          The search happens in this page. What you type is not sent anywhere.
+          The search happens in this page. What you type is not sent anywhere, unless you ask for
+          alerts on Telegram.
         </p>
         <div className="field">
           <input
@@ -183,6 +185,7 @@ function Found({ address, found }: Answer) {
         <strong>Nobody needs your secret key to give you this money.</strong> If a message or a site
         asks for it, it is a theft.
       </p>
+      {address.startsWith("G") && <Alerts address={address} />}
     </div>
   );
 }

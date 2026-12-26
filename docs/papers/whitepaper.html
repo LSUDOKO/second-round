@@ -173,14 +173,14 @@
 <tr><th>Part</th><th>Built with</th><th>What happens if it fails or lies</th></tr>
 <tr><td>Repayment contract</td><td>Rust, soroban-sdk 30, 911 lines without tests</td><td>It holds the money, so this is the part to audit</td></tr>
 <tr><td>Objections contract</td><td>Rust, separate</td><td>Objections are lost. No money is at risk</td></tr>
-<tr><td>Command line</td><td>TypeScript, Bun</td><td>Use the site, or write your own client</td></tr>
+<tr><td>Command line</td><td>TypeScript, Bun</td><td>Use the site, where a lead can publish and deposit too, or write your own client</td></tr>
 <tr><td>Site</td><td>React, static files that read the network directly</td><td>Run your own copy</td></tr>
-<tr><td>Service</td><td>One Cloudflare Worker</td><td>People send their own claims and deliveries</td></tr>
+<tr><td>Service</td><td>One Cloudflare Worker that also sends alerts on Telegram</td><td>People send their own claims and deliveries, and look for themselves</td></tr>
 <tr><td>Separate calculator</td><td>TypeScript that shares no code with the client</td><td>It exists to disagree when we are wrong</td></tr>
 </table>
 
 <h2 id="results">9. Results</h2>
-<p>All runs are on Stellar testnet, with an asset called MOCK or test USDC and throwaway accounts. <code>bun run verify</code> reads them from the network and compares them with the code in the repository. We ran it on 25 December 2026 and every line passed.</p>
+<p>All runs are on Stellar testnet, with an asset called MOCK or test USDC and throwaway accounts. <code>bun run verify</code> reads them from the network and compares them with the code in the repository. We ran it on 26 December 2026 and every line passed.</p>
 <table>
 <tr><th>Question</th><th>Measured</th></tr>
 <tr><td>Does it handle a real incident's size?</td><td>570 accounts with the BLND debts of the Comet table. Round one: 569 paid in 10 transactions, because one share rounds to zero. Round two: all 570 in 10 transactions. 35,989,916.2146896 MOCK deposited and the same amount paid out</td></tr>
@@ -196,7 +196,7 @@
 <tr><th>Kind</th><th class="n">Count</th><th>What they cover</th></tr>
 <tr><td>Contract tests</td><td class="n">61</td><td>Rules, life cycle, claims and proofs. 14 are attacks, and one makes random calls in random order and checks the money rules after each</td></tr>
 <tr><td>Client and service tests</td><td class="n">More than 85</td><td>Table tools, fees, delivery, error messages, the separate calculator</td></tr>
-<tr><td>Browser tests</td><td class="n">55</td><td>The site, keyboard use and accessibility. 13 more run on testnet</td></tr>
+<tr><td>Browser tests</td><td class="n">59</td><td>The site, keyboard use and accessibility. 17 more run on testnet</td></tr>
 <tr><td>Broken on purpose</td><td class="n">16 of 16</td><td>We put 16 faults into a copy of the contract, one at a time. The tests noticed each of them</td></tr>
 </table>
 

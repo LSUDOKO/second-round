@@ -48,6 +48,7 @@ We tried to break it ourselves, and [docs/REVIEW.md](docs/REVIEW.md) says what w
 | A fault in the objections contract harms a repayment | It holds no money, and the repayment contract never calls it | `contracts/objections/src/lib.rs` |
 | USDC is burned on another chain for a repayment that cannot use it | The page checks the contract, its asset and its room before it asks the wallet for anything. A burn cannot be undone | `e2e/return.spec.ts`, `tests/unit/bridge.test.ts` |
 | Someone else finishes a return from another chain | They can, and it is harmless. Circle's signed message fixes the amount and the repayment | `tests/unit/bridge.test.ts` |
+| Someone writes to our bot's users, or signs them up | Telegram proves each message with a secret made from the bot's token. A message has no text from a table, at most three a day come from repayments, and none asks for a key | `tests/unit/alerts.test.ts`, `tests/unit/worker.test.ts` |
 
 Unless a row says otherwise, tests of the contract are in `contracts/second-round/src/`. `bun run mutants` breaks a copy of the
 contract in 16 ways, such as removing a check, and fails unless a test notices each one.
@@ -73,4 +74,8 @@ city, address or visit is recorded. A copy that you run yourself reports nothing
 
 The service limits how often one network address can ask, and keeps no log of visits. It stores published tables, which
 are public already, and the key of the testnet account that pays fees.
+
+Someone who asks our Telegram bot for alerts gives us the number of their chat and the addresses they send. We store both, with
+what the bot told them last, until they send `/stop` or block the bot. So we can connect a chat with an address, and Telegram
+can too. Nothing else that they write is kept.
 

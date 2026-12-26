@@ -143,6 +143,9 @@ One pull request each, from 24 December 2026.
 - [x] The difference between two versions of a table.
 - [x] USDC from another chain, burned on Arc Testnet and minted into a repayment.
 - [x] A list of each payment a person got, and records that can be kept longer.
+- [x] A second wallet, Hana, next to Varial.
+- [x] A page where a recovery lead starts and runs a repayment.
+- [x] Alerts on Telegram for people who have to do something to get their money.
 
 ## Terms the README uses, with proof beside each
 
