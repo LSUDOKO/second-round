@@ -20,6 +20,17 @@ were around it, and all of those are fixed.
 | Low | Hidden characters in a table could fake text in a terminal. Addresses of other chains reached our bug reports. One IPv6 customer could count as many visitors | Refused, removed, and counted as one |
 | Low | Known holes in `axios` and `semver`, which two libraries bring along. We found no way to reach them here | Patched versions. `bun audit` finds none |
 
+## Found later, by an outside review
+
+On 26 December 2026 an outside review confirmed four problems. None was in the repayment contract.
+
+| What was wrong | Now |
+|---|---|
+| The documents could suggest that the catch-up rule matters in the Comet incident. It moves almost nothing there | They say so, and `bun run taken-back` calculates when it would matter |
+| A new repayment could push one that was just visited out of our service's list, not the one shared first | The one shared first goes. `tests/unit/patrol.test.ts` |
+| `bun run verify` did not check who got the USDC that came from Arc | It checks the 6, 3 and 1 USDC against the separate calculator. `src/cli/verify.ts` |
+| When one address serves several people, rounding could lose the smallest unit of a payment | The parts add up to the payment. `tests/unit/settle.test.ts` |
+
 ## Known, and not fixed
 
 - Someone who shares 20 repayments can push others out of our service's list. See [SECURITY.md](../SECURITY.md#what-nothing-here-stops).
