@@ -22,6 +22,11 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
       stored.push(contract);
       return { status: 200, body: { hash } };
     },
+    bot: async () => undefined,
+    hear: async (secret: string, update: string) => {
+      stored.push(secret, update);
+      return { status: 200, body: {} };
+    },
   };
   const env = {
     DESK: { getByName: () => desk },
@@ -59,6 +64,24 @@ test("a call to pay for is passed on, within the same limits", async () => {
   expect((await ask("/api/fees", post(9))).stored).toEqual([text]);
   expect((await ask("/api/fees", post(9), false)).stored).toEqual([]);
   expect((await ask("/api/fees")).answer.status).toBe(405);
+});
+
+test("only a message with the right kind of secret reaches the bot", async () => {
+  const secret = "a".repeat(64);
+  const post = (value: string, size = 9) => ({
+    method: "POST",
+    body: "{}",
+    headers: { "x-telegram-bot-api-secret-token": value, "content-length": `${size}` },
+  });
+  expect((await ask("/api/telegram", post(secret), false)).stored).toEqual([secret, "{}"]);
+  for (const bad of [post(""), post("guess"), post(secret, 100_000)]) {
+    const { answer, stored } = await ask("/api/telegram", bad);
+    expect([answer.status, stored]).toEqual([401, []]);
+  }
+  expect((await ask("/api/telegram")).answer.status).toBe(405);
+  expect(await (await ask("/api/alerts")).answer.json()).toEqual({ bot: null });
+  expect((await ask("/api/alerts", upload(9))).answer.status).toBe(405);
+  expect((await ask("/api/alerts/x")).answer.status).toBe(404);
 });
 
 test("every other address is left to the site's own pages", async () => {

@@ -321,7 +321,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 55, and 13 more on testnet | The site, keyboard use, accessibility. CI runs the 55 in Chrome, and again in WebKit as an iPhone |
+| Browser tests | 59, and 17 more on testnet | The site, keyboard use, accessibility. CI runs the 59 in Chrome, and again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims
@@ -357,8 +357,8 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 ![The parts of the system appear one by one around the contract](docs/media/architecture.webp)
 
 The contract holds the money and applies the rule. Everything else can be replaced. The pages are static files that
-read the network directly. One small service of ours, in `worker/`, does three things: it keeps published tables, so that
-a link is enough to claim. It pays the network fee of a claim. And it
+read the network directly. One small service of ours, in `worker/`, does four things: it keeps published tables, so that
+a link is enough to claim. It pays the network fee of a claim. It can write to people on Telegram when they have to do something. And it
 looks at each of the 20 newest shared repayments every few minutes, and pays whoever can now be paid. Nobody has to trust it: the
 contract knows the hash of the right table, the payee's signature covers the claim, and only the contract decides who
 gets what.
@@ -370,7 +370,7 @@ gets what.
 | `src/lib` | The client: build a table, deliver, claim |
 | `src/cli` | The commands above |
 | `web` | The site |
-| `worker` | The service that keeps published tables, pays network fees and delivers by itself |
+| `worker` | The service that keeps published tables, pays network fees, delivers by itself and sends alerts |
 | `src/reference` | The separate calculator |
 | `data/comet` | The real incident, with its sources |
 | `docs` | [White paper](docs/whitepaper.pdf), [pitch deck](docs/pitch-deck.pdf), their [sources](docs/papers), [design](docs/DESIGN.md), [runbook](docs/RUNBOOK.md), [our security review](docs/REVIEW.md), [picture prompts](docs/brand/PROMPTS.md) |
@@ -391,6 +391,9 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
   would get next.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
   take it back. You can practise collecting some on testnet with one signature and no account.
+- **Alerts**: a Telegram bot can write to someone when money waits for them that they have to do something for, and before the
+  payer of the Comet payout may take theirs back. `/claim/` and `/unclaimed/` offer it when the service has a bot.
+  [The tests](tests/unit/alerts.test.ts) use a stand-in for Telegram.
 - **Return**: give each source its own address, send test XLM to it, and see whose share it raised. Or bring USDC from
   another chain straight into a repayment.
 - **Check a table** against the records behind it, see which payments would be refused, and see whose line changed

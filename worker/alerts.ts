@@ -1,0 +1,235 @@
+import { StrKey } from "@stellar/stellar-sdk";
+import { readUnclaimed, type Unclaimed } from "../src/comet/unclaimed";
+import { fromUnits, toUnits } from "../src/lib/amount";
+import { SITE_URL } from "../src/lib/endpoints";
+import { hashOf, type TableFile } from "../src/lib/file";
+import type { Block } from "../src/lib/receive";
+import type { Waiting } from "../src/lib/state";
+import type { Storage } from "./patrol";
+
+/** `TELEGRAM_TOKEN` is a secret of the Worker. Without it there are no alerts. */
+export type Settings = { TELEGRAM_TOKEN?: string; TELEGRAM_API?: string };
+
+/** One address that one chat asked about, and what that chat was told already. */
+type Alert = {
+  chat: number;
+  address: string;
+  /** By repayment and asset, or by balance: the amount, or the days that were left. */
+  told: Record<string, string>;
+  today?: { day: string; count: number };
+};
+
+/** The whole list is one stored value, which may have 2 MB. */
+const MOST = 500;
+const EACH = 5;
+/** Anyone can put an address in a table of their own, so a stranger could cause messages. */
+const A_DAY = 3;
+/** Days before the payer may take a balance back. */
+const REMIND = [1, 7, 30];
+const DAY = 86_400_000;
+
+const all = async (storage: Storage) => (await storage.get<Alert[]>("alerts")) ?? [];
+const drop = async (storage: Storage, chat: number) =>
+  storage.put(
+    "alerts",
+    (await all(storage)).filter((one) => one.chat !== chat),
+  );
+
+/** Telegram sends this with each message, so nobody else can speak for it. */
+export const secretOf = (token: string) => hashOf(`webhook ${token}`).toHex();
+
+/** Asks Telegram. Its address holds the token, so no error may carry it. */
+async function telegram<T>(
+  { TELEGRAM_TOKEN, TELEGRAM_API = "https://api.telegram.org" }: Settings,
+  method: string,
+  body: object,
+): Promise<{ status: number; result?: T }> {
+  try {
+    const response = await fetch(`${TELEGRAM_API}/bot${TELEGRAM_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const { result } = await response.json();
+    return { status: response.status, result };
+  } catch {
+    return { status: 0 };
+  }
+}
+
+/** The bot's name. The first time with a new token it also tells Telegram where to send messages. */
+export async function botName(storage: Storage, settings: Settings): Promise<string | undefined> {
+  const { TELEGRAM_TOKEN: token } = settings;
+  if (!token) return undefined;
+  const secret = secretOf(token);
+  const known = await storage.get<{ secret: string; name: string }>("bot");
+  if (known?.secret === secret) return known.name;
+  const { status, result } = await telegram<{ username: string }>(settings, "getMe", {});
+  const hook = result && {
+    url: `${SITE_URL}/api/telegram`,
+    secret_token: secret,
+    allowed_updates: ["message"],
+  };
+  const set = hook && (await telegram<boolean>(settings, "setWebhook", hook));
+  if (!result || !set?.result) {
+    console.error(`Telegram refused to set up the bot: ${status} ${set?.status ?? ""}`);
+    return undefined;
+  }
+  await storage.put("bot", { secret, name: result.username });
+  return result.username;
+}
+
+const short = (address: string) => `${address.slice(0, 6)}...${address.slice(-6)}`;
+const day = (date: Date) =>
+  new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(date);
+const NEVER = "Nobody needs your secret key for this. If someone asks for it, it is a theft.";
+
+const describe = ({ asset, to, amount, takeBackFrom }: Unclaimed) =>
+  `${fromUnits(amount)} ${asset.split(":")[0]} from the Comet payout is waiting for ${short(to)} on the main network.${
+    takeBackFrom ? ` The payer may take it back from ${day(takeBackFrom)}.` : ""
+  }`;
+const HOW = `How to collect it: ${SITE_URL}/unclaimed/`;
+
+const HELLO = `I write to you when money is waiting for a Stellar address and you have to do something to get it: from repayments shared at ${SITE_URL}, which run on testnet, and from the Comet payout of October 2026 on the main network.
+
+Send me your address. It starts with G. Send /stop and I forget everything about this chat. This is a hackathon project, not the recovery team.
+
+${NEVER}`;
+
+/** Answers one message. Whatever someone sends, nothing but an address is kept. */
+export async function hear(
+  storage: Storage,
+  chat: number,
+  text: string,
+  unclaimed: () => Promise<Unclaimed[]> = readUnclaimed,
+): Promise<string> {
+  const said = text.trim().replace(/^\/start(@\w+)?\s*/, "");
+  if (/^\/stop\b/.test(said)) {
+    await drop(storage, chat);
+    return "I forgot your addresses and will not write again.";
+  }
+  if (!said) return HELLO;
+  const address = said.toUpperCase();
+  if (StrKey.isValidEd25519SecretSeed(address)) {
+    return "That is a secret key. I did not keep it, but Telegram has it now. Move what it holds to a new address, and delete the message. Your address starts with G.";
+  }
+  if (!StrKey.isValidEd25519PublicKey(address)) {
+    return "That is not a Stellar address. It has 56 letters and numbers, and starts with G.";
+  }
+
+  const alerts = await all(storage);
+  const mine = alerts.filter((one) => one.chat === chat);
+  if (!mine.some((one) => one.address === address)) {
+    if (mine.length >= EACH)
+      return `I can watch ${EACH} addresses for you. Send /stop to begin again.`;
+    if (alerts.length >= MOST) return "I watch as many addresses as I can. Try again another day.";
+    await storage.put("alerts", [...alerts, { chat, address, told: {} } satisfies Alert]);
+  }
+  const start = `I watch ${short(address)} now.`;
+  const end = `${NEVER}\n\nSend /stop to end this.`;
+  const found = await unclaimed().catch(() => undefined);
+  if (!found)
+    return `${start} The main network did not answer, so I will look again within a day.\n\n${end}`;
+  const theirs = found.filter(({ to }) => to === address).map(describe);
+  const now = theirs.length
+    ? `${theirs.join("\n\n")}\n\n${HOW}`
+    : "Nothing from the Comet payout is waiting for it.";
+  return `${start}\n\n${now}\n\n${end}`;
+}
+
+/** Sends a message, unless this chat got enough today, and remembers what it said. */
+async function tell(
+  storage: Storage,
+  settings: Settings,
+  { chat, address }: Alert,
+  about: string,
+  value: string,
+  text: string,
+  most = Number.POSITIVE_INFINITY,
+) {
+  const day = new Date().toISOString().slice(0, 10);
+  const change = async (how: (one: Alert) => Alert) => {
+    // Read again each time, because someone may have written to the bot in between.
+    const list = await all(storage);
+    const same = (one: Alert) => one.chat === chat && one.address === address;
+    await storage.put(
+      "alerts",
+      list.map((one) => (same(one) ? how(one) : one)),
+    );
+    return list.find(same);
+  };
+  const count = ({ today }: Alert) => (today?.day === day ? today.count : 0);
+  // Counted first, so that a send that fails half way cannot repeat for ever.
+  const before = await change((one) => ({ ...one, today: { day, count: count(one) + 1 } }));
+  if (!before || count(before) >= most) return;
+  const { status } = await telegram(settings, "sendMessage", {
+    chat_id: chat,
+    text,
+    link_preview_options: { is_disabled: true },
+  });
+  if (status === 403) return drop(storage, chat); // They blocked the bot.
+  if (status !== 200) return console.error(`Telegram did not take a message: ${status}`);
+  await change((one) => ({
+    ...one,
+    told: Object.fromEntries([...Object.entries(one.told), [about, value]].slice(-20)),
+  }));
+}
+
+const OPEN =
+  "One signature on the page below opens it and collects the money, as long as the repayment has XLM for that.";
+const FIX: Record<Block, string> = {
+  "no account": `The address has no account yet. ${OPEN}`,
+  "no trustline": `The address has no trustline for it yet. ${OPEN}`,
+  frozen: "The issuer of the asset has frozen the account. Only the issuer can change that.",
+  full: "The trustline's limit is too low. Raise it in your wallet, and the money comes by itself.",
+};
+
+/** Whether anyone asked about a person in this table. Most visits end here and cost nothing. */
+export async function wanted(storage: Storage, table: TableFile): Promise<boolean> {
+  const people = new Set(table.assets.flatMap(({ rows }) => rows.map(({ payTo }) => payTo)));
+  return (await all(storage)).some(({ address }) => people.has(address));
+}
+
+/** Writes to people whose payment is stuck until they do something, once for each new amount. */
+export async function alertWaiting(
+  storage: Storage,
+  settings: Settings,
+  contract: string,
+  table: TableFile,
+  pools: { waiting: Waiting[] }[],
+): Promise<void> {
+  for (const [i, { waiting }] of pools.entries()) {
+    const code = table.assets[i]?.asset.split(":")[0]?.replace("native", "XLM");
+    for (const { payTo, due, block } of waiting) {
+      if (!block) continue;
+      const about = `${contract} ${i}`;
+      for (const one of await all(storage)) {
+        if (one.address !== payTo || due <= toUnits(one.told[about] ?? "0")) continue;
+        // Nothing the lead wrote goes in, because a stranger can be the lead.
+        const text = `${fromUnits(due)} ${code} is waiting for ${short(payTo)} on testnet. This is test money.\n\n${FIX[block]}\n\n${SITE_URL}/claim/?contract=${contract}\n\n${NEVER}`;
+        await tell(storage, settings, one, about, fromUnits(due), text, A_DAY);
+      }
+    }
+  }
+}
+
+/** Reminds people before the payer of the Comet payout may take their money back. */
+export async function remind(
+  storage: Storage,
+  settings: Settings,
+  unclaimed: () => Promise<Unclaimed[]> = readUnclaimed,
+): Promise<void> {
+  if (!(await all(storage)).length) return;
+  for (const balance of await unclaimed()) {
+    const left = Number(balance.takeBackFrom ?? Number.NaN) - Date.now();
+    const step = left > 0 && REMIND.find((days) => left <= days * DAY);
+    if (!step) continue;
+    for (const one of await all(storage)) {
+      const last = Number(one.told[balance.id] ?? Number.POSITIVE_INFINITY);
+      if (one.address !== balance.to || last <= step) continue;
+      const text = `${describe(balance)}\n\n${HOW}\n\n${NEVER}`;
+      await tell(storage, settings, one, balance.id, `${step}`, text);
+    }
+  }
+}

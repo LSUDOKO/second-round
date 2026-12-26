@@ -90,6 +90,19 @@ table before it locks. The repayment does not know about it, so a mistake there 
 - The contract asks for the author's signature before it calls the repayment. A signature for a repayment with other code could therefore cover a transfer too. The site checks the code before it shows the form.
 - An objection does not block the lock. If it did, one person could stop everyone's repayment.
 
+## Alerts
+
+The bot writes only when a person has to do something. Money that can arrive by itself arrives by itself.
+
+- For repayments on testnet, the visit that delivers also looks for people who are blocked. It writes once for each new amount.
+- For the Comet payout, a timer runs once a day and writes 30, 7 and 1 days before the payer may take a balance back.
+- Telegram was chosen because a link can carry an address, so asking for alerts is one press. Email would need a paid sender
+  and a way to prove who owns an address.
+- Anyone can publish a table with someone else's address in it. So nothing that a lead wrote is in a message, and at most three
+  messages a day come from repayments.
+- The list has room for 500 addresses, 5 for each chat.
+- A failure at Telegram is logged without the token and never stops a payment.
+
 ## What the prototypes showed
 
 Measured on testnet, Protocol 30, before this repository had code. Each result is one run.
