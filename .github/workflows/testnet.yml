@@ -8,6 +8,8 @@ on:
     branches: [main]
 permissions:
   contents: read
+# Runs share contracts on testnet, so they take turns.
+concurrency: testnet
 jobs:
   live:
     runs-on: ubuntu-24.04

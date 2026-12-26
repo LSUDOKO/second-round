@@ -85,7 +85,7 @@ table before it locks. The repayment does not know about it, so a mistake there 
 - It stores the hash of the table it is about, so a reader can see whether the lead has changed the table since.
 - Only the repayment's lead can answer. Nobody else can change or delete an objection. Its author can mark it as settled, or replace it with a new text, which also removes the answer.
 - Each address has one objection for each repayment. This limits spam to one entry for each account, but does not stop it.
-- Objections are numbered, so two that arrive in the same moment can collide, and the later one fails. Our service sends it again up to three times. Someone who objects from many new accounts all the time could still get in the way, so object early, not in the last minute.
+- Objections are numbered, so two that arrive in the same moment can collide, and the later one fails. Our service tries up to three times, and the browser up to six when it sends the call itself. Someone who objects from many new accounts all the time could still get in the way, so object early, not in the last minute.
 - An answer belongs to a number, not to a text. An author can replace the text just before the answer arrives, so a lead should read the objection again after answering, or answer after the lock, when no text can change.
 - The contract asks for the author's signature before it calls the repayment. A signature for a repayment with other code could therefore cover a transfer too. The site checks the code before it shows the form.
 - An objection does not block the lock. If it did, one person could stop everyone's repayment.

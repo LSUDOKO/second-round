@@ -16,7 +16,7 @@ were around it, and all of those are fixed.
 | High | `repay cancel` and similar commands signed for a contract without checking its code. A hostile one could take the caller's tokens | Every command that opens a repayment compares its code first. `src/cli/repay.ts` |
 | Medium | The service gave up on a repayment for good after some network errors, and sharing a table again and again kept the others waiting | It tries again, and every repayment waits its turn. `tests/unit/patrol.test.ts` |
 | Medium | A network that did not answer looked like a contract with other code: "Do not sign anything for it" | Only an answer from the network counts. `tests/unit/repayment.test.ts` |
-| Medium | Two objections in the same moment could collide, and one failed | The service sends it again, up to three times. `tests/unit/fees.test.ts` |
+| Medium | Two objections in the same moment could collide, and one failed | The service tries up to three times, and the browser up to six when it sends the call itself. `tests/unit/fees.test.ts`, `tests/unit/shared.test.ts` |
 | Low | Hidden characters in a table could fake text in a terminal. Addresses of other chains reached our bug reports. One IPv6 customer could count as many visitors | Refused, removed, and counted as one |
 | Low | Known holes in `axios` and `semver`, which two libraries bring along. We found no way to reach them here | Patched versions. `bun audit` finds none |
 
