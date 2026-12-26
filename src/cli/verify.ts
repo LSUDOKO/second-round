@@ -118,10 +118,14 @@ run("bun run verify", 0, async () => {
     }
   }
   // This repayment stays open, so later money may have arrived too. Only the saved return is checked.
-  const { contract, burn, mint } = await at("cross-chain.json").json();
+  const { contract, burn, mint, transactions }: Saved & { burn: string; mint: string } =
+    await at("cross-chain.json").json();
+  const table = await at("cross-chain-table.json").text();
   console.log(`\nUSDC that came back from Arc Testnet\n${contractLink(contract)}\n`);
   const code = hex(hashOf(await server.getContractWasmByContractId(contract)));
   check("The deployed code is the committed wasm", code === wasm);
+  const { file_hash } = (await connect(contract).config()).result;
+  check("The table file is the one the contract names", hex(file_hash) === hex(hashOf(table)));
   const signed = await findSigned(26, burn);
   const crossing = signed && parseMessage(signed.message);
   check(
@@ -134,6 +138,24 @@ run("bun run verify", 0, async () => {
     "The same amount was minted into it on Stellar",
     minted !== undefined && minted.amount === crossing?.amount,
     minted && `${fromUnits(minted.amount)} USDC`,
+  );
+  // The last transaction paid out this return, and nothing had been paid before it.
+  const paid = (await transfers(transactions.at(-1)?.hash ?? ""))?.filter(
+    (t) => t.from === contract && t.asset === USDC,
+  );
+  const people = parseTable(table).assets.flatMap(({ asset, rows }) =>
+    asset === USDC ? rows : [],
+  );
+  const expected = shares(JSON.parse(table), USDC, minted?.amount ?? 0n);
+  const got = new Map<string, bigint>();
+  for (const { to, amount } of paid ?? []) got.set(to, (got.get(to) ?? 0n) + amount);
+  const wrong = wrongTotals(people, expected, got);
+  check(
+    "It was paid out as a separate calculator says",
+    got.size > 0 && wrong.length === 0,
+    wrong.length
+      ? `wrong for ${wrong.map((w) => w.address)}`
+      : people.map(({ payTo }) => fromUnits(got.get(payTo) ?? 0n)).join(", "),
   );
   console.log(failed ? `\n${failed} checks failed` : "\nEverything matches");
   return failed === 0;
