@@ -12,9 +12,9 @@ import {
 import open from "../../deployments/open.json";
 import saved from "../../deployments/testnet.json";
 import { FORWARDER } from "../../src/lib/bridge";
-import { PASSPHRASE } from "../../src/lib/network";
+import { PASSPHRASE, sendAgain } from "../../src/lib/network";
 import { OBJECTIONS } from "../../src/lib/objections";
-import { parseCall, sendAgain } from "../../worker/fees";
+import { parseCall } from "../../worker/fees";
 import crossed from "./circle-message.json";
 
 const me = Keypair.random().publicKey();

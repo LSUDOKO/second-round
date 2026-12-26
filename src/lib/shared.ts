@@ -1,7 +1,7 @@
 import { Account, Keypair, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { UserError } from "./errors";
 import { TableError } from "./file";
-import { PASSPHRASE, server, submit } from "./network";
+import { PASSPHRASE, sendAgain, server, submit } from "./network";
 import type { Payer } from "./repayment";
 
 /** Where published tables are kept. A browser asks the site it is on. */
@@ -43,7 +43,8 @@ export const sponsored =
     if ([404, 405, 429, 503].includes(response.status)) {
       const sender = Keypair.random();
       await server.fundAddress(sender.publicKey());
-      return submit(sender, [call]);
+      // Several people can be sending at once, and each try lets one of them through.
+      return sendAgain(() => submit(sender, [call]), 6);
     }
     if (code) throw new UserError(code);
     throw new Error(`The fee service answered ${response.status}`);

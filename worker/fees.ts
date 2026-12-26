@@ -10,7 +10,7 @@ import {
 import { FORWARDER, parseMessage } from "../src/lib/bridge";
 import { explain, UserError } from "../src/lib/errors";
 import { TableError } from "../src/lib/file";
-import { PASSPHRASE, server, submit } from "../src/lib/network";
+import { PASSPHRASE, sendAgain, server, submit } from "../src/lib/network";
 import { OBJECTIONS } from "../src/lib/objections";
 import { checkCode, type Payer } from "../src/lib/repayment";
 
@@ -69,20 +69,6 @@ export function parseCall(text: string): { contract: string; name: string; call:
   if (contract === OBJECTIONS && (name === "object" || name === "withdraw") && about?.length === 56)
     return found(about);
   throw refuse();
-}
-
-/**
- * Sends a call again if the ledger changed after the trial run, which makes the network refuse all
- * of it. Nothing happened then, so the signature is still good. Each try begins with a new trial.
- */
-export async function sendAgain<T>(send: () => Promise<T>): Promise<T> {
-  for (let tries = 1; ; tries++) {
-    try {
-      return await send();
-    } catch (error) {
-      if (tries === 3 || !String(error).endsWith(" FAILED")) throw error;
-    }
-  }
 }
 
 /** Pays for one call, after a trial run shows that it pays someone and what it costs. */

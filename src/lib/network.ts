@@ -87,6 +87,20 @@ export async function submit(
   };
 }
 
+/**
+ * Sends a call again if the ledger changed after the trial run, which makes the network refuse all
+ * of it. Nothing happened then, so the signature is still good. Each try begins with a new trial.
+ */
+export async function sendAgain<T>(send: () => Promise<T>, most = 3): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await send();
+    } catch (error) {
+      if (tries === most || !String(error).endsWith(" FAILED")) throw error;
+    }
+  }
+}
+
 async function signaturesFrom({ address, signTransaction }: Signer, tx: Transaction) {
   const { signedTxXdr, error } = await signTransaction(tx.toXDR(), {
     networkPassphrase: PASSPHRASE,
