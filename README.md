@@ -433,6 +433,19 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 | OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. | There is one payment to many people |
 | Stellar Disbursement Platform | An organisation runs every payout. | You need identity checks or cash pickup |
 
+### A second round, done two ways
+
+Merkl's side comes from its own documentation, read on 26 December 2026. "Not found" means that we did not find it in the pages
+listed in [its index](https://docs.merkl.xyz/llms.txt).
+
+| | With a new Merkl list | With this contract |
+|---|---|---|
+| Who must act | The payer makes a new [airdrop campaign](https://docs.merkl.xyz/merkl-mechanisms/campaign-types/airdrop). Then each person claims, or [an operator](https://docs.merkl.xyz/earn-with-merkl/earning-with-merkl#operator-system-delegating-claim-rights) that they or Merkl approved. Merkl can also claim for people by itself, but [not on Stellar](https://docs.merkl.xyz/earn-with-merkl/autoclaim#pricing) | Someone deposits, and [anyone can deliver](#how-it-works). People who can receive do nothing |
+| What they must compute | [A file with every address and its amount](https://docs.merkl.xyz/merkl-mechanisms/campaign-types/airdrop#json-airdrops). A way to have the first round subtracted from a debt: not found | Nothing new. [The rule](contracts/second-round/src/rule.rs) uses the locked table and the total that came in |
+| What people have to trust again | The new file. Merkl also [posts a new root](https://docs.merkl.xyz/merkl-mechanisms/technical-overview#reward-updates), which anyone can [dispute for 1 to 2 hours](https://docs.merkl.xyz/merkl-mechanisms/technical-overview#disputes). After the campaign its creator can [move unclaimed money to another address](https://docs.merkl.xyz/distribute-with-merkl/campaign-management#-campaign-reallocation) | No new list. They still rely on the lead's first table, and on [a contract that no independent firm has reviewed](SECURITY.md) |
+| What a person with no trustline does | Not found. [The page about Stellar](https://docs.merkl.xyz/merkl-mechanisms/non-evm/stellar) does not mention trustlines | Signs one claim. The contract opens the trustline [if its XLM budget still has enough](docs/DESIGN.md#contract-rules). [Example, by someone who had no account either](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) |
+| What anyone can check afterwards | The root on the ledger and [the reward file](https://docs.merkl.xyz/merkl-mechanisms/technical-overview#how-it-works), so who was given what. A check against the debts and the first round: not found | Who was paid what, and that it follows from the debts and the first round in the table: `bun run repay audit <contract> table.json` |
+
 Second Round fits when the money comes back in parts, the debts are known, and people should not have to trust the
 team again each time.
 
