@@ -428,7 +428,7 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 
 | | How it differs | Better when |
 |---|---|---|
-| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has paid compensation lists there twice, in September and November 2026. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. | You trust one operator for every round, or the debts are not final yet |
+| [Merkl](https://merkl.xyz) | The closest. It is live on Stellar and has posted [two compensation lists](https://api.merkl.xyz/v4/opportunities/9456670190204391350/campaigns) there, in September and November 2026. Its operator posts a new list for each round, and people claim. Here the debts are fixed once, and payments are pushed. | You trust one operator for every round, or the debts are not final yet |
 | Claimable balances | Built into Stellar. Each round is a new set of balances, and people still have to collect them. | There is one payment, or you want unclaimed money back |
 | OpenZeppelin's distributor | Marks a row as claimed once, so it cannot pay in rounds. | There is one payment to many people |
 | Stellar Disbursement Platform | An organisation runs every payout. | You need identity checks or cash pickup |
@@ -436,9 +436,11 @@ that the table is right. More limits are in [docs/DESIGN.md](docs/DESIGN.md#know
 ### A second round, done two ways
 
 Merkl's side comes from its own documentation, read on 26 December 2026. "Not found" means that we did not find it in the pages
-listed in [its index](https://docs.merkl.xyz/llms.txt). An airdrop on Stellar was not found either:
-[the page about Stellar](https://docs.merkl.xyz/merkl-mechanisms/non-evm/stellar) lists other campaign types, so the steps below
-come from the general airdrop page.
+listed in [its index](https://docs.merkl.xyz/llms.txt). [The page about Stellar](https://docs.merkl.xyz/merkl-mechanisms/non-evm/stellar)
+does not list airdrops, so the steps below come from the general airdrop page. Merkl's own data shows that they exist there:
+["earnUSDC compensation"](https://api.merkl.xyz/v4/opportunities/9456670190204391350/campaigns) was posted twice in 2026. Each time was a new file:
+[42 addresses](https://storage.googleapis.com/airdrops/10600560527095572007.json) in September, and [48](https://storage.googleapis.com/airdrops/12140090789622065541.json) in November, of
+which 10 were not in the first. The second file names 15 and 16 November, so it may be about another loss.
 
 | | With a new Merkl list | With this contract |
 |---|---|---|
