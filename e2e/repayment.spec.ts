@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import unfinished from "../deployments/unfinished.json";
 import { expect, test } from "./testnet";
@@ -11,6 +12,17 @@ test("the table and its hash match the contract", async ({ page }) => {
   await expect(page.locator("tbody tr")).toHaveCount(4);
   await expect(page.locator("tbody tr").first()).toContainText("40.00");
   await expect(page.getByText(/^Locked\./)).toBeVisible();
+
+  // The same rows as a file, with every decimal.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download the 4 rows as a spreadsheet" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("MOCK-rows.csv");
+  const lines = (await readFile(await download.path(), "utf8")).split("\n");
+  expect(lines[0]).toBe("claimant,pay_to,owed,paid_before,paid_here,due_now");
+  expect(lines[1]).toMatch(/^G[A-Z2-7]{55},G[A-Z2-7]{55},100,40,30,0$/);
+  expect(lines).toHaveLength(6);
 });
 
 test("the contract address can be copied", async ({ page, context, browserName }) => {

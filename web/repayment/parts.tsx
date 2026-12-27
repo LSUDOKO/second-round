@@ -2,8 +2,10 @@ import { type ReactNode, useEffect, useState } from "react";
 import { toUnits } from "../../src/lib/amount";
 import { due } from "../../src/lib/rule";
 import type { LivePool } from "../chain";
+import { Save } from "../save";
 import { column, type Debts, money, type Published, percent, sha256 } from "../tables";
 import { Address, Bar, Key } from "../ui";
+import { toSheet } from "./sheet";
 
 const FIRST_ROWS = 10;
 
@@ -168,7 +170,15 @@ export function Asset({ table, debts, pool, names }: AssetProps) {
           Show all {matches.length} rows
         </button>
       )}
-      <p className="hint">Amounts are rounded down to two decimals.</p>
+      <p className="hint">Amounts are rounded down to two decimals. The file has them exactly.</p>
+      <p>
+        <Save
+          name={`${debts.code}-rows.csv`}
+          type="text/csv"
+          text={toSheet(debts, pool, extra)}
+          label={`Download the ${debts.rows.length} rows as a spreadsheet`}
+        />
+      </p>
     </section>
   );
 }
