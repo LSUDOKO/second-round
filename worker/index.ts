@@ -5,10 +5,20 @@ import { readUnclaimed } from "../src/comet/unclaimed";
 import { explain, UserError } from "../src/lib/errors";
 import { hashOf, TableError } from "../src/lib/file";
 import { submit } from "../src/lib/network";
+import { readObjections } from "../src/lib/objections";
 import { BATCH, checkRepayment, type Payer } from "../src/lib/repayment";
 import { countArrived } from "../src/lib/returns";
 import { readState, sendWaiting } from "../src/lib/state";
-import { alertWaiting, botName, hear, remind, type Settings, secretOf, wanted } from "./alerts";
+import {
+  alertObjections,
+  alertWaiting,
+  botName,
+  hear,
+  remind,
+  type Settings,
+  secretOf,
+  wanted,
+} from "./alerts";
 import { account, pay } from "./fees";
 import { patrol, type Watched, watch } from "./patrol";
 import { type Reading, readStanding, readStatus } from "./status";
@@ -54,7 +64,23 @@ export class Desk extends DurableObject<Env> {
       const text = (await this.table(hash)) ?? "";
       const { config, table } = await checkRepayment(contract, text, new Uint8Array(wasm));
       if (config.cancelled) return "over";
-      if (Number(config.locks_at) * 1000 > Date.now()) return "quiet";
+      const locksAt = new Date(Number(config.locks_at) * 1000);
+      if (locksAt > new Date()) {
+        await this.alerts(() =>
+          alertObjections(
+            this.ctx.storage,
+            this.env,
+            contract,
+            `${config.lead}`,
+            locksAt,
+            async () => {
+              const { made } = await readObjections(contract);
+              return made.filter((one) => one.current && !one.withdrawn && !one.answer).length;
+            },
+          ),
+        );
+        return "quiet";
+      }
       const payer: Payer = (call) =>
         this.inTurn(async () => submit(await account(this.ctx.storage), [call]));
       const found = await countArrived(contract, table, payer);

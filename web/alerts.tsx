@@ -10,8 +10,14 @@ const bot = () => {
   return asked;
 };
 
-/** Offers a message on Telegram when money is waiting for an address. */
-export function Alerts({ address }: { address: string }) {
+/** Offers a message on Telegram when money is waiting for an address, or when someone objects to its table. */
+export function Alerts({
+  address,
+  label = "Tell me on Telegram when money waits",
+}: {
+  address: string;
+  label?: string;
+}) {
   const [name, setName] = useState<string>();
   useEffect(() => {
     bot().then(setName);
@@ -21,7 +27,7 @@ export function Alerts({ address }: { address: string }) {
     <div>
       <p>
         <a className="button second" href={`https://t.me/${name}?start=${address}`}>
-          Tell me on Telegram when money waits
+          {label}
         </a>
       </p>
       <p className="hint">

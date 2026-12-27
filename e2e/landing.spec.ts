@@ -49,7 +49,8 @@ for (const [width, height] of [
       ["What is missing", "280", [1, 1, 1, 0]],
     ] as const) {
       await step(page, title);
-      await expect(count(page)).toHaveText(back);
+      // The number counts up with the scroll, and a busy machine has taken more than 5 seconds.
+      await expect(count(page)).toHaveText(back, { timeout: 20_000 });
       await expect.poll(() => filled(page)).toEqual(parts);
       await expect(page.getByRole("heading", { name: title })).toBeInViewport();
     }

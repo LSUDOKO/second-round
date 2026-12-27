@@ -96,6 +96,9 @@ The bot writes only when a person has to do something. Money that can arrive by 
 
 - For repayments on testnet, the visit that delivers also looks for people who are blocked. It writes once for each new amount.
 - For the Comet payout, a timer looks once an hour and writes 30, 7 and 1 days before the payer may take a balance back.
+- A lead can ask too. While the table can still change, the visit counts the objections to it that the lead has not answered,
+  and writes once for each new number. After the lock nobody can correct a table, so an objection that nobody read is lost.
+  No word of an objection is in the message, because anyone can write one.
 - Telegram was chosen because a link can carry an address, so asking for alerts is one press. Email would need a paid sender
   and a way to prove who owns an address.
 - Anyone can publish a table with someone else's address in it. So of a lead's words only the token's
