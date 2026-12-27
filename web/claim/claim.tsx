@@ -11,6 +11,7 @@ import { money } from "../tables";
 import { Address, Intro, mount } from "../ui";
 import { WALLETS, type Wallet } from "../wallets";
 import type { Mine } from "./collect";
+import { fromLink } from "./link";
 
 type Query = { contract: string; table: string; address: string };
 type View =
@@ -71,8 +72,11 @@ function Claim() {
       if (typed.startsWith("S")) setAddress("");
       return setView({ state: "problem", text: problem });
     }
+    const link = fromLink(contract);
+    if ("problem" in link) return setView({ state: "problem", text: link.problem });
     setView({ state: "looking" });
-    const repayment = contract.trim();
+    const repayment = link.contract;
+    setContract(repayment);
     const { problem: missing, value: table } = file
       ? { problem: undefined, value: await file.text() }
       : await attempt((tools) => tools.sharedTable(repayment));
@@ -93,9 +97,10 @@ function Claim() {
   return (
     <>
       <form className="claim glass" onSubmit={submit}>
-        <label htmlFor="contract">Repayment contract</label>
+        <label htmlFor="contract">Repayment contract, or the link you were sent</label>
         <p id="contract-hint" className="hint">
-          Starts with C. The recovery team publishes it.
+          The address starts with C, and the recovery team publishes it. A link to another site is
+          refused, because copies of recovery sites are sent to people who lost money.
         </p>
         <input
           id="contract"

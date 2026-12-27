@@ -68,6 +68,20 @@ test("a secret key is refused and cleared", async ({ page }) => {
   await expect(page.getByLabel("Your Stellar address")).toHaveValue("");
 });
 
+test("a link to another site is refused, and a link to this one is read", async ({ page }) => {
+  await page.goto("/claim/");
+  const field = page.getByLabel("Repayment contract, or the link you were sent");
+  await field.fill(`https://second-round.example.com/claim/?contract=${saved.contract}`);
+  await page.getByLabel("Your Stellar address").fill(dee);
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(
+    page.getByText("goes to second-round.example.com, which is not this site"),
+  ).toBeVisible();
+  await field.fill(`${new URL(page.url()).origin}/claim/?contract=${saved.contract}`);
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(field).toHaveValue(saved.contract);
+});
+
 test("a contract with other code is refused @testnet", async ({ page }) => {
   // An earlier build of ours: every function is the same, and only the code differs.
   await page.goto("/claim/?contract=CBMAN35P5ZYYBGD5NPAAIGL77BCPPGGBVQAVBW7FGYE2ULXYKMWF2RGJ");
