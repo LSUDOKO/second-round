@@ -17,6 +17,7 @@ For people and coding agents.
   and delivers. `bun run build && bunx wrangler@4.177.0 dev` runs it with the site.
 - Stellar Wallets Kit is only loaded by `web/kit.ts`, one module for each wallet. `stubs/unused` stands in for the parts of it
   that we never load. `bun audit` must stay empty.
+- Smart Account Kit is only loaded by `web/passkey.ts`, for objections. It is unaudited, so it stays on testnet.
 - `viem` is only for the other side of a bridge. The return page loads it when someone sends with a wallet.
 
 - `bun run release` builds the site, sends its source maps to Sentry and publishes it. It needs `VITE_SENTRY_DSN`

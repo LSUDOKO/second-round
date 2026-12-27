@@ -87,3 +87,46 @@ test("someone objects with Klever, through Stellar Wallets Kit @testnet", async 
     { address: key.publicKey(), networkPassphrase: "Test SDF Network ; September 2015" },
   ]);
 });
+
+test("someone with no wallet objects with a passkey, twice @testnet", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chrome can stand in for a passkey here");
+  test.setTimeout(240_000);
+  // A passkey that lives in this test's browser and approves whatever it is asked.
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send("WebAuthn.enable");
+  const { authenticatorId } = await chrome.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+
+  const object = async () => {
+    await page.goto("/check/?do=object");
+    await page.getByRole("button", { name: "Read the objections" }).click();
+    const text = `Signed with a passkey (${Date.now()})`;
+    await page.getByLabel("What is wrong with the table?").fill(text);
+    await page.getByRole("button", { name: "Object with a passkey" }).click();
+    const mine = page.getByRole("listitem").filter({ hasText: text });
+    await expect(mine).toBeVisible({ timeout: 120_000 });
+    // The address is a contract, which starts with C. No account ever signed for it.
+    await expect(mine).toContainText("Not in the table");
+    return { mine, address: await mine.locator(".address").getAttribute("title") };
+  };
+  const first = await object();
+  expect(first.address).toMatch(/^C/);
+  // After a reload the browser still knows the account, so the same address objects again.
+  const second = await object();
+  expect(second.address).toBe(first.address);
+  await second.mine.getByRole("button", { name: "Withdraw it" }).click();
+  await expect(second.mine).toContainText("Withdrawn", { timeout: 90_000 });
+  const { credentials } = await chrome.send("WebAuthn.getCredentials", { authenticatorId });
+  expect(credentials).toHaveLength(1);
+});

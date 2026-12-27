@@ -323,7 +323,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 60, and 19 more on testnet | The site, keyboard use, accessibility. CI runs the 60 in Chrome, and again in WebKit as an iPhone |
+| Browser tests | 60, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 60 in Chrome, and again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims
@@ -345,6 +345,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 | USDC on another chain can come back straight into a repayment | `bun run cross-chain` needs no keys and takes about two minutes. It buys test USDC, moves it to Arc Testnet as a finder's money, burns it there, and mints it into a new repayment through Circle's CCTP. Or open [Return](https://second-round.adoranto737.workers.dev/return/), press "Use one we sent", then "Bring it in" | A chain of linked transactions on both networks, and three people paid 6, 3 and 1 USDC. Saved run: [burn on Arc](https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa), [mint on Stellar](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) |
 | It works for any incident, not only Comet | Open [Build a table](https://second-round.adoranto737.workers.dev/check/?do=build), press "Fill in the Comet incident", then "Build the table" | It gets only the list of debts, the paying account and a day. It reads the payments from the main network and arrives at the same 1,058 rows as our Comet table |
 | Someone who was left out can say so before the table locks, and the lead cannot delete it | Open [Object to a table](https://second-round.adoranto737.workers.dev/check/?do=object), read the objections, write one, and press "Object with a test account" | Your text appears with its address, marked "Not in the table", and links to its transaction. The second contract is [CALZXAKD...4TK](https://stellar.expert/explorer/testnet/contract/CALZXAKDTD5R46GMSHBC5DN64SG4VANAXRDQ5GY4PNY23KL7EACF24TK) |
+| Someone with no wallet and no XLM can object, with a passkey | On the same page press "Object with a passkey". Or run `bun run build && PW_CHANNEL=chrome bunx playwright test e2e/object.spec.ts --grep passkey` | The address starts with C: it is a contract that the passkey controls. In [this transaction](https://stellar.expert/explorer/testnet/tx/5d7a7f96ede5ff3c9e91e76f3fc302f37c4bf0d4313fbb6ef2aa5126ca14c143) the fee service, run on our own machine, sent the objection and paid for it |
 | A changed table is noticed | Edit an amount in `data/comet/table.json`, then `bun run check-table data/comet/table.json data/comet/debts.csv` | The person and the problem |
 | The contract keeps its money rules | `cargo test --locked` | 61 tests. One makes random calls in random order, and 14 are attacks from [our own security review](docs/REVIEW.md) |
 | The tests would notice a broken contract | `bun run mutants` breaks a copy in 16 ways. It needs Rust and takes a few minutes | 16 of 16 were caught |
@@ -456,7 +457,10 @@ testnet at most once a minute. [worker/status.ts](worker/status.ts) is the whole
   Comet incident.
 - **Not tried:** Safari itself and real phones. [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) runs the
   browser tests a second time in WebKit, the engine of Safari, with the size and touch of an iPhone 15. The Varial extension was used by hand on the live site, by someone with no
-  Stellar account. Hana, Klever and Rabet were tried on testnet with stand-ins ([one](e2e/object.spec.ts), [two](e2e/start.spec.ts)), not with the real extensions. OneKey, xBull and LOBSTR were not tried at all: the same few lines open them. With the real Albedo we made
+  Stellar account. Hana, Klever and Rabet were tried on testnet with stand-ins ([one](e2e/object.spec.ts), [two](e2e/start.spec.ts)), not with the real extensions. OneKey, xBull and LOBSTR were not tried at all: the same few lines open them.
+  The passkey account is OpenZeppelin's, through [Smart Account Kit](https://github.com/stellar/smart-account-kit), which says that it has had no outside review. We tried it with
+  Chrome's stand-in for a passkey, not with a phone or a security key. The browser remembers the account for a week, and another
+  browser makes a new one. A throwaway testnet account pays to create it, so it is for testnet only. With the real Albedo we made
   [this repayment](https://stellar.expert/explorer/testnet/contract/CBTO3SWJTIY7VSS4R3C5CJH65V5NAQBCB2DACFRL6F3LYCKBDWFPK3SP), and the rest of its page was tried with [a stand-in](e2e/start.spec.ts). No alert went through the real Telegram yet. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser
   wallet was tested with a stand-in, not with a real extension.

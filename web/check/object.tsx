@@ -1,10 +1,9 @@
 import { type FormEvent, useState } from "react";
 import saved from "../../deployments/objections.json";
 import { txLink } from "../../src/lib/endpoints";
-import type { Person } from "../../src/lib/story";
 import { Address } from "../ui";
 import { WALLETS, type Wallet } from "../wallets";
-import type { Opened } from "./speak";
+import type { Opened, Signer } from "./speak";
 
 const load = () =>
   import("./speak").catch(() => {
@@ -20,7 +19,7 @@ export function Objections() {
   const [contract, setContract] = useState(asked ?? saved.repayment);
   const [opened, setOpened] = useState<Opened & { contract: string }>();
   const [text, setText] = useState("");
-  const [me, setMe] = useState<Person>();
+  const [me, setMe] = useState<Signer>();
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState("");
@@ -47,9 +46,13 @@ export function Objections() {
     setSent("");
     attempt("Reading the repayment.", (tools) => show(tools, contract.trim()));
   };
-  const speak = (wallet?: Wallet) =>
+  const speak = (wallet?: Wallet | "passkey") =>
     attempt(
-      wallet ? `Approve it in ${wallet}.` : "Opening a test account, then sending.",
+      wallet === "passkey"
+        ? "Use your passkey when the browser asks. The first time it asks twice."
+        : wallet
+          ? `Approve it in ${wallet}.`
+          : "Opening a test account, then sending.",
       async (tools) => {
         const id = opened?.contract ?? "";
         const who = await tools.speaker(wallet);
@@ -60,7 +63,7 @@ export function Objections() {
         await show(tools, id);
       },
     );
-  const settle = (who: Person) =>
+  const settle = (who: Signer) =>
     attempt("Withdrawing it.", async (tools) => {
       const id = opened?.contract ?? "";
       const { hash } = await tools.settle(id, who);
@@ -116,6 +119,9 @@ export function Objections() {
                 Object with {name}
               </button>
             ))}
+            <button type="button" aria-disabled={Boolean(busy)} onClick={() => speak("passkey")}>
+              Object with a passkey
+            </button>
             <button
               type="button"
               className="second"
@@ -124,6 +130,11 @@ export function Objections() {
             >
               Object with a test account
             </button>
+          </p>
+          <p className="hint">
+            No wallet? A passkey makes an address in this browser, with no seed phrase and no XLM.
+            That kind of account is new and nobody outside has reviewed it, so we offer it on
+            testnet only.
           </p>
         </form>
       )}
@@ -166,7 +177,7 @@ function State({ table, locksAt, cancelled, made }: Opened) {
   );
 }
 
-type ListProps = Opened & { me?: Person; settle: (who: Person) => void };
+type ListProps = Opened & { me?: Signer; settle: (who: Signer) => void };
 
 function List({ made, table, me, settle }: ListProps) {
   return (
