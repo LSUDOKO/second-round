@@ -106,6 +106,16 @@ The bot writes only when a person has to do something. Money that can arrive by 
 - The list has room for 500 addresses, 5 for each chat.
 - A failure at Telegram is logged without the token. It can hold up the next visit by a few seconds, not a payment that was made.
 
+## Reading from outside
+
+`/api/repayments` lists the repayments that were shared with the service, and `/api/repayments/<contract>` gives one of them
+as JSON: its state, its lock time, and for each asset what is owed, what came back, what was paid and how many rows wait.
+
+- It is for wallets and explorers, so any site may read it, and it needs no key.
+- It answers only for repayments that were shared, so nobody can make the service read an unknown contract.
+- One reading from testnet serves everyone who asks within a minute.
+- It gives no row and no address but the lead's. The table itself is at `/api/tables/<hash>`, as before.
+
 ## What the prototypes showed
 
 Measured on testnet, Protocol 30, before this repository had code. Each result is one run.

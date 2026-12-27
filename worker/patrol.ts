@@ -12,7 +12,7 @@ export type Storage = {
   setAlarm(time: number): Promise<void>;
 };
 /** The list is in the order of visits. A higher `shared` was shared later. Old entries have none. */
-type Watched = { contract: string; hash: string; shared?: number };
+export type Watched = { contract: string; hash: string; shared?: number };
 
 /** Tries to pay everyone who is waiting. Says "over" when there will never be more to do. */
 export type Visit = (one: Watched) => Promise<"paid" | "quiet" | "over">;

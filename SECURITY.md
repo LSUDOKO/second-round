@@ -73,7 +73,8 @@ Our live site reports unexpected bugs to Sentry, after keys, addresses, signatur
 city, address or visit is recorded. A copy that you run yourself reports nothing, unless you set your own Sentry DSN.
 
 The service limits how often one network address can ask, and keeps no log of visits. It stores published tables, which
-are public already, and the key of the testnet account that pays fees.
+are public already, and the key of the testnet account that pays fees. It lists the addresses of the repayments that
+were shared with it at `/api/repayments`. Each of them is on the public ledger already.
 
 Someone who asks our Telegram bot for alerts gives us the number of their chat and the addresses they send. We store both, with
 what the bot told them last, until they send `/stop`, or until a message fails because they blocked the bot. So we can connect a chat with an address, and Telegram
