@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import saved from "../deployments/testnet.json";
@@ -193,4 +194,21 @@ test("someone with no account collects from a repayment made elsewhere @testnet"
   console.log(
     await page.getByRole("link", { name: "Paid. See the transaction" }).getAttribute("href"),
   );
+});
+
+test("the address can come from a wallet, and a missing wallet is named", async ({ page }) => {
+  const address = "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM";
+  await page.addInitScript((address) => {
+    const stellar = { getAddress: async () => ({ address }) };
+    Object.assign(window, { kleverWallet: { stellar } });
+  }, address);
+  await page.goto("/claim/");
+  const from = page.getByRole("group", { name: "Or take it from a wallet" });
+  await from.getByRole("button", { name: "Hana" }).click();
+  await expect(from.getByRole("status")).toContainText("Hana is not available");
+  await expect(page.getByLabel("Your Stellar address")).toHaveValue("");
+  await from.getByRole("button", { name: "Klever" }).click();
+  await expect(page.getByLabel("Your Stellar address")).toHaveValue(address);
+  await expect(from.getByRole("status")).toHaveText("This is the address Klever is set to.");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

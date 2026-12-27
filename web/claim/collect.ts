@@ -22,6 +22,9 @@ import type { Wallet } from "../wallets";
 export { sharedTable } from "../shared-table";
 export { describe } from "../wallet";
 
+/** The address a wallet is set to. Asking for it signs nothing. */
+export const addressIn = async (wallet: Wallet) => (await open(wallet)).address;
+
 /**
  * The most of the shared XLM budget that one claim may use, as in `bun run repay claim`. It covers
  * an account and a trustline for each of the eight assets a repayment can have.
