@@ -14,8 +14,12 @@ test("a whole repayment on the real testnet @testnet", async ({ page }) => {
   test.setTimeout(420_000);
   await page.goto("/try/");
   await page.getByRole("button", { name: "Start the repayment" }).click();
+  const parts = page.getByRole("progressbar");
+  await expect(page.getByRole("status")).toContainText("Part 1 of 5.", { timeout: 60_000 });
+  await expect(parts).toHaveAttribute("value", "0");
   await (await waitFor(page, "Sign and collect 40 MOCK")).click();
   await waitFor(page, "Run it again");
+  await expect(parts).toHaveAttribute("value", "5");
 
   await expect(page.locator(".people")).toContainText("Dee (you)70 of 100 MOCK");
   await expect(page.locator(".story")).toContainText("Refused: claiming twice");
