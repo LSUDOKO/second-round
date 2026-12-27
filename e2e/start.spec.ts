@@ -179,3 +179,33 @@ test("a table that cannot be repaid here is refused, and so is another contract 
   await expect(page.getByRole("button", { name: "Deposit it" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Cancel the repayment" })).toHaveCount(0);
 });
+
+test("a lead signs with Rabet, through Stellar Wallets Kit @testnet", async ({ page }) => {
+  test.setTimeout(180_000);
+  await service(page);
+  // Answers the page the way the Rabet extension does. It can sign whole transactions only.
+  const key = Keypair.random();
+  const networks: string[] = [];
+  await page.exposeFunction("signAll", (xdr: string, network: string) => {
+    networks.push(network);
+    const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET);
+    tx.sign(key);
+    return { xdr: tx.toXDR() };
+  });
+  await page.addInitScript((publicKey) => {
+    const { signAll } = window as unknown as { signAll: (...all: unknown[]) => unknown };
+    Object.assign(window, { rabet: { connect: async () => ({ publicKey }), sign: signAll } });
+  }, key.publicKey());
+
+  await page.goto("/start/");
+  await page.getByLabel("With another wallet").check();
+  await page.getByLabel("Which wallet").selectOption("Rabet");
+  await page.getByRole("button", { name: "Make a practice table" }).click();
+  await expect(page.getByText("Every payment in it would arrive today.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.getByText("You sign as")).toContainText(key.publicKey());
+  await page.getByRole("button", { name: "Create the repayment" }).click();
+  await page.waitForURL(/contract=C/, { timeout: 120_000 });
+  expect(new Set(networks)).toEqual(new Set(["testnet"]));
+});

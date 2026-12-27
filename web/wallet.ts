@@ -11,13 +11,18 @@ import { TableError } from "../src/lib/amount";
 import { explain, UserError } from "../src/lib/errors";
 import type { Person } from "../src/lib/story";
 import { report } from "./report";
-import type { Wallet } from "./wallets";
+import { fromKit, type KitWallet, type Wallet } from "./wallets";
 
 /** Something about the wallet that the visitor can put right. */
 export class WalletProblem extends Error {}
 
 /** Checks everything that could stop the wallet from signing, before the run starts. */
-export const open = (wallet: Wallet) => (wallet === "Hana" ? hana() : varial());
+export const open = (wallet: Wallet | KitWallet): Promise<Person> =>
+  fromKit(wallet)
+    ? import("./kit").then((kit) => kit.openKit(wallet))
+    : wallet === "Hana"
+      ? hana()
+      : varial();
 
 async function varial(): Promise<Person> {
   if (!(await isConnected()).isConnected) {

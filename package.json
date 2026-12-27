@@ -34,11 +34,23 @@
   },
   "overrides": {
     "axios": "1.23.0",
-    "semver": "7.8.6"
+    "semver": "7.8.6",
+    "@hot-wallet/sdk": "file:./stubs/unused",
+    "@reown/appkit": "file:./stubs/unused",
+    "@trezor/connect-web": "file:./stubs/unused",
+    "@ledgerhq/hw-app-str": "file:./stubs/unused",
+    "@ledgerhq/hw-transport": "file:./stubs/unused",
+    "@ledgerhq/hw-transport-webusb": "file:./stubs/unused",
+    "@walletconnect/sign-client": "file:./stubs/unused",
+    "@walletconnect/types": "file:./stubs/unused",
+    "@metamask/connect-stellar": "file:./stubs/unused",
+    "@stellar/freighter-api": "file:./stubs/unused",
+    "@albedo-link/intent": "file:./stubs/unused"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.12",
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@playwright/test": "1.66.1",
     "@sentry/browser": "11.29.0",
     "@stellar/varial-sdk": "7.0.0",

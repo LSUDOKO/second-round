@@ -34,5 +34,13 @@ test("a wallet that is not there is named, and nothing starts", async ({ page })
     await page.getByRole("button", { name: /^Start/ }).click();
     await expect(page.getByRole("alert")).toContainText(`${name} is not available`);
   }
+  // The wallets of Stellar Wallets Kit are in one list.
+  await page.getByLabel("With another wallet").check();
+  for (const name of ["Klever", "OneKey"]) {
+    await page.getByLabel("Which wallet").selectOption(name);
+    await page.getByRole("button", { name: /^Start/ }).click();
+    await expect(page.getByRole("alert")).toContainText(`${name} is not available`);
+  }
   await expect(page.locator(".story a")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

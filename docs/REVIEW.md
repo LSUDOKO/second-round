@@ -19,6 +19,7 @@ were around it, and all of those are fixed.
 | Medium | Two objections in the same moment could collide, and one failed | The service tries up to three times, and the browser up to six when it sends the call itself. `tests/unit/fees.test.ts`, `tests/unit/shared.test.ts` |
 | Low | Hidden characters in a table could fake text in a terminal. Addresses of other chains reached our bug reports. One IPv6 customer could count as many visitors | Refused, removed, and counted as one |
 | Low | Known holes in `axios` and `semver`, which two libraries bring along. We found no way to reach them here | Patched versions. `bun audit` finds none |
+| Low | Stellar Wallets Kit, added later, brings code for hardware wallets and other chains with 7 known holes. We load none of it | An empty package stands in for those parts. `bun audit` finds none |
 
 ## Found later, by an outside review
 

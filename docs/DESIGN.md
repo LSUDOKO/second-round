@@ -146,6 +146,7 @@ A batch does fail as a whole if someone adds a trustline between simulation and 
 | Service | One Cloudflare Worker with one Durable Object | It keeps tables by hash, pays fees, and delivers with an alarm. Nothing has to trust it, and the site works without it |
 | Client | `@stellar/stellar-sdk` 17.4.0 with generated bindings | |
 | Wallets | `@stellar/varial-sdk`, and Hana through what it puts in the page | Both can sign one call that someone else sends, which a person with no XLM needs. A lead can also use Albedo, a website that signs whole transactions. `web/start/albedo.ts` speaks to it with the messages of its own library. A multi-wallet kit added 402 packages and 642 MB to every install |
+| More wallets | Stellar Wallets Kit 2.8.0, one module for each wallet | It knows how to ask Klever, OneKey, xBull, LOBSTR and Rabet. We load one module when a person chooses that wallet, and not its window, which our content policy would block. The parts for hardware wallets, WalletConnect and other chains are replaced by an empty package in `package.json`, because we never load them and they bring known holes |
 | Errors | Sentry, off unless a DSN is set | Expected errors are not sent. Addresses, keys and signatures are removed first |
 
 We considered OpenZeppelin's Stellar distributor. It records "claimed" as yes or no per row, so it cannot pay in rounds, and its published version needs an older SDK.
