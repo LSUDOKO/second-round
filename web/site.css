@@ -462,6 +462,35 @@ legend {
   gap: 0.75rem;
 }
 
+.from-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.from-wallet legend {
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+.from-wallet button {
+  padding: 0.3rem 0.9rem;
+  font-size: 0.9375rem;
+}
+.from-wallet p {
+  flex-basis: 100%;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+.from-wallet p:empty {
+  display: none;
+}
+
 /* A glass sheet. Only things to fill in or read as one record are sheets. */
 .lookup,
 .whatif,

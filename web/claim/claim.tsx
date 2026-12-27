@@ -50,6 +50,14 @@ function Claim() {
   const [view, setView] = useState<View>({ state: "idle" });
   const [signing, setSigning] = useState<Signing>({ state: "idle" });
   const busy = view.state === "looking" || signing.state === "signing";
+  const [asked, setAsked] = useState("");
+
+  const fill = async (wallet: Wallet) => {
+    setAsked(`Asking ${wallet} for its address.`);
+    const { problem, value } = await attempt((tools) => tools.addressIn(wallet));
+    if (value) setAddress(value);
+    setAsked(value ? `This is the address ${wallet} is set to.` : (problem ?? ""));
+  };
 
   const lookUp = async (query: Query) => {
     const { problem, value } = await attempt((tools) =>
@@ -138,6 +146,15 @@ function Claim() {
           spellCheck={false}
           aria-describedby="address-hint"
         />
+        <fieldset className="from-wallet">
+          <legend>Or take it from a wallet</legend>
+          {WALLETS.map((name) => (
+            <button key={name} type="button" className="second" onClick={() => fill(name)}>
+              {name}
+            </button>
+          ))}
+          <p role="status">{asked}</p>
+        </fieldset>
         <button type="submit" aria-disabled={busy}>
           Look up
         </button>
