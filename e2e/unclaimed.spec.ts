@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test as base } from "@playwright/test";
 import { ASSETS, PAYER } from "../src/comet/incident";
 import { ANA, BEN, expect, test } from "./testnet";
@@ -26,6 +27,13 @@ test("an address finds its money without being sent anywhere", async ({ page, ne
   await page.getByRole("button", { name: "Find my money" }).click();
   await expect(page.locator("article")).toContainText("2,789.3590319 USDC");
   await expect(page.locator("article")).toContainText("April 23, 2027");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Put a reminder in my calendar" }).click(),
+  ]);
+  const calendar = await readFile(await file.path(), "utf8");
+  expect(calendar).toContain("DTSTART;VALUE=DATE:20270416");
+  expect(calendar).not.toContain(ANA);
 
   await page.getByLabel("Your Stellar address").fill(BEN);
   await page.getByRole("button", { name: "Find my money" }).click();

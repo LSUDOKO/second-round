@@ -5,10 +5,12 @@ import type { Step } from "../../src/lib/story";
 import { wrong } from "../address";
 import { Alerts } from "../alerts";
 import vault from "../art/vault.webp";
+import { Save } from "../save";
 import { ANY_ADDRESS, SignerChoice } from "../signer";
 import { money, short } from "../tables";
 import { Intro, mount } from "../ui";
 import { WALLETS, type Wallet } from "../wallets";
+import { toCalendar } from "./calendar";
 
 type Reading =
   { state: "loading" } | { state: "failed" } | { state: "ready"; balances: Unclaimed[]; at: Date };
@@ -142,6 +144,7 @@ function Found({ address, found }: Answer) {
       </p>
     );
   }
+  const calendar = toCalendar(found);
   return (
     <div className="answer">
       <h2>
@@ -185,6 +188,16 @@ function Found({ address, found }: Answer) {
         <strong>Nobody needs your secret key to give you this money.</strong> If a message or a site
         asks for it, it is a theft.
       </p>
+      {calendar && (
+        <p>
+          <Save
+            name="comet-payout.ics"
+            type="text/calendar"
+            text={calendar}
+            label="Put a reminder in my calendar"
+          />
+        </p>
+      )}
       {address.startsWith("G") && <Alerts address={address} />}
     </div>
   );
