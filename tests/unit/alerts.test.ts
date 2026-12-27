@@ -2,7 +2,15 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { TableFile } from "../../src/lib/file";
 import type { Waiting } from "../../src/lib/state";
-import { alertWaiting, botName, hear, remind, secretOf, wanted } from "../../worker/alerts";
+import {
+  alertObjections,
+  alertWaiting,
+  botName,
+  hear,
+  remind,
+  secretOf,
+  wanted,
+} from "../../worker/alerts";
 import type { Storage } from "../../worker/patrol";
 
 const DAY = 86_400_000;
@@ -123,6 +131,32 @@ test("people who got enough today do not use up a visit for the others", async (
   await hear(storage, 13, ANA, none);
   await alertWaiting(storage, settings, "D", table, stuck(10n, "no account"));
   expect(sent.slice(36).map(({ chat_id }) => chat_id)).toEqual([13]);
+});
+
+test("a lead hears of objections once for each new number, and nobody else does", async () => {
+  const [storage, sent] = [memory(), telegram()];
+  await hear(storage, 7, ANA, none);
+  await hear(storage, 8, BEN, none);
+  const locksAt = new Date("2027-01-02T10:00:00Z");
+  let asked = 0;
+  const visit = (lead: string, open: number) =>
+    alertObjections(storage, settings, "CCONTRACTADDRESS", lead, locksAt, async () => {
+      asked++;
+      return open;
+    });
+  await visit(Keypair.random().publicKey(), 2);
+  expect([asked, sent.length]).toEqual([0, 0]); // Nobody asked, so the network is not read.
+  await visit(ANA, 0);
+  await visit(ANA, 1);
+  await visit(ANA, 1);
+  await visit(ANA, 3);
+  await visit(ANA, 2); // One was answered. That is not news.
+  expect(sent.map(({ chat_id, text }) => [chat_id, text.split(" to the table")[0]])).toEqual([
+    [7, "1 person objects"],
+    [7, "3 people object"],
+  ]);
+  expect(sent[0]?.text).toContain("It locks on 2027-01-02 at 10:00 UTC.");
+  expect(sent[0]?.text).toContain("/check/?do=object&contract=CCONTRACTADDRESS");
 });
 
 test("a failed message is tried again, and a person who blocked the bot is forgotten", async () => {

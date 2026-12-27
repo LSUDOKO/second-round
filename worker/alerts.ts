@@ -272,3 +272,27 @@ export async function remind(
     }
   }
 }
+
+/**
+ * Tells a lead who asked for alerts that people object to the table, once for each new number.
+ * After the lock nobody can correct it, so an objection that the lead never saw is lost.
+ */
+export async function alertObjections(
+  storage: Storage,
+  settings: Settings,
+  contract: string,
+  lead: string,
+  locksAt: Date,
+  count: () => Promise<number>,
+): Promise<void> {
+  const leads = (await all(storage)).filter(({ address }) => address === lead);
+  if (!leads.length) return;
+  const open = await count();
+  const about = `${contract} objections`;
+  for (const one of leads) {
+    if (open <= Number(one.told[about] ?? 0)) continue;
+    // Not a word of the objection goes in, because anyone can write one.
+    const text = `${open === 1 ? "1 person objects" : `${open} people object`} to the table of your repayment ${short(contract)} on testnet, and you have not answered. It locks on ${locksAt.toISOString().slice(0, 16).replace("T", " at ")} UTC. After that nobody can change it.\n\nRead and answer:\n${SITE_URL}/check/?do=object&contract=${contract}\n\n${NEVER}`;
+    if ((await tell(storage, settings, one, about, `${open}`, text, A_DAY)) === "silent") return;
+  }
+}

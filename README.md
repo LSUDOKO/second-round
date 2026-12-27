@@ -397,6 +397,7 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
   a calendar file that reminds its owner a week before that date, without Telegram. [A test](tests/unit/calendar.test.ts) fixes it.
 - **Alerts**: a Telegram bot can write to someone when money waits for them that they have to do something for, and before the
   payer of the Comet payout may take theirs back. `/claim/` and `/unclaimed/` offer it when the service has a bot.
+  A lead is told when someone objects to a table that can still change, and `/start/` offers that.
   [The tests](tests/unit/alerts.test.ts) use a stand-in for Telegram.
 - **Return**: give each source its own address, send test XLM to it, and see whose share it raised. Or bring USDC from
   another chain straight into a repayment.

@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { contractLink, txLink } from "../../src/lib/endpoints";
+import { Alerts } from "../alerts";
 import { Save } from "../save";
 import { money, short } from "../tables";
 import type { Lead, Running as Opened } from "./tools";
@@ -93,6 +94,9 @@ export function Running({
           )}
         </dl>
         <p>Keep the address of this page. It is enough to come back here.</p>
+        {opened && !opened.cancelled && !locked && online && (
+          <Alerts address={opened.lead} label="Tell me on Telegram when someone objects" />
+        )}
       </section>
       <Progress work={work} />
 
