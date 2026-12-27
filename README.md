@@ -383,17 +383,23 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
 ## The site
 
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
-- **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
+- **Try it**: run a whole repayment, and sign as someone who has no Stellar account. The page says which of its five
+  parts it is on, with a bar and a clock. [A test](e2e/try.spec.ts) checks it on testnet.
 - **Start one**: a recovery lead checks a table, publishes it, puts it online, and deposits money as it comes back, without
   the command line. They sign with Varial, Hana, Albedo, a throwaway key, or xBull, LOBSTR, Rabet, Klever or OneKey through
   [Stellar Wallets Kit](https://stellarwalletskit.dev). A practice table with MOCK money shows the
-  whole path. [A test](e2e/start.spec.ts) does it on testnet every day.
+  whole path. [A test](e2e/start.spec.ts) does it on testnet every day. Once the table is online, the page writes a
+  message for the people who are owed, with one button to copy it. It says where to look, by when to object, and that
+  nobody will ask for a secret key. [A test](tests/unit/announce.test.ts) fixes its words.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
   before your wallet opens. It refuses a pasted link that goes to another site, because [people who lost money are sent
   copies of recovery sites](https://www.ic3.gov/PSA/2026/PSA260720). [A test](tests/unit/link.test.ts) tries five look-alikes. You can sign with Varial, which was called Freighter, with Hana, or with Klever or OneKey through Stellar Wallets Kit. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
+  You can type your address or take it from a wallet with one press, which signs nothing. [A test](e2e/claim.spec.ts) does both.
 - **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
   button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
-  would get next.
+  would get next. Each table downloads as a spreadsheet with every decimal, where the page rounds to two.
+  [A test](tests/unit/sheet.test.ts) fixes its columns. Repayments that leads shared are listed by the name each lead
+  gave, and the page says that nobody checked those names.
 - **Unclaimed**: real money from the Comet payout that is still waiting on the main network, and when the payer may
   take it back. You can practise collecting some on testnet with one signature and no account. A found balance comes with
   a calendar file that reminds its owner a week before that date, without Telegram. [A test](tests/unit/calendar.test.ts) fixes it.
@@ -406,6 +412,9 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
 - **Check a table** against the records behind it, see which payments would be refused, and see whose line changed
   between two versions. The files stay in your browser. **Build a table** for any incident from a list of debts and the
   account that already paid some of them. **Object** in public to a table that has not locked yet.
+- **On every page**: addresses copy with one press. A page prints black on white, without menus or buttons, for
+  someone who keeps records. The foot links to the white paper, the design and the security limits.
+  [Two tests](e2e/pages.spec.ts) check the printing and the links.
 
 ## Use it for your own repayment
 
