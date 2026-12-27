@@ -323,7 +323,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 59, and 17 more on testnet | The site, keyboard use, accessibility. CI runs the 59 in Chrome, and again in WebKit as an iPhone |
+| Browser tests | 60, and 17 more on testnet | The site, keyboard use, accessibility. CI runs the 60 in Chrome, and again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims
@@ -387,7 +387,8 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
   the command line. They sign with Varial, Hana, Albedo or a throwaway key. A practice table with MOCK money shows the
   whole path. [A test](e2e/start.spec.ts) does it on testnet every day.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
-  before your wallet opens. You can sign with Varial, which was called Freighter, or with Hana. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
+  before your wallet opens. It refuses a pasted link that goes to another site, because [people who lost money are sent
+  copies of recovery sites](https://www.ic3.gov/PSA/2026/PSA260720). [A test](tests/unit/link.test.ts) tries five look-alikes. You can sign with Varial, which was called Freighter, or with Hana. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
 - **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
   button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
   would get next.
