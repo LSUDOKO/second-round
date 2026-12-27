@@ -1010,7 +1010,7 @@ code {
   button,
   .button,
   .progress {
-    display: none !important;
+    display: none;
   }
   .glass {
     border: 1px solid var(--rule);
