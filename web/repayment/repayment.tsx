@@ -3,6 +3,7 @@ import testnetUrl from "../../deployments/testnet-table.json?url";
 import unfinished from "../../deployments/unfinished.json";
 import { contractLink, txLink } from "../../src/lib/endpoints";
 import columns from "../art/columns.webp";
+import { Copy } from "../copy";
 import { fromJson, PEOPLE, type Published, TESTNET } from "../tables";
 import { Intro, mount, ReadingStatus, useLive } from "../ui";
 import { Open } from "./open";
@@ -77,7 +78,8 @@ function Testnet() {
           <dd>
             <a className="mono whole" href={contractLink(contract)}>
               {contract}
-            </a>
+            </a>{" "}
+            <Copy text={contract} />
           </dd>
           <dt>State</dt>
           <dd>
