@@ -25,6 +25,10 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
     },
     bot: async () => undefined,
     repayments: async () => [saved.contract],
+    standing: async (address: string) => {
+      stored.push(address);
+      return { status: 200, body: { address, repayments: [] } };
+    },
     status: async (contract: string) =>
       contract === saved.contract
         ? { status: 200, body: { contract } }
@@ -114,6 +118,17 @@ test("any site may read the shared repayments, and nobody may write them", async
   expect((await ask(`/api/tables/${hash}`)).answer.headers.get("access-control-allow-origin")).toBe(
     "*",
   );
+});
+
+test("an address is looked up only if it is one, and within the limit", async () => {
+  const lead = "GAIZXQXU2LXWQCWPBB33ZMRCO36FGRRSTQCGROAAUZZXLARWO3JZZYMZ";
+  const { answer, stored } = await ask(`/api/addresses/${lead}`);
+  expect([await answer.json(), stored]).toEqual([{ address: lead, repayments: [] }, [lead]]);
+  expect(answer.headers.get("access-control-allow-origin")).toBe("*");
+  expect((await ask(`/api/addresses/${saved.contract}`)).stored).toEqual([saved.contract]);
+  expect((await ask("/api/addresses/GABC")).answer.status).toBe(400);
+  expect((await ask(`/api/addresses/${lead}`, {}, false)).answer.status).toBe(429);
+  expect((await ask(`/api/addresses/${lead}`, { method: "POST" })).answer.status).toBe(405);
 });
 
 test("the desk reads a repayment once for everyone who asks in the same minute", async () => {

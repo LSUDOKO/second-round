@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { StrKey } from "@stellar/stellar-sdk";
 import wasm from "../deployments/second_round.wasm";
 import { readUnclaimed } from "../src/comet/unclaimed";
 import { explain, UserError } from "../src/lib/errors";
@@ -10,7 +11,7 @@ import { readState, sendWaiting } from "../src/lib/state";
 import { alertWaiting, botName, hear, remind, type Settings, secretOf, wanted } from "./alerts";
 import { account, pay } from "./fees";
 import { patrol, type Watched, watch } from "./patrol";
-import { readStatus } from "./status";
+import { type Reading, readStanding, readStatus } from "./status";
 
 type Env = Settings & {
   DESK: { getByName(name: string): Desk };
@@ -76,21 +77,42 @@ export class Desk extends DurableObject<Env> {
       .map(({ contract }) => contract);
   }
 
-  /** What one of them holds and has paid. Everyone who asks within a minute shares one reading. */
+  /** One reading from testnet serves everyone who asks within a minute. */
+  private reading({ contract, hash }: Watched): Promise<Reading> {
+    const kept = this.read.get(contract);
+    if (kept && kept.until > Date.now()) return kept.reading;
+    const reading = this.table(hash).then((text) =>
+      readStatus(contract, text ?? "", new Uint8Array(wasm)),
+    );
+    this.read.set(contract, { reading, until: Date.now() + 60_000 });
+    reading.catch(() => this.read.delete(contract));
+    return reading;
+  }
+  private read = new Map<string, { reading: Promise<Reading>; until: number }>();
+
+  /** What one of them holds and has paid. */
   async status(contract: string): Promise<Answer> {
     const list = (await this.ctx.storage.get<Watched[]>("watched")) ?? [];
     const found = list.find((one) => one.contract === contract);
     if (!found) return { status: 404, body: { error: "Nobody shared this repayment here." } };
-    const kept = this.read.get(contract);
-    if (kept && kept.until > Date.now()) return kept.answer;
-    const answer = answerTo(async () =>
-      readStatus(contract, (await this.table(found.hash)) ?? "", new Uint8Array(wasm)),
-    );
-    this.read.set(contract, { answer, until: Date.now() + 60_000 });
-    if ((await answer).status !== 200) this.read.delete(contract);
-    return answer;
+    return answerTo(async () => (await this.reading(found)).status);
   }
-  private read = new Map<string, { answer: Promise<Answer>; until: number }>();
+
+  /** What the shared repayments hold for one address. */
+  async standing(address: string): Promise<Answer> {
+    const list = (await this.ctx.storage.get<Watched[]>("watched")) ?? [];
+    return answerTo(async () => {
+      // A table that does not name the address is not read from the network at all.
+      const named = await Promise.all(
+        list.map(async (one) => ((await this.table(one.hash))?.includes(address) ? [one] : [])),
+      );
+      const readings = await Promise.allSettled(named.flat().map((one) => this.reading(one)));
+      return readStanding(
+        readings.flatMap((one) => (one.status === "fulfilled" ? [one.value] : [])),
+        address,
+      );
+    });
+  }
 
   /** A failure here must not hold up a payment. */
   private async alerts(work: () => Promise<void>): Promise<void> {
@@ -194,7 +216,7 @@ export function network(ip: string): string {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const [, api, kind, id = ""] = new URL(request.url).pathname.split("/");
-    const open = kind === "tables" || kind === "repayments";
+    const open = ["tables", "repayments", "addresses"].includes(kind ?? "");
     const known = open || (!id && ["fees", "alerts", "telegram"].includes(kind ?? ""));
     if (api !== "api" || !known) {
       return env.ASSETS.fetch(request); // the 404 page
@@ -225,6 +247,19 @@ export default {
     }
     if (kind === "alerts" && request.method === "GET") {
       return json({ status: 200, body: { bot: (await desk.bot()) ?? null } });
+    }
+    if (kind === "addresses") {
+      if (request.method !== "GET") return refuse(405, "This address does not do that.");
+      if (!StrKey.isValidEd25519PublicKey(id) && !StrKey.isValidContract(id)) {
+        return refuse(400, "This is not a Stellar address. It starts with G or C.");
+      }
+      // Each answer reads an account from testnet, so this one is limited.
+      const key = network(request.headers.get("cf-connecting-ip") ?? "");
+      if (!(await env.LIMIT.limit({ key })).success) {
+        return refuse(429, "Too many requests. Wait a minute.");
+      }
+      const { status, body } = await desk.standing(id);
+      return Response.json(body, { status, headers: { "cache-control": "no-store", ...ANYONE } });
     }
     if (request.method !== (kind === "tables" ? "PUT" : "POST")) {
       return refuse(405, "This address does not do that.");

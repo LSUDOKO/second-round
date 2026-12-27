@@ -3,10 +3,12 @@ import saved from "../../deployments/testnet.json";
 import { parseTable } from "../../src/lib/file";
 import { toPools } from "../../src/lib/repayment";
 import { buildTable } from "../../src/lib/table";
-import { toStatus } from "../../worker/status";
+import { toStanding, toStatus } from "../../worker/status";
 
 const text = await Bun.file("deployments/testnet-table.json").text();
 const table = parseTable(text);
+const [code, issuer] = (table.assets[0]?.asset ?? "").split(":");
+const trust = { asset_code: code, asset_issuer: issuer };
 
 test("a status says what came back, what was paid and who still waits", () => {
   const [pool] = toPools(table);
@@ -34,4 +36,27 @@ test("a status says what came back, what was paid and who still waits", () => {
   // Someone who has what is due is not waiting.
   const all = { ...state, counted: 0n };
   expect(toStatus(saved.contract, text, table, config, [all]).assets[0]?.waiting).toBe(0);
+});
+
+test("an address learns what it is owed, what it got, and what stops the rest", () => {
+  const [pool] = toPools(table);
+  const [first, second] = pool?.rows ?? [];
+  if (!pool || !first || !second) throw new Error("The saved table is too small");
+  const { table: built } = buildTable(pool.rows);
+  const paid = pool.rows.map((_, i) => (i === 0 ? 300_000_000n : 0n));
+  const pools = [{ ...built, counted: 2_000_000_000n, delivered: 300_000_000n, paid }];
+  const config = { lead: "GLEAD", locks_at: 1_000n, cancelled: false };
+  const reading = { status: toStatus(saved.contract, text, table, config, pools), table, pools };
+  const holds = { balances: [{ ...trust, balance: "0", limit: "1000", is_authorized: true }] };
+
+  const got = toStanding(reading, first.payTo, new Map([[first.payTo, holds]]));
+  expect(got).toMatchObject({ contract: saved.contract, state: "locked" });
+  expect(got.rows).toEqual([
+    expect.objectContaining({ paid: "30", waiting: "0", blockedBy: null, payTo: first.payTo }),
+  ]);
+  // The second person has no account, so their money waits for them to act.
+  const [row] = toStanding(reading, second.payTo, new Map()).rows;
+  expect(row).toMatchObject({ paid: "0", blockedBy: "no account" });
+  expect(Number(row?.waiting)).toBeGreaterThan(0);
+  expect(toStanding(reading, "GSOMEONEELSE", new Map()).rows).toEqual([]);
 });

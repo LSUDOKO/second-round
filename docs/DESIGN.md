@@ -115,6 +115,9 @@ as JSON: its state, its lock time, and for each asset what is owed, what came ba
 - It answers only for repayments that were shared, so nobody can make the service read an unknown contract.
 - One reading from testnet serves everyone who asks within a minute.
 - It gives no row and no address but the lead's. The table itself is at `/api/tables/<hash>`, as before.
+- `/api/addresses/<address>` answers the question a wallet has: what do the shared repayments hold for this address, and what
+  stops it? It reads only the repayments whose table names the address, and one account from testnet, so it is limited like
+  an upload. Everything in the answer is on the public ledger or in a published table.
 
 ## What the prototypes showed
 

@@ -429,11 +429,16 @@ Any site can read the repayments that leads shared with the service. No key is n
 curl https://second-round.adoranto737.workers.dev/api/repayments              # contract addresses, newest first
 curl https://second-round.adoranto737.workers.dev/api/repayments/<contract>   # state, lock time, what came back, who waits
 curl https://second-round.adoranto737.workers.dev/api/tables/<tableHash>      # the published table, byte for byte
+curl https://second-round.adoranto737.workers.dev/api/addresses/<address>     # what every shared repayment holds for one address
 ```
+
+The last one is what a wallet needs to say "50 MOCK is waiting for you, and you have to add a trustline first". For each row
+that names the address it gives what is owed, what was paid, what waits now, and `blockedBy`: `no account`, `no trustline`,
+`frozen`, `full`, or nothing.
 
 The service checks the contract's code and its table before it answers, as every page does, and reads the amounts from
 testnet at most once a minute. [worker/status.ts](worker/status.ts) is the whole answer, and
-[tests/unit/status.test.ts](tests/unit/status.test.ts) fixes its form.
+[tests/unit/status.test.ts](tests/unit/status.test.ts) fixes its form. One network address may ask about 20 addresses a minute.
 
 ## What is real, and what is not
 
