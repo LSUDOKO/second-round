@@ -13,6 +13,15 @@ test("the table and its hash match the contract", async ({ page }) => {
   await expect(page.getByText(/^Locked\./)).toBeVisible();
 });
 
+test("the contract address can be copied", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chrome lets a test read the clipboard");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/repayment/");
+  await page.getByRole("button", { name: "Copy it" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^C[A-Z2-7]{55}$/);
+});
+
 test("what if more comes back", async ({ page, network }) => {
   await page.goto("/repayment/");
   await expect(page.getByText("Read from the contract")).toBeVisible();

@@ -66,6 +66,9 @@ test("a lead publishes, deposits, and three people are paid @testnet", async ({ 
   await expect(page.getByRole("heading", { name: "Tell the people" })).toBeVisible({
     timeout: 60_000,
   });
+  await expect(page.getByLabel("A message you can send them")).toHaveValue(
+    /check\/\?do=object&contract=C[A-Z2-7]{55}\n\nYou need no Stellar account/,
+  );
 
   await page.getByLabel("Amount that came back").fill("2000", { timeout: 90_000 });
   await page.getByRole("button", { name: "Deposit it" }).click();

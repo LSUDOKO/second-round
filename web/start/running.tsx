@@ -1,8 +1,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { contractLink, txLink } from "../../src/lib/endpoints";
 import { Alerts } from "../alerts";
+import { Copy } from "../copy";
 import { Save } from "../save";
 import { money, short } from "../tables";
+import { toAnnouncement } from "./announce";
 import type { Lead, Running as Opened } from "./tools";
 import { type Doing, Progress, Who, type Work } from "./work";
 
@@ -136,7 +138,13 @@ export function Running({
       )}
 
       {opened && !opened.cancelled && online && (
-        <Links contract={contract} table={opened.table.text} locked={Boolean(locked)} />
+        <Links
+          contract={contract}
+          table={opened.table.text}
+          name={opened.table.name}
+          locksAt={opened.locksAt}
+          locked={Boolean(locked)}
+        />
       )}
       {opened && !opened.cancelled && !locked && (
         <Change
@@ -176,7 +184,10 @@ function Links({
   contract,
   table,
   locked,
-}: Record<"contract" | "table", string> & { locked: boolean }) {
+  name,
+  locksAt,
+}: Record<"contract" | "table" | "name", string> & { locked: boolean; locksAt: Date }) {
+  const message = toAnnouncement({ name, contract, locksAt }, location.origin);
   const links = [
     ["To be paid, or to see what they are owed", `/claim/?contract=${contract}`],
     locked
@@ -198,7 +209,14 @@ function Links({
           </div>
         ))}
       </dl>
-      <p>
+      <label htmlFor="message">A message you can send them</label>
+      <p id="message-hint" className="hint">
+        Copies of recovery sites are sent to people who lost money, so it says what this site never
+        asks for. Change it after you paste it.
+      </p>
+      <textarea id="message" rows={12} readOnly value={message} aria-describedby="message-hint" />
+      <p className="buttons">
+        <Copy text={message} label="Copy the message" />
         <Save name="table.json" type="application/json" text={table} label="Download the table" />
       </p>
     </section>

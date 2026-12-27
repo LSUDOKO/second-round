@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import open from "../../deployments/open.json";
 import picture from "../art/return.webp";
+import { Copy } from "../copy";
 import { Intro, mount } from "../ui";
 import { Bridge } from "./bridge";
 import { Arrived, load, type Shown } from "./receipt";
@@ -20,7 +21,6 @@ function Return() {
   const [contract, setContract] = useState(query.get("contract") ?? open.contract);
   const [name, setName] = useState(query.get("from") ?? "");
   const [made, setMade] = useState<{ address?: string; problem?: string }>({});
-  const [copied, setCopied] = useState(false);
   const [transaction, setTransaction] = useState(query.get("tx") ?? "");
   const [view, setView] = useState<View>({ state: "idle" });
   const busy = view.state === "busy";
@@ -54,7 +54,6 @@ function Return() {
 
   const make = async (event: FormEvent) => {
     event.preventDefault();
-    setCopied(false);
     const tools = await load().catch((error: Error) => error.message);
     if (typeof tools === "string") return setMade({ problem: tools });
     try {
@@ -123,15 +122,7 @@ function Return() {
               <p>Give this address to them, and to nobody else.</p>
               <p className="mono whole">{made.address}</p>
               <p className="buttons">
-                <button
-                  type="button"
-                  className="second"
-                  onClick={() =>
-                    navigator.clipboard.writeText(made.address ?? "").then(() => setCopied(true))
-                  }
-                >
-                  {copied ? "Copied" : "Copy it"}
-                </button>
+                <Copy text={made.address} />
                 <button type="button" aria-disabled={busy} onClick={practise}>
                   Send {TEST_XLM} test XLM to it
                 </button>
