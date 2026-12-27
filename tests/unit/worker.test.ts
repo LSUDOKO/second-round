@@ -24,6 +24,11 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
       return { status: 200, body: { hash } };
     },
     bot: async () => undefined,
+    repayments: async () => [saved.contract],
+    status: async (contract: string) =>
+      contract === saved.contract
+        ? { status: 200, body: { contract } }
+        : { status: 404, body: { error: "Nobody shared this repayment here." } },
     hear: async (secret: string, update: string) => {
       stored.push(secret, update);
       return { status: 200, body: {} };
@@ -96,6 +101,33 @@ test("the desk itself refuses a message with another secret", async () => {
     status: 200,
     body: { method: "sendMessage", chat_id: 7 },
   });
+});
+
+test("any site may read the shared repayments, and nobody may write them", async () => {
+  const { answer } = await ask("/api/repayments");
+  expect(await answer.json()).toEqual({ repayments: [saved.contract] });
+  expect(answer.headers.get("access-control-allow-origin")).toBe("*");
+  const one = await ask(`/api/repayments/${saved.contract}`);
+  expect(await one.answer.json()).toEqual({ contract: saved.contract });
+  expect((await ask("/api/repayments/CABC")).answer.status).toBe(404);
+  expect((await ask("/api/repayments", { method: "POST" })).answer.status).toBe(405);
+  expect((await ask(`/api/tables/${hash}`)).answer.headers.get("access-control-allow-origin")).toBe(
+    "*",
+  );
+});
+
+test("the desk reads a repayment once for everyone who asks in the same minute", async () => {
+  const watched = [
+    { contract: saved.contract, hash, shared: 1 },
+    { contract: "COLD", hash },
+  ];
+  const desk = Object.assign(Object.create(Desk.prototype), {
+    env: {},
+    read: new Map(),
+    ctx: { storage: { get: async () => watched } },
+  }) as InstanceType<typeof Desk>;
+  expect(await desk.repayments()).toEqual([saved.contract, "COLD"]);
+  expect((await desk.status("CNOBODY")).status).toBe(404);
 });
 
 test("every other address is left to the site's own pages", async () => {

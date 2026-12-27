@@ -251,6 +251,8 @@ We looked for other Stellar contracts that do this and found none. The closest i
 - **For recovery leads** who got part of the money back and expect more. They publish once and are done.
 - **For the people who were hurt.** They see what they are owed, what they got and what stops the rest, without asking anyone.
 - **For finders and exchanges** who want to return money and show that it reached people.
+- **For wallets and explorers** that want to show a repayment where people already look. [One address](#for-wallets-and-explorers)
+  answers with its state as JSON.
 
 | Evidence of the need | Source |
 |---|---|
@@ -418,6 +420,20 @@ bun run repay claim   <contract> table.json             # for someone who could 
 bun run repay audit   <contract> table.json             # compares the contract with the ledger
 bun run repay renew   <contract> table.json             # keeps the records for another 180 days
 ```
+
+### For wallets and explorers
+
+Any site can read the repayments that leads shared with the service. No key is needed, and every answer is JSON.
+
+```bash
+curl https://second-round.adoranto737.workers.dev/api/repayments              # contract addresses, newest first
+curl https://second-round.adoranto737.workers.dev/api/repayments/<contract>   # state, lock time, what came back, who waits
+curl https://second-round.adoranto737.workers.dev/api/tables/<tableHash>      # the published table, byte for byte
+```
+
+The service checks the contract's code and its table before it answers, as every page does, and reads the amounts from
+testnet at most once a minute. [worker/status.ts](worker/status.ts) is the whole answer, and
+[tests/unit/status.test.ts](tests/unit/status.test.ts) fixes its form.
 
 ## What is real, and what is not
 

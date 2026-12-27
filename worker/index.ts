@@ -9,7 +9,8 @@ import { countArrived } from "../src/lib/returns";
 import { readState, sendWaiting } from "../src/lib/state";
 import { alertWaiting, botName, hear, remind, type Settings, secretOf, wanted } from "./alerts";
 import { account, pay } from "./fees";
-import { patrol, watch } from "./patrol";
+import { patrol, type Watched, watch } from "./patrol";
+import { readStatus } from "./status";
 
 type Env = Settings & {
   DESK: { getByName(name: string): Desk };
@@ -37,7 +38,7 @@ export class Desk extends DurableObject<Env> {
 
   /** Stores a table only if a Second Round contract on testnet already names it. */
   async save(contract: string, text: string): Promise<Answer> {
-    return answer(async () => {
+    return answerTo(async () => {
       await checkRepayment(contract, text, new Uint8Array(wasm));
       const hash = hashOf(text).toHex();
       await this.ctx.storage.put(`table ${hash}`, text);
@@ -66,6 +67,30 @@ export class Desk extends DurableObject<Env> {
       return found.length + sent.length ? "paid" : "quiet";
     });
   }
+
+  /** The repayments that were shared here, newest first. */
+  async repayments(): Promise<string[]> {
+    const list = (await this.ctx.storage.get<Watched[]>("watched")) ?? [];
+    return list
+      .toSorted((a, b) => (b.shared ?? 0) - (a.shared ?? 0))
+      .map(({ contract }) => contract);
+  }
+
+  /** What one of them holds and has paid. Everyone who asks within a minute shares one reading. */
+  async status(contract: string): Promise<Answer> {
+    const list = (await this.ctx.storage.get<Watched[]>("watched")) ?? [];
+    const found = list.find((one) => one.contract === contract);
+    if (!found) return { status: 404, body: { error: "Nobody shared this repayment here." } };
+    const kept = this.read.get(contract);
+    if (kept && kept.until > Date.now()) return kept.answer;
+    const answer = answerTo(async () =>
+      readStatus(contract, (await this.table(found.hash)) ?? "", new Uint8Array(wasm)),
+    );
+    this.read.set(contract, { answer, until: Date.now() + 60_000 });
+    if ((await answer).status !== 200) this.read.delete(contract);
+    return answer;
+  }
+  private read = new Map<string, { answer: Promise<Answer>; until: number }>();
 
   /** A failure here must not hold up a payment. */
   private async alerts(work: () => Promise<void>): Promise<void> {
@@ -120,7 +145,7 @@ export class Desk extends DurableObject<Env> {
     if (this.waiting >= MAX_WAITING) return BUSY;
     this.waiting++;
     return this.inTurn(() =>
-      answer(async () => pay(await account(this.ctx.storage), text, new Uint8Array(wasm))),
+      answerTo(async () => pay(await account(this.ctx.storage), text, new Uint8Array(wasm))),
     ).finally(() => this.waiting--);
   }
 
@@ -136,7 +161,7 @@ export class Desk extends DurableObject<Env> {
 }
 
 /** Says what a person can put right. Anything else is a bug, and is logged without details. */
-async function answer(work: () => Promise<object>): Promise<Answer> {
+async function answerTo(work: () => Promise<object>): Promise<Answer> {
   try {
     return { status: 200, body: await work() };
   } catch (thrown) {
@@ -153,6 +178,8 @@ async function answer(work: () => Promise<object>): Promise<Answer> {
   }
 }
 
+const ANYONE = { "access-control-allow-origin": "*" };
+
 const json = ({ status, body }: Answer) => Response.json(body, { status });
 
 const refuse = (status: number, error: string) => json({ status, body: { error } });
@@ -167,7 +194,8 @@ export function network(ip: string): string {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const [, api, kind, id = ""] = new URL(request.url).pathname.split("/");
-    const known = kind === "tables" || (!id && ["fees", "alerts", "telegram"].includes(kind ?? ""));
+    const open = kind === "tables" || kind === "repayments";
+    const known = open || (!id && ["fees", "alerts", "telegram"].includes(kind ?? ""));
     if (api !== "api" || !known) {
       return env.ASSETS.fetch(request); // the 404 page
     }
@@ -180,7 +208,19 @@ export default {
         headers: {
           "content-type": "application/json",
           "cache-control": "public, max-age=31536000, immutable",
+          ...ANYONE,
         },
+      });
+    }
+    if (kind === "repayments") {
+      // For wallets and explorers on other sites. Nothing here is private.
+      if (request.method !== "GET") return refuse(405, "This address does not do that.");
+      const { status, body } = id
+        ? await desk.status(id)
+        : { status: 200, body: { repayments: await desk.repayments() } };
+      return Response.json(body, {
+        status,
+        headers: { "cache-control": "public, max-age=60", ...ANYONE },
       });
     }
     if (kind === "alerts" && request.method === "GET") {

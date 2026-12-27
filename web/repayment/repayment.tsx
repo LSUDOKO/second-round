@@ -16,6 +16,36 @@ const [COMET] = Object.values(
     eager: true,
   }),
 );
+/** Repayments that leads shared with the service. Without the service, nothing is shown. */
+function Shared() {
+  const [list, setList] = useState<string[]>([]);
+  useEffect(() => {
+    fetch("/api/repayments")
+      .then((answer) => (answer.ok ? answer.json() : { repayments: [] }))
+      .then(({ repayments }: { repayments: string[] }) => setList(repayments))
+      .catch(() => {});
+  }, []);
+  if (!list.length) return null;
+  return (
+    <section>
+      <h2>Repayments that leads shared here</h2>
+      <p>
+        Each was made on the <a href="/start/">start page</a> or with the commands, on testnet. The
+        same list is at <a href="/api/repayments">/api/repayments</a> for wallets and explorers.
+      </p>
+      <ol className="plainlist">
+        {list.map((contract) => (
+          <li key={contract}>
+            <a className="mono whole" href={`/repayment/?contract=${contract}`}>
+              {contract}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const REPO = "https://github.com/LSUDOKO/second-round/blob/main";
 function Testnet() {
   const [reading, retry] = useLive();
@@ -79,6 +109,7 @@ function Testnet() {
           ))}
         </ol>
       </section>
+      <Shared />
     </>
   );
 }
