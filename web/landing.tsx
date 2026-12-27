@@ -6,6 +6,7 @@ import key from "./art/key.webp";
 import lens from "./art/lens.webp";
 import back from "./art/return.webp";
 import tablet from "./art/tablet.webp";
+import vault from "./art/vault.webp";
 import { animate } from "./motion";
 import { Now } from "./now";
 import { Stage } from "./scene";
@@ -47,7 +48,12 @@ const TOOLS = [
     coin,
   ],
   ["/claim/", "Claim", "Collect from any repayment with one signature.", key],
-  ["/look-up/", "Look up", "See what an address is owed and what stops the rest.", tablet],
+  [
+    "/start/",
+    "Start one",
+    "Lead a repayment from your browser, with a practice table first.",
+    tablet,
+  ],
   ["/repayment/", "Repayment", "Follow the money, and see what more would pay.", columns],
   [
     "/return/",
@@ -55,11 +61,18 @@ const TOOLS = [
     "Give each source its own address, or bring USDC from another chain.",
     back,
   ],
+  ["/look-up/", "Look up", "See what an address is owed and what stops the rest.", tablet],
   [
     "/check/",
     "Check a table",
     "Compare it with its records, build one, or object before it locks.",
     lens,
+  ],
+  [
+    "/unclaimed/",
+    "Unclaimed",
+    "Find money left for an address before the payer takes it back.",
+    vault,
   ],
 ] as const;
 
@@ -199,7 +212,7 @@ function Landing() {
       </section>
 
       <section>
-        <h2>Six things you can do here</h2>
+        <h2>Eight things you can do here</h2>
         <ul className="tools">
           {TOOLS.map(([href, name, text, art]) => (
             <li key={href} className="tool glass">
