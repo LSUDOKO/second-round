@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "./testnet";
 
@@ -73,4 +74,20 @@ test("a page prints black on white, without what only works on a screen", async 
   });
   expect(colours).toEqual(["rgb(255, 255, 255)", "rgb(0, 0, 0)"]);
   await expect(page.locator("tbody tr").first()).toContainText("40.00");
+});
+
+test("the foot of a page leads to the paper, the design and the limits", async ({ page }) => {
+  await page.goto("/claim/");
+  const about = page.getByRole("navigation", { name: "About this project" });
+  await expect(about.getByRole("link")).toHaveText([
+    "Source code",
+    "White paper",
+    "How it is built",
+    "Security and its limits",
+    "Shared repayments as JSON",
+  ]);
+  for (const file of ["docs/whitepaper.pdf", "docs/DESIGN.md", "SECURITY.md"]) {
+    expect(existsSync(file), file).toBe(true);
+    await expect(about.locator(`a[href$="/blob/main/${file}"]`)).toHaveCount(1);
+  }
 });
