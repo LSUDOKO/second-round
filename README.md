@@ -431,7 +431,7 @@ bun run repay renew   <contract> table.json             # keeps the records for 
 Any site can read the repayments that leads shared with the service. No key is needed, and every answer is JSON.
 
 ```bash
-curl https://second-round.adoranto737.workers.dev/api/repayments              # contract addresses, newest first
+curl https://second-round.adoranto737.workers.dev/api/repayments              # contract addresses, newest first, and their names
 curl https://second-round.adoranto737.workers.dev/api/repayments/<contract>   # state, lock time, what came back, who waits
 curl https://second-round.adoranto737.workers.dev/api/tables/<tableHash>      # the published table, byte for byte
 curl https://second-round.adoranto737.workers.dev/api/addresses/<address>     # what every shared repayment holds for one address

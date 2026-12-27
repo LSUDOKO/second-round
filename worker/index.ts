@@ -103,6 +103,15 @@ export class Desk extends DurableObject<Env> {
       .map(({ contract }) => contract);
   }
 
+  /** What each lead called theirs. Read from the shared tables, so it costs no call to the network. */
+  async names(): Promise<Record<string, string>> {
+    const list = (await this.ctx.storage.get<Watched[]>("watched")) ?? [];
+    const named = await Promise.all(
+      list.map(async ({ contract, hash }) => [contract, nameOf(await this.table(hash))] as const),
+    );
+    return Object.fromEntries(named.filter(([, name]) => name));
+  }
+
   /** One reading from testnet serves everyone who asks within a minute. */
   private reading({ contract, hash }: Watched): Promise<Reading> {
     const kept = this.read.get(contract);
@@ -233,6 +242,16 @@ const json = ({ status, body }: Answer) => Response.json(body, { status });
 const refuse = (status: number, error: string) => json({ status, body: { error } });
 
 /** One IPv6 customer has at least 2^64 addresses, so the first four groups count as one. */
+/** The name in a table file, or nothing if the file is not what we expect. A lead wrote it. */
+export function nameOf(text = ""): string {
+  try {
+    const { name } = JSON.parse(text) as { name?: unknown };
+    return typeof name === "string" ? name.slice(0, 120) : "";
+  } catch {
+    return "";
+  }
+}
+
 export function network(ip: string): string {
   if (!ip.includes(":")) return ip;
   const [start = ""] = ip.split("::");
@@ -265,7 +284,10 @@ export default {
       if (request.method !== "GET") return refuse(405, "This address does not do that.");
       const { status, body } = id
         ? await desk.status(id)
-        : { status: 200, body: { repayments: await desk.repayments() } };
+        : {
+            status: 200,
+            body: { repayments: await desk.repayments(), names: await desk.names() },
+          };
       return Response.json(body, {
         status,
         headers: { "cache-control": "public, max-age=60", ...ANYONE },

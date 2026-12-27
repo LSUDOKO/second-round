@@ -5,7 +5,7 @@ import { secretOf } from "../../worker/alerts";
 
 mock.module("cloudflare:workers", () => ({ DurableObject: class {} }));
 mock.module("../../deployments/second_round.wasm", () => ({ default: new ArrayBuffer(0) }));
-const { default: service, network, Desk } = await import("../../worker/index");
+const { default: service, network, nameOf, Desk } = await import("../../worker/index");
 
 const text = await Bun.file("deployments/testnet-table.json").text();
 const hash = hashOf(text).toHex();
@@ -25,6 +25,7 @@ function ask(path: string, init: RequestInit = {}, calm = true) {
     },
     bot: async () => undefined,
     repayments: async () => [saved.contract],
+    names: async () => ({ [saved.contract]: nameOf(text) }),
     standing: async (address: string) => {
       stored.push(address);
       return { status: 200, body: { address, repayments: [] } };
@@ -109,7 +110,10 @@ test("the desk itself refuses a message with another secret", async () => {
 
 test("any site may read the shared repayments, and nobody may write them", async () => {
   const { answer } = await ask("/api/repayments");
-  expect(await answer.json()).toEqual({ repayments: [saved.contract] });
+  expect(await answer.json()).toEqual({
+    repayments: [saved.contract],
+    names: { [saved.contract]: JSON.parse(text).name },
+  });
   expect(answer.headers.get("access-control-allow-origin")).toBe("*");
   const one = await ask(`/api/repayments/${saved.contract}`);
   expect(await one.answer.json()).toEqual({ contract: saved.contract });
@@ -143,6 +147,14 @@ test("the desk reads a repayment once for everyone who asks in the same minute",
   }) as InstanceType<typeof Desk>;
   expect(await desk.repayments()).toEqual([saved.contract, "COLD"]);
   expect((await desk.status("CNOBODY")).status).toBe(404);
+});
+
+test("a repayment is listed under the name its lead gave it, and a strange file under none", () => {
+  expect(nameOf(text)).toBe(JSON.parse(text).name);
+  expect(nameOf(JSON.stringify({ name: "x".repeat(500) }))).toHaveLength(120);
+  expect(nameOf(JSON.stringify({ name: 7 }))).toBe("");
+  expect(nameOf("not a table")).toBe("");
+  expect(nameOf(undefined)).toBe("");
 });
 
 test("every other address is left to the site's own pages", async () => {
