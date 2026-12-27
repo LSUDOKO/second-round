@@ -194,17 +194,34 @@ export async function send<T>(
   }
 }
 
+/**
+ * How someone signs one call. An account signs a hash. A contract that is an account, such as
+ * one that a passkey controls, checks its own kind of proof, so it is given the whole entry.
+ */
+export type Signs = SignAuthEntry | { authorize(entry: string): Promise<string> };
+
 /** Sends a call that `address` must sign, but that someone else may send and pay for. */
 export async function sendSigned<T>(
   pending: Promise<AssembledTransaction<T>>,
   address: string,
-  signAuthEntry: SignAuthEntry,
+  signs: Signs,
   payer?: Payer,
 ): Promise<{ hash: string; result: T }> {
   try {
     const tx = await pending;
     read(tx);
-    await tx.signAuthEntries({ address, signAuthEntry });
+    await tx.signAuthEntries(
+      typeof signs === "function"
+        ? { address, signAuthEntry: signs }
+        : {
+            address,
+            authorizeEntry: async (entry) =>
+              xdr.SorobanAuthorizationEntry.fromXDR(
+                await signs.authorize(entry.toXDR("base64")),
+                "base64",
+              ),
+          },
+    );
     await tx.simulate(); // The signature changes what the transaction costs.
     return await send(Promise.resolve(tx), payer);
   } catch (error) {

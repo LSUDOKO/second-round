@@ -3,8 +3,7 @@ import { Client } from "../generated/objections/client";
 import type { Objection } from "../generated/objections/types";
 import { explain, UserError } from "./errors";
 import { clientOptions, server } from "./network";
-import { connect, type Payer, read, send, sendSigned } from "./repayment";
-import type { Person } from "./story";
+import { connect, type Payer, read, type Signs, send, sendSigned } from "./repayment";
 
 /** The contract that keeps everyone's objections, for every repayment. */
 export const OBJECTIONS = deployed.contract;
@@ -43,7 +42,8 @@ export async function readObjections(repayment: string): Promise<Notice> {
   };
 }
 
-type Signer = Pick<Person, "address" | "signAuthEntry">;
+/** Whoever objects. A contract that is an account can, and it needs no account entry. */
+export type Signer = { address: string; signAuthEntry: Signs };
 
 /**
  * Objects as `who`. Someone else sends it and pays the fee, so no XLM is needed. An account is,

@@ -1,10 +1,16 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { parseTable } from "../../src/lib/file";
 import { server } from "../../src/lib/network";
-import { type Notice, object, readObjections, withdraw } from "../../src/lib/objections";
+import {
+  type Notice,
+  object,
+  readObjections,
+  type Signer,
+  withdraw,
+} from "../../src/lib/objections";
 import { checkCode } from "../../src/lib/repayment";
 import { sponsored } from "../../src/lib/shared";
-import { type Person, personWith } from "../../src/lib/story";
+import { personWith } from "../../src/lib/story";
 import { sharedTable, wasm } from "../shared-table";
 import { open as wallet } from "../wallet";
 import type { Wallet } from "../wallets";
@@ -29,15 +35,18 @@ export async function open(contract: string): Promise<Opened> {
   return { ...notice, table: { name: table.name, people } };
 }
 
-/** The visitor's wallet, or a new testnet account that stands in for a victim. */
-export async function speaker(name?: Wallet): Promise<Person> {
+export type { Signer };
+
+/** The visitor's wallet or passkey, or a new testnet account that stands in for a victim. */
+export async function speaker(name?: Wallet | "passkey"): Promise<Signer> {
+  if (name === "passkey") return (await import("../passkey")).openPasskey();
   if (name) return wallet(name);
   const key = Keypair.random();
   await server.fundAddress(key.publicKey());
   return personWith(key);
 }
 
-export const say = (contract: string, who: Person, text: string) =>
+export const say = (contract: string, who: Signer, text: string) =>
   object(contract, who, text, sponsored());
 
-export const settle = (contract: string, who: Person) => withdraw(contract, who, sponsored());
+export const settle = (contract: string, who: Signer) => withdraw(contract, who, sponsored());
