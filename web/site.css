@@ -300,6 +300,13 @@ footer {
 .foot p {
   max-width: 46ch;
 }
+.about {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .brands {
   display: flex;
   flex-wrap: wrap;

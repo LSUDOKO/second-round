@@ -323,7 +323,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 62, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 62 in Chrome, and all but one again in WebKit as an iPhone |
+| Browser tests | 63, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 63 in Chrome, and all but one again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims

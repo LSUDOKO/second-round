@@ -77,9 +77,15 @@ export function mount(path: string, page: ReactNode) {
             A hackathon project for Stellar, on testnet only. It has no independent audit, and no
             recovery team runs it or has agreed to use it. Do not send it real money.
           </p>
-          <p>
-            <a href="https://github.com/LSUDOKO/second-round">Source code</a>
-          </p>
+          <nav aria-label="About this project">
+            <ul className="about">
+              {MORE.map(([label, path]) => (
+                <li key={label}>
+                  <a href={path.startsWith("/") ? path : `${REPO}/${path}`}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
         <div className="foot">
           <p id="brands">Built with these. None of them is a partner.</p>
@@ -96,6 +102,16 @@ export function mount(path: string, page: ReactNode) {
     </StrictMode>,
   );
 }
+
+const REPO = "https://github.com/LSUDOKO/second-round";
+/** What a careful visitor asks for next. Papers open in GitHub's viewer, which needs no download. */
+const MORE = [
+  ["Source code", ""],
+  ["White paper", "blob/main/docs/whitepaper.pdf"],
+  ["How it is built", "blob/main/docs/DESIGN.md"],
+  ["Security and its limits", "blob/main/SECURITY.md"],
+  ["Shared repayments as JSON", "/api/repayments"],
+] as const;
 
 /** The top of a page: what it is for, and the object that stands for it. */
 export function Intro({
