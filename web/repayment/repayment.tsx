@@ -20,10 +20,14 @@ const [COMET] = Object.values(
 /** Repayments that leads shared with the service. Without the service, nothing is shown. */
 function Shared() {
   const [list, setList] = useState<string[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     fetch("/api/repayments")
       .then((answer) => (answer.ok ? answer.json() : { repayments: [] }))
-      .then(({ repayments }: { repayments: string[] }) => setList(repayments))
+      .then(({ repayments, names }: { repayments: string[]; names?: Record<string, string> }) => {
+        setList(repayments);
+        setNames(names ?? {});
+      })
       .catch(() => {});
   }, []);
   if (!list.length) return null;
@@ -33,13 +37,13 @@ function Shared() {
       <p>
         Each was made on the <a href="/start/">start page</a> or with the commands, on testnet. The
         same list is at <a href="/api/repayments">/api/repayments</a> for wallets and explorers.
+        Each lead chose the name, and nobody checked it.
       </p>
       <ol className="plainlist">
         {list.map((contract) => (
           <li key={contract}>
-            <a className="mono whole" href={`/repayment/?contract=${contract}`}>
-              {contract}
-            </a>
+            <a href={`/repayment/?contract=${contract}`}>{names[contract] ?? "A repayment"}</a>
+            <small className="mono whole">{contract}</small>
           </li>
         ))}
       </ol>
