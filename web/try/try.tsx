@@ -13,6 +13,9 @@ type Phase = "idle" | "running" | "sign" | "done" | "failed";
 const OWED = 1_000_000_000n;
 const BEFORE: Record<string, bigint> = { Ana: 400_000_000n, Ben: 400_000_000n, Cam: 0n, Dee: 0n };
 
+/** The chapters of the story in `src/lib/story.ts`. */
+const PARTS = 5;
+
 const BUTTON: Record<Phase, string> = {
   idle: "Start the repayment",
   running: "Running on testnet",
@@ -30,6 +33,15 @@ function Try() {
   const sign = useRef(() => {});
   const button = useRef<HTMLButtonElement>(null);
   const busy = phase === "running" || phase === "sign";
+  const [seconds, setSeconds] = useState(0);
+
+  // The clock is for the eye only. A screen reader hears each part once, not every second.
+  useEffect(() => {
+    if (!busy) return;
+    const began = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
 
   useEffect(() => {
     if (phase === "sign") button.current?.scrollIntoView({ block: "nearest" });
@@ -45,6 +57,7 @@ function Try() {
 
   const start = async () => {
     setPhase("running");
+    setSeconds(0);
     setChapters([]);
     setProblem("");
     setAddress("");
@@ -100,13 +113,28 @@ function Try() {
           </button>
           <p role="status">
             {phase === "idle" && "It takes about two minutes. Keep this page open."}
-            {phase === "running" && (chapters.at(-1)?.title ?? "Getting ready")}
+            {phase === "running" &&
+              (chapters.length
+                ? `Part ${chapters.length} of ${PARTS}. ${chapters.at(-1)?.title}`
+                : "Getting ready")}
             {phase === "sign" &&
               "Your turn. Dee is due 40 MOCK and cannot receive it yet. One signature opens what is missing and collects it."}
             {phase === "done" &&
               "Finished. Each link below opens a public explorer, where you can check what happened."}
           </p>
         </div>
+        {phase !== "idle" && (
+          <p className="progress">
+            <progress
+              aria-label="Parts of the repayment that are done"
+              max={PARTS}
+              value={phase === "done" ? PARTS : Math.max(chapters.length - 1, 0)}
+            />
+            <span aria-hidden="true">
+              {Math.floor(seconds / 60)}:{`${seconds % 60}`.padStart(2, "0")}
+            </span>
+          </p>
+        )}
       </form>
       {address && (
         <p>
