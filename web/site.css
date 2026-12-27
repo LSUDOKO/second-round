@@ -983,3 +983,70 @@ code {
     forced-color-adjust: none;
   }
 }
+
+/* On paper: black on white, with nothing that only works on a screen. */
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff;
+    --sheet: #fff;
+    --rule: #bbb;
+    --edge: #666;
+    --ink: #000;
+    --quiet: #444;
+    --silver: #333;
+    --bad: #a00;
+    --silver-fill: #555;
+  }
+  body::before,
+  .top nav,
+  .tabs,
+  .whatif,
+  .filter,
+  .skip,
+  .intro img,
+  .brands,
+  #brands,
+  button,
+  .button,
+  .progress {
+    display: none;
+  }
+  .glass {
+    border: 1px solid var(--rule);
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  /* The bars are the point of a table, so their colours are printed. */
+  .bar,
+  .key {
+    print-color-adjust: exact;
+  }
+  .fill {
+    background: #eee;
+    box-shadow: inset 0 0 0 1px #999;
+  }
+  span.level {
+    border-color: #000;
+  }
+  .top {
+    position: static;
+    border: 0;
+  }
+  main,
+  footer {
+    max-width: none;
+    padding-inline: 0;
+  }
+  a {
+    color: inherit;
+  }
+  li,
+  h2 {
+    break-inside: avoid;
+  }
+  h2 {
+    break-after: avoid;
+  }
+}

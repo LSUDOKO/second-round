@@ -60,3 +60,17 @@ test("the keyboard reaches a result", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("article")).toContainText("What stops the rest");
 });
+
+test("a page prints black on white, without what only works on a screen", async ({ page }) => {
+  await page.goto("/repayment/");
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Pages" })).toBeHidden();
+  await expect(page.getByLabel("What if this much more MOCK comes back?")).toBeHidden();
+  const colours = await page.evaluate(() => {
+    const { backgroundColor, color } = getComputedStyle(document.body);
+    return [backgroundColor, color];
+  });
+  expect(colours).toEqual(["rgb(255, 255, 255)", "rgb(0, 0, 0)"]);
+  await expect(page.locator("tbody tr").first()).toContainText("40.00");
+});
