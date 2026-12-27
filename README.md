@@ -323,7 +323,7 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
 | Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 60, and 17 more on testnet | The site, keyboard use, accessibility. CI runs the 60 in Chrome, and again in WebKit as an iPhone |
+| Browser tests | 60, and 19 more on testnet | The site, keyboard use, accessibility. CI runs the 60 in Chrome, and again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims
@@ -384,11 +384,12 @@ Built with Rust and soroban-sdk 30, TypeScript, Bun, React, Vite, Cloudflare Wor
 - **Look up** an address: what it is owed, what it got, and what stops the rest. No wallet needed.
 - **Try it**: run a whole repayment, and sign as someone who has no Stellar account.
 - **Start one**: a recovery lead checks a table, publishes it, puts it online, and deposits money as it comes back, without
-  the command line. They sign with Varial, Hana, Albedo or a throwaway key. A practice table with MOCK money shows the
+  the command line. They sign with Varial, Hana, Albedo, a throwaway key, or xBull, LOBSTR, Rabet, Klever or OneKey through
+  [Stellar Wallets Kit](https://stellarwalletskit.dev). A practice table with MOCK money shows the
   whole path. [A test](e2e/start.spec.ts) does it on testnet every day.
 - **Claim** from any repayment on testnet, with its link. The page checks the contract's code and the table's hash
   before your wallet opens. It refuses a pasted link that goes to another site, because [people who lost money are sent
-  copies of recovery sites](https://www.ic3.gov/PSA/2026/PSA260720). [A test](tests/unit/link.test.ts) tries five look-alikes. You can sign with Varial, which was called Freighter, or with Hana. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
+  copies of recovery sites](https://www.ic3.gov/PSA/2026/PSA260720). [A test](tests/unit/link.test.ts) tries five look-alikes. You can sign with Varial, which was called Freighter, with Hana, or with Klever or OneKey through Stellar Wallets Kit. Our service pays the network fee. Afterwards it lists each payment you got, with its transaction.
 - **Repayment**: open any repayment by its contract address. See who is still waiting, why, and what fixes it. One
   button sends everyone who can be paid their money, with no wallet. Another audits the repayment from the ledger. Or see what each person hurt in the Comet exploit
   would get next.
@@ -455,7 +456,7 @@ testnet at most once a minute. [worker/status.ts](worker/status.ts) is the whole
   Comet incident.
 - **Not tried:** Safari itself and real phones. [CI](https://github.com/LSUDOKO/second-round/actions/workflows/ci.yml) runs the
   browser tests a second time in WebKit, the engine of Safari, with the size and touch of an iPhone 15. The Varial extension was used by hand on the live site, by someone with no
-  Stellar account. Hana was tried on testnet with [a stand-in](e2e/object.spec.ts), not with the real extension. With the real Albedo we made
+  Stellar account. Hana, Klever and Rabet were tried on testnet with stand-ins ([one](e2e/object.spec.ts), [two](e2e/start.spec.ts)), not with the real extensions. OneKey, xBull and LOBSTR were not tried at all: the same few lines open them. With the real Albedo we made
   [this repayment](https://stellar.expert/explorer/testnet/contract/CBTO3SWJTIY7VSS4R3C5CJH65V5NAQBCB2DACFRL6F3LYCKBDWFPK3SP), and the rest of its page was tried with [a stand-in](e2e/start.spec.ts). No alert went through the real Telegram yet. Returns from another chain were made with real test USDC from Arc only. The other chains on
   the page have Circle's published addresses, but no money was sent from them. The page's request to a browser
   wallet was tested with a stand-in, not with a real extension.
