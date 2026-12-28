@@ -57,7 +57,8 @@ skipped are brought level first. Someone with no Stellar account signs once and 
 | What | Link |
 |---|---|
 | Live site | [second-round.adoranto737.workers.dev](https://second-round.adoranto737.workers.dev) |
-| Video, 80 seconds | [docs/media/demo.mp4](docs/media/demo.mp4) |
+| Film with voice, 3 and a half minutes | [youtu.be/TZRmENcSXTE](https://youtu.be/TZRmENcSXTE) |
+| Short video, 80 seconds | [docs/media/demo.mp4](docs/media/demo.mp4) |
 | Try a repayment, no wallet needed | [/try](https://second-round.adoranto737.workers.dev/try/) |
 | Pitch deck, 15 slides | [docs/pitch-deck.pdf](docs/pitch-deck.pdf) |
 | White paper, 10 pages | [docs/whitepaper.pdf](docs/whitepaper.pdf) |
@@ -97,7 +98,10 @@ repays four people on testnet over two recoveries, and prints a link for every t
 
 [![The end of a repayment in the video: all four people have 70 of 100](docs/media/demo.jpg)](docs/media/demo.mp4)
 
-[The video](docs/media/demo.mp4) shows the live site for 80 seconds, with captions and no sound. Waiting is shortened where the
+**[Watch the film](https://youtu.be/TZRmENcSXTE)** (3 and a half minutes, with voice and captions). It explains the problem and the rule, then walks
+through the site step by step on testnet.
+
+[The short video](docs/media/demo.mp4) shows the live site for 80 seconds, with captions and no sound. Waiting is shortened where the
 caption says so. The repayment in it is [this contract](https://stellar.expert/explorer/testnet/contract/CCSRV6INGETHYQTYSDOETY5SCWHFIHCFZ7U6CRVI453BL4DI6HP4CLEG).
 
 ![The landing page: a glass coin breaks, then comes back in three parts while four people are repaid](docs/media/story.gif)
