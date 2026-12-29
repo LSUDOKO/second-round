@@ -57,6 +57,10 @@ Measure staff time for both approaches on the same case. Count table preparation
 
 The first distribution path is an open-source rehearsal during a protocol's incident planning exercise. The [Stellar security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) give teams a reason to practice restitution before a loss. If multiple teams ask for help, test a fixed fee for integration, training or monitoring. No pricing has been validated.
 
+## A first review without sharing private records
+
+Offer a treasury reviewer the [Comet desk exercise](COMET-REVIEW.md) before asking them to install anything. The same destination-level receipts can support different claimant-level histories. Ask whether the team would use the original payment manifest, proportional attribution or manual review. If their policy always treats a merged destination as a single position, this workflow may add little value. Record that finding too.
+
 ## Evidence required for the next decision
 
 1. Ask an independent lead to bring a public or synthetic case and choose their current comparison process.

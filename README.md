@@ -289,6 +289,8 @@ The [Comet exercise](docs/comet-rehearsal.json) gives that lead 1,058 asset rows
 | 133 of the 1,058 payments still owed would have been refused on 24 December 2026, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
 | Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
 
+**A question for recovery operators.** Two claimants can share one destination. In the [15-minute Comet review](docs/COMET-REVIEW.md), two ways of assigning the same historical payments agree on every destination total but differ on six claimant-and-asset rows. Which evidence would justify locking their individual balances? The [offline tests](tests/unit/comet-review.test.ts) reproduce the comparison against 947 operations.
+
 **Adoption is unproven.** No external recovery team has committed to using Second Round. The next test is whether a lead and reviewer can detect an omitted row, resolve it and agree on the same table without help from the author. The [pilot worksheet](docs/PILOT.md#record-the-outcome) records time, interventions and reasons to decline. The public [Comet calculator](https://second-round.adoranto737.workers.dev/repayment/?table=comet) models a possible next deposit. It does not represent an agreement to repay anyone.
 
 ### Code quality, 20 points
@@ -357,7 +359,7 @@ Use `bun run verify` for that historical run and `bun run pilot` for the current
 | Kind | Count | What they cover |
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
-| Client and service tests | 132, run `bun run test` | Tables, fees, delivery, error messages, the separate calculator |
+| Client and service tests | 134, run `bun run test` | Tables, fees, delivery, error messages, the separate calculator |
 | Browser tests | 68, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 68 in Chrome, and all but one again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
