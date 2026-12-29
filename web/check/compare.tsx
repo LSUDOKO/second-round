@@ -1,30 +1,43 @@
-import { useState } from "react";
-import { Address } from "../ui";
-import type { Difference } from "./checker";
+import { useRef, useState } from "react";
+import { TableError } from "../../src/lib/amount";
+import type { Impact } from "../../src/lib/impact";
+import { ImpactView } from "../impact";
 
 const load = () => import("./checker");
-const SHOWN = 50;
 
 type Files = { before?: File; after?: File };
-type Result = { problem: string } | { changes: Difference[] };
+type Result = { problem: string } | { report: Impact };
 
 /** What the lead changed between two versions of a table. */
 export function Compare() {
+  const [example, setExample] = useState(false);
   const [files, setFiles] = useState<Files>({});
   const [result, setResult] = useState<Result>();
 
+  const latest = useRef(0);
   const run = async (read: () => Promise<[string, string]>) => {
-    const tools = await load().catch(() => undefined);
-    if (!tools) return setResult({ problem: "The page could not load the rest of itself." });
+    const current = ++latest.current;
+    setResult(undefined);
     try {
-      setResult({ changes: tools.differences(...(await read())) });
+      const tools = await load();
+      const files = await read();
+      if (current === latest.current) setResult({ report: tools.impact(...files) });
     } catch (error) {
-      setResult({ problem: tools.describe(error) });
+      if (current === latest.current)
+        setResult({
+          problem:
+            error instanceof TableError
+              ? error.message
+              : "Could not compare these files. Check both table files and try again.",
+        });
     }
   };
   const choose = (part: keyof Files, file: File | undefined) => {
     const next = { ...files, [part]: file };
+    setExample(false);
     setFiles(next);
+    latest.current++;
+    setResult(undefined);
     const { before, after } = next;
     if (before && after) run(async () => [await before.text(), await after.text()]);
   };
@@ -34,7 +47,8 @@ export function Compare() {
       <h2>Did the table change?</h2>
       <p>
         Until it locks, the lead can replace a table. Compare the version you saved with the new one
-        to see whose line is different.
+        to see which payments would change, including those for people whose own rows stayed the
+        same.
       </p>
       <div className="drops glass">
         {(["before", "after"] as const).map((part) => (
@@ -55,33 +69,24 @@ export function Compare() {
         <button
           type="button"
           className="second"
-          onClick={() => run(async () => (await load()).versions())}
+          onClick={() => {
+            setExample(true);
+            run(async () => (await load()).versions());
+          }}
         >
           Compare an example
         </button>
       </p>
       <div aria-live="polite" className="answer">
+        {result && example && (
+          <p>Showing the built-in MOCK example. Select both files to review your own tables.</p>
+        )}
         {result && "problem" in result && <p className="problem">{result.problem}</p>}
-        {result && "changes" in result && (
-          <>
-            <h3>
-              {result.changes.length === 0
-                ? "No person's line changed"
-                : `${result.changes.length} ${result.changes.length === 1 ? "line" : "lines"} changed`}
-            </h3>
-            <ul className="problems">
-              {result.changes.slice(0, SHOWN).map(({ code, claimant, text }) => (
-                <li key={`${code} ${claimant}`}>
-                  {code}: <Address id={claimant} network="testnet" /> {text}
-                </li>
-              ))}
-            </ul>
-            {result.changes.length > SHOWN && (
-              <p>
-                These are the first {SHOWN}. <code>bun run compare-tables</code> lists them all.
-              </p>
-            )}
-          </>
+        {result && "report" in result && (
+          <ImpactView
+            key={result.report.beforeHash + result.report.afterHash}
+            report={result.report}
+          />
         )}
       </div>
     </section>

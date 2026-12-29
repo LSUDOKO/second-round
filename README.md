@@ -59,6 +59,10 @@ The payments are **5, 5 and 45**. All three have now received 45.
 | The problem is real | 106 of 113 October claimable balances were still waiting in the [December snapshot](data/comet/README.md) | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
 | The tests notice mistakes | We broke the contract in 16 ways. The tests caught 16 | `bun run mutants` |
 
+### Can an unchanged claim receive a different payout?
+
+**Yes.** In the [replacement exercise](docs/REPLACEMENT.md), two edits change three payouts. With the same 75 MOCK deposit, the claimant whose row stayed the same would receive **59.090909 instead of 51.6666666**. A small deposit of 37.5 would hide the difference. Run `bun run impact --summary` to compare three deposit sizes offline.
+
 ## Important links
 
 | What | Link |
@@ -94,6 +98,7 @@ repays four people on testnet over two recoveries, and prints a link for every t
 
 | Next | Command | Needs |
 |---|---|---|
+| Compare two versions at equal funding | `bun run impact` or `bun run impact --summary` | Bun after install, [worked example](docs/REPLACEMENT.md) |
 | Model three deposits against both Comet assets offline | `bun run pilot` | Bun after install, [expected JSON](docs/comet-rehearsal.json) |
 | Compare the saved runs on testnet with this code | `bun run verify` | Bun |
 | Bring test USDC back from Arc Testnet | `bun run cross-chain` | Bun |
@@ -231,6 +236,7 @@ The [event rubric](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detai
 | Can I reproduce the numbers without a wallet? | `bun run pilot` | Two assets, 574 claimant addresses, 571 payout addresses and zero remaining debt at full funding. This is a projection. |
 | Did payments actually run on Stellar? | `bun run verify` | Deployed code, table hashes and ledger transfers agree for the saved testnet runs. [Inspect the receipts](#contracts-and-transactions). |
 | What happens with a bad list? | `bun run build && bun run preview`, then [check an example with mistakes](http://localhost:4180/check/) | Four problems, including a missing claimant and a changed destination. A failed comparison cannot produce a rehearsal report. |
+| Could a correction affect someone whose debt stayed the same? | `bun run impact`, then [verify a reviewer’s report](docs/REPLACEMENT.md) | At 75 MOCK, three payouts change although only two records changed. A different issuer or stale summary prevents a matching review. |
 | What could still go wrong? | [Design limits](docs/DESIGN.md#known-limits) and [security status](SECURITY.md) | A correct calculation cannot establish eligibility, compel an issuer to accept a transfer or undo a locked mistake. |
 
 
@@ -351,8 +357,8 @@ Use `bun run verify` for that historical run and `bun run pilot` for the current
 | Kind | Count | What they cover |
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
-| Client and service tests | 124, run `bun run test` | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 66, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 66 in Chrome, and all but one again in WebKit as an iPhone |
+| Client and service tests | 132, run `bun run test` | Tables, fees, delivery, error messages, the separate calculator |
+| Browser tests | 68, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 68 in Chrome, and all but one again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims

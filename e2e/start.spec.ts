@@ -154,6 +154,17 @@ test("a lead uses Albedo, then replaces and cancels @testnet", async ({ page, co
   await expect(page.getByText("To object before it locks")).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("With my Albedo wallet").check();
   await page.getByLabel("Replace it with another table").setInputFiles(table);
+  await expect(page.getByText("No person's line changed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Albedo" })).toHaveCount(0);
+  const confirm = page.getByRole("button", { name: "Replace the table and restart review" });
+  const peer = page.getByLabel("Compare a reviewer’s summary");
+  await peer.setInputFiles("fixtures/impact/after.json");
+  await expect(confirm).toBeDisabled();
+  const agreement = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download the summary without claimant rows" }).click();
+  await peer.setInputFiles(await (await agreement).path());
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
   await signUntil("Replaced. The notice period starts again");
   await expect(page.getByRole("button", { name: "Cancel the repayment" })).toBeEnabled();
   await page.getByRole("button", { name: "Cancel the repayment" }).click();

@@ -88,6 +88,10 @@ An objection stops nothing by itself. If you replace the table, publish both fil
 new.json` and the check page show everyone whose line changed. The lead can replace the table, which restarts the
 clock, or cancel. After the lock nobody can change anything, and a mistake cannot be undone.
 
+### Before signing a replacement
+
+Compare [the effects on all payouts](REPLACEMENT.md), including untouched rows. The lead page previews the file before requesting a signature. Check changed destinations with the claimants and compare the independent reviewer’s summary if available. Confirm the new file hash and notice deadline on the ledger after submission. Notify everyone affected, including people whose own rows did not change.
+
 ## 4. Each time money comes back
 
 ```bash

@@ -32,6 +32,12 @@ The [published entitlement file](https://github.com/xycloo/blend-comet-lp-remedi
 
 Reproduce the counts with `bun run pilot` and [the saved report](comet-rehearsal.json). See [the data notes](../data/comet/README.md) for the claimable balances. The two asset populations overlap. No figure above represents revenue, customers acquired or funds managed by this software.
 
+## A decision the treasury can test
+
+When one claimant challenges a record, the lead needs to know who else should be notified. A row-by-row comparison alone misses changes to other people’s shares. The [replacement exercise](REPLACEMENT.md) gives the lead and reviewer the same proposed correction at three funding levels. The reviewer can send a summary without circulating a second list of claimant addresses.
+
+A useful pilot measure is how many affected claimants the team identifies before signing, including people whose rows stayed the same. Compare their answers using their current process and the new preview. Record time and missed cases. No external improvement has been measured yet.
+
 ## When to use something else
 
 | Situation | Practical choice | Trade-off |

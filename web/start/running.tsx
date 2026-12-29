@@ -1,7 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { contractLink, txLink } from "../../src/lib/endpoints";
+import type { Impact } from "../../src/lib/impact";
 import { Alerts } from "../alerts";
 import { Copy } from "../copy";
+import { ImpactView } from "../impact";
 import { Save } from "../save";
 import { money, short } from "../tables";
 import { toAnnouncement } from "./announce";
@@ -51,8 +53,11 @@ export function Running({
   // A short notice period ends while the page is open.
   useEffect(() => {
     const left = Number(opened?.locksAt ?? 0) - Date.now();
-    if (left <= 0 || left > 3_600_000) return;
-    const timer = setTimeout(() => setOpened((now) => now && { ...now }), left + 500);
+    if (left <= 0) return;
+    const timer = setTimeout(
+      () => setOpened((now) => now && { ...now }),
+      Math.min(left + 500, 3_600_000),
+    );
     return () => clearTimeout(timer);
   }, [opened]);
 
@@ -148,6 +153,8 @@ export function Running({
       )}
       {opened && !opened.cancelled && !locked && (
         <Change
+          key={opened.fileHash + opened.locksAt.getTime()}
+          current={opened.table.text}
           work={work}
           cancel={async () => {
             const sent = await send("Cancelling it.", "Cancelled", ({ tools }, who) =>
@@ -224,15 +231,19 @@ function Links({
 }
 
 function Change({
+  current,
   work,
   cancel,
   replace,
 }: {
   work: Work;
+  current: string;
   cancel: () => void;
   replace: (text: string) => void;
 }) {
   const [sure, setSure] = useState(false);
+  const [agrees, setAgrees] = useState(true);
+  const [preview, setPreview] = useState<{ text: string; report: Impact }>();
   const busy = Boolean(work.busy);
   return (
     <section>
@@ -249,12 +260,31 @@ function Change({
           type="file"
           accept=".json,application/json"
           disabled={busy}
-          onChange={async (event) => {
+          onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) replace(await file.text());
+            setAgrees(true);
+            setPreview(undefined);
+            setSure(false);
+            if (file)
+              work.run("Comparing both versions before signing.", async ({ tools }) => {
+                const text = await file.text();
+                setPreview({ text, report: tools.previewReplacement(current, text) });
+              });
           }}
         />
       </p>
+      {preview && (
+        <>
+          <ImpactView report={preview.report} onCheck={setAgrees} />
+          <p>
+            Check the new file against the approved records. This comparison cannot decide which
+            version is correct.
+          </p>
+          <button type="button" disabled={busy || !agrees} onClick={() => replace(preview.text)}>
+            Replace the table and restart review
+          </button>
+        </>
+      )}
       <p className="buttons">
         <button
           type="button"

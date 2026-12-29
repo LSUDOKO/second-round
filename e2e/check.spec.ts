@@ -95,3 +95,46 @@ test("uploaded tables require review and cannot use the practice deadline", asyn
   });
   await expect(page.locator("#review:invalid")).toHaveCount(1);
 });
+
+test("the same return can change an untouched row, with a separate aggregate download", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/check/");
+  await page.getByRole("button", { name: "Compare an example" }).click();
+  const untouched = page.getByRole("row").filter({ hasText: "Unchanged" });
+  await expect(untouched).toContainText("51.6666666");
+  await expect(untouched).toContainText("59.090909");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const find = page.getByLabel("Filter rows by claimant address");
+  await find.fill("gabqga");
+  await expect(
+    page
+      .getByRole("table", { name: "Projected payouts for matching claimants" })
+      .locator("tbody tr"),
+  ).toHaveCount(1);
+  await page.getByLabel("Deposit as a share").selectOption("25");
+  await expect(page.getByText("No matching payout amounts changed at this deposit.")).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download the summary without claimant rows" }).click();
+  const data = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(data.assets[0].scenarios[1].changedPayouts).toBe(3);
+  expect(JSON.stringify(data)).not.toContain("GABQGA");
+  const summary = page.getByLabel("Compare a reviewer’s summary");
+  await summary.setInputFiles("fixtures/impact/after.json");
+  await expect(page.getByText(/Summary mismatch/)).toBeVisible();
+  await summary.setInputFiles(await (await download).path());
+  await expect(page.getByText(/Both file hashes and the projected results match/)).toBeVisible();
+});
+
+test("a mismatched network clears a previous comparison", async ({ page }) => {
+  await page.goto("/check/");
+  await page.getByLabel("The older table").setInputFiles("fixtures/impact/before.json");
+  const newer = page.getByLabel("The newer table");
+  await newer.setInputFiles("fixtures/impact/after.json");
+  const link = page.getByRole("link", { name: "Download the full comparison" });
+  await expect(link).toBeVisible();
+  await newer.setInputFiles("data/comet/table.json");
+  await expect(page.getByText("These tables use different networks.")).toBeVisible();
+  await expect(link).toHaveCount(0);
+});

@@ -1,0 +1,33 @@
+{
+ "name": "Example",
+ "network": "testnet",
+ "sources": [
+  "examples/debts.csv"
+ ],
+ "excluded": [],
+ "assets": [
+  {
+   "asset": "MOCK:GDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRSGIZDEMRQIQ",
+   "roundOne": {
+    "paid": "400000000",
+    "of": "1000000000"
+   },
+   "rows": [
+    {
+     "claimant": "GAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQDZ7H",
+     "payTo": "GAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQDZ7H",
+     "owed": "900000000",
+     "prior": "400000000",
+     "catchUp": "0"
+    },
+    {
+     "claimant": "GABQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQHGPC",
+     "payTo": "GABQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQHGPC",
+     "owed": "1000000000",
+     "prior": "0",
+     "catchUp": "400000000"
+    }
+   ]
+  }
+ ]
+}

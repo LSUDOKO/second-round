@@ -3,6 +3,7 @@ import type { Signer } from "@stellar/stellar-sdk/contract";
 import { fromUnits, toTable, toUnits } from "../../src/lib/debts";
 import { explain } from "../../src/lib/errors";
 import { TableError, toAddress, toAsset, toJson } from "../../src/lib/file";
+import { impact } from "../../src/lib/impact";
 import {
   contractId,
   horizon,
@@ -12,7 +13,7 @@ import {
   txLink,
   waitUntil,
 } from "../../src/lib/network";
-import { commitment, connect, create, send } from "../../src/lib/repayment";
+import { checkTable, commitment, connect, create, send } from "../../src/lib/repayment";
 import { checkSafety, warnings } from "../../src/lib/safety";
 import { shareTable } from "../../src/lib/shared";
 import { read } from "../check/checker";
@@ -207,8 +208,21 @@ export async function cancel(contract: string, who: Lead, opened: Opened) {
   return send(connect(contract, who).cancel());
 }
 
+/** Verify the exact bytes that will be committed before asking for any signature. */
+export function previewReplacement(current: string, proposed: string) {
+  exact(proposed);
+  return impact(current, proposed);
+}
+
 /** Publishes another table for the same assets, which starts the notice period again. */
 export async function replace(contract: string, who: Lead, opened: Opened, text: string) {
   mustLead(who, opened);
-  return send(connect(contract, who).replace_table(commitment(exact(text))));
+  const client = connect(contract, who);
+  const { config } = await checkTable(client, opened.table.text);
+  if (config.cancelled || config.locks_at !== BigInt(opened.locksAt.getTime() / 1000)) {
+    throw new TableError(
+      "The repayment changed during review. Reload and compare the files again.",
+    );
+  }
+  return send(client.replace_table(commitment(exact(text))));
 }
