@@ -237,7 +237,10 @@ function Change({
   return (
     <section>
       <h2>If the table is wrong</h2>
-      <p>Only the lead can do this, and only until it locks.</p>
+      <p>
+        Only the lead can act before the deadline. Objections do not pause the lock. If a dispute is
+        unresolved, cancel before the deadline. Replacing a table restarts the notice period.
+      </p>
       <Who work={work} legend="How do you sign as the lead?" />
       <p>
         <label htmlFor="other">Replace it with another table for the same assets</label>

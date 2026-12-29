@@ -18,6 +18,7 @@
     "test": "bun test tests/unit",
     "build-table": "bun src/cli/build-table.ts",
     "check-table": "bun src/cli/check-table.ts",
+    "pilot": "bun src/cli/pilot.ts",
     "compare-tables": "bun src/cli/compare-tables.ts",
     "safety": "bun src/cli/safety.ts",
     "mutants": "bun scripts/mutants.ts",

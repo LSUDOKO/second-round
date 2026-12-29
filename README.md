@@ -33,15 +33,22 @@
 
 Built by **Arpit Singh** for Stellar Hacks: Full Orbit.
 
+**Testnet prototype.** [Run the demo](#how-to-run) · [Check the evidence](#for-judges) · [Assess market fit](docs/MARKET.md) · [Rehearse with your own records](docs/PILOT.md)
+
 ## In one minute
 
 **The problem.** In August 2026 an attacker drained a pool that Blend uses on Stellar. In October the victims were paid
-back in part. **570 people are still owed 36.0M BLND, and 488 are still owed 474,756 USDC.** If more money comes back,
+back in part. **The [December snapshot](data/comet/README.md) shows 570 outstanding BLND claims and 488 USDC claims.** If more money comes back,
 the team has to work out every share again, count the first payment, and reach the people who could not receive it.
 
 **What Second Round does.** The recovery lead publishes one table: who is owed what, and what they already got. It locks
 for good. After that, anyone can send recovered money to a Soroban contract, and anyone can deliver it. People who were
-skipped are brought level first. Someone with no Stellar account signs once and is paid.
+skipped are brought level first. With a funded reserve budget and an eligible asset, even someone without a Stellar account can collect with one signature.
+
+**Try the arithmetic.** Three people lost 100 each. Two got 40 back. The third got nothing.
+When 55 comes back, the third gets 40 first. The remaining 15 splits equally.
+The payments are **5, 5 and 45**. All three have now received 45.
+[Repeat the example](docs/PILOT.md#a-small-exercise-with-a-known-answer) and see how the next two deposits settle.
 
 | Claim | Measured result | Check it |
 |---|---|---|
@@ -49,7 +56,7 @@ skipped are brought level first. Someone with no Stellar account signs once and 
 | It handles a real incident's size | 570 accounts repaid in 2 rounds of 10 transactions. 35,989,916.2146896 MOCK came in and the same amount went out | `bun run verify` |
 | No account is needed to be paid | One signature opened an account and a trustline, and paid 40 MOCK | [Transaction](https://stellar.expert/explorer/testnet/tx/d4b853fe714d65a67603d3e0b6bd27322253e9e52713c68853402a88bd768e2a) |
 | Money can return from another chain | 10 test USDC burned on Arc Testnet, minted into a repayment, paid to three people | [Burn](https://explorer.testnet.arc.io/tx/0xb5910dd9f6ac973074cb730535c0722f4e9ede47ab134d8a4c98fa7a7e914faa), [mint](https://stellar.expert/explorer/testnet/tx/90672e40a18ce74a6623bf0934238fd625d0decbd1c0e0c38f74be55e4e620ff) |
-| The problem is real | 106 of 113 payments that could not be delivered in October are still waiting | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
+| The problem is real | 106 of 113 October claimable balances were still waiting in the [December snapshot](data/comet/README.md) | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
 | The tests notice mistakes | We broke the contract in 16 ways. The tests caught 16 | `bun run mutants` |
 
 ## Important links
@@ -87,6 +94,7 @@ repays four people on testnet over two recoveries, and prints a link for every t
 
 | Next | Command | Needs |
 |---|---|---|
+| Model three deposits against both Comet assets offline | `bun run pilot` | Bun after install, [expected JSON](docs/comet-rehearsal.json) |
 | Compare the saved runs on testnet with this code | `bun run verify` | Bun |
 | Bring test USDC back from Arc Testnet | `bun run cross-chain` | Bun |
 | Read the real incident from the ledger again | `bun run import-comet --live` | Bun |
@@ -216,7 +224,15 @@ Payments never exceed deposits, nobody gets more than they are owed, and full fu
 
 ## For judges
 
-The four criteria and their points are the event's own. For each one: what we claim, where the proof is, and how to repeat it.
+The [event rubric](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) gives the most weight to running code. After installation, these checks separate the evidence.
+
+| Question | How to check | What to look for |
+|---|---|---|
+| Can I reproduce the numbers without a wallet? | `bun run pilot` | Two assets, 574 claimant addresses, 571 payout addresses and zero remaining debt at full funding. This is a projection. |
+| Did payments actually run on Stellar? | `bun run verify` | Deployed code, table hashes and ledger transfers agree for the saved testnet runs. [Inspect the receipts](#contracts-and-transactions). |
+| What happens with a bad list? | `bun run build && bun run preview`, then [check an example with mistakes](http://localhost:4180/check/) | Four problems, including a missing claimant and a changed destination. A failed comparison cannot produce a rehearsal report. |
+| What could still go wrong? | [Design limits](docs/DESIGN.md#known-limits) and [security status](SECURITY.md) | A correct calculation cannot establish eligibility, compel an issuer to accept a transfer or undo a locked mistake. |
+
 
 ### Working product, 30 points
 
@@ -252,21 +268,22 @@ We looked for other Stellar contracts that do this and found none. The closest i
 
 > Who is it for, and would they actually use it?
 
-- **For recovery leads** who got part of the money back and expect more. They publish once and are done.
-- **For the people who were hurt.** They see what they are owed, what they got and what stops the rest, without asking anyone.
-- **For finders and exchanges** who want to return money and show that it reached people.
-- **For wallets and explorers** that want to show a repayment where people already look. [One address](#for-wallets-and-explorers)
-  answers with its state as JSON.
+**The first user is the person responsible for a second distribution.** A protocol has paid what it recovered so far. An exchange offers to return more. Before accepting it, the treasury needs to know who is still owed money, which balances remain claimable and who can review a mistake.
+
+The [Comet exercise](docs/comet-rehearsal.json) gives that lead 1,058 asset rows to reconcile. They cover **574 claimant addresses and 571 payout addresses**. Two assets can belong to the same claimant, and several claimants can share a destination. A spreadsheet keyed only by payout address loses this distinction.
+
+**Why switch?** A team that approves a fresh list for each of three recoveries would make three allocation decisions. With fixed debts it can review one table, then audit three sets of transfers. The lead still has to check eligibility, handle objections, preserve the file and monitor delivery. If entitlements are changing, a [revisable campaign](#a-second-round-done-two-ways) is safer.
+
+**What can a team try today?** Compare an independently supplied CSV with a proposed table using `bun run pilot table.json debts.csv`. The report separates each asset, shows the number of destinations, and tracks rounding through 25%, 50% and full funding. An independent reviewer can repeat the calculation without a signing key. [Run the exercise](docs/PILOT.md) or [review the adoption and cost assumptions](docs/MARKET.md).
 
 | Evidence of the need | Source |
 |---|---|
-| 574 people were hurt in one incident on Stellar, and 570 are still owed BLND | The ledger: `bun run import-comet --live` |
+| 574 claimant addresses have an outstanding balance, including 570 with BLND | [Source and ledger methodology](data/comet/README.md) and `bun run pilot` |
 | 106 of 113 undelivered payments were still waiting after two months | [Live from the main network](https://second-round.adoranto737.workers.dev/unclaimed/) |
 | 133 of the 1,058 payments still owed would have been refused on 24 December 2026, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
 | Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
 
-**What we cannot show yet:** a recovery team that uses it. None has agreed. The [runbook](docs/RUNBOOK.md) is written so that one can rehearse on
-testnet with its own table, and [this page](https://second-round.adoranto737.workers.dev/repayment/?table=comet) shows what each person in the Comet table would get next.
+**Adoption is unproven.** No external recovery team has committed to using Second Round. The next test is whether a lead and reviewer can detect an omitted row, resolve it and agree on the same table without help from the author. The [pilot worksheet](docs/PILOT.md#record-the-outcome) records time, interventions and reasons to decline. The public [Comet calculator](https://second-round.adoranto737.workers.dev/repayment/?table=comet) models a possible next deposit. It does not represent an agreement to repay anyone.
 
 ### Code quality, 20 points
 
@@ -321,13 +338,21 @@ objections.wasm    d6d459bcb024568292eae71717fcf6e8c4acde09d88d1e2e3adc724012665
 | Help for someone with no account | 1.5 XLM from the budget, for the account and one trustline |
 | Whole run in the browser | 101 seconds |
 
+### Why the rehearsal and current table differ
+
+The [December 23 testnet rehearsal](deployments/comet-size.json) used the earlier allocation and paid out **35,989,916.2146896 MOCK**.
+On December 26 a [rounding correction](https://github.com/LSUDOKO/second-round/commit/e225773) preserved the last two smallest units of prior payments when splitting shared destinations.
+The [current source calculation](docs/comet-rehearsal.json) therefore shows **35,989,916.2146894 BLND** still owed.
+The 0.0000002 difference comes from the input versions. The recorded rehearsal fully reconciles against its [original table](deployments/comet-size-table.json).
+Use `bun run verify` for that historical run and `bun run pilot` for the current calculation.
+
 ### What the tests cover
 
 | Kind | Count | What they cover |
 |---|---|---|
 | Contract tests | 61 | Rules, life cycle, claims, proofs. 14 are attacks, and one makes random calls in random order |
-| Client and service tests | More than 85, `bun run test` counts them | Tables, fees, delivery, error messages, the separate calculator |
-| Browser tests | 64, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 64 in Chrome, and all but one again in WebKit as an iPhone |
+| Client and service tests | 124, run `bun run test` | Tables, fees, delivery, error messages, the separate calculator |
+| Browser tests | 66, and 20 more on testnet | The site, keyboard use, accessibility. CI runs the 66 in Chrome, and all but one again in WebKit as an iPhone |
 | Broken on purpose | 16 of 16 caught | Faults put into a copy of the contract |
 
 ### Check our claims

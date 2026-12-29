@@ -49,6 +49,10 @@ test("a lead publishes, deposits, and three people are paid @testnet", async ({ 
   // The practice notice is never kept for another table.
   await page.getByLabel("Who is owed what").setInputFiles("deployments/testnet-table.json");
   await expect(notice).toHaveValue("259200", { timeout: 60_000 });
+  await expect(notice.locator('option[value="30"]')).toHaveCount(0);
+  await expect(page.getByLabel("Before publishing this file")).toHaveValue("");
+  await page.getByRole("button", { name: "Create the repayment" }).click();
+  await expect(page.locator("#review:invalid")).toHaveCount(1);
   // Choosing the throwaway key again finds the one that holds the money.
   const signer = page.getByText("You sign as");
   const before = await signer.textContent();

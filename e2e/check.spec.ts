@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./testnet";
 
 test("the examples show a pass and a fail", async ({ page }) => {
@@ -55,4 +56,42 @@ test("a table can match its records and still not be payable", async ({ page, ne
   await page.getByRole("button", { name: "Read the accounts" }).click();
   await expect(page.locator(".figures")).toContainText("Would arrive now9 of 1058");
   await expect(page.locator(".problems").last()).toContainText("there is no account");
+});
+
+test("a rehearsal is available only for reconciled records", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/check/");
+  await page.getByRole("button", { name: "Check the real Comet table" }).click();
+  await page.getByText(/BLND · 35989916/).click();
+  await expect(page.getByText("8997479.0536411")).toBeVisible();
+  await expect(page.getByText("17994958.1073776").last()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const link = page.getByRole("link", { name: "Download the rehearsal report" });
+  await expect(link).toHaveAttribute("href", /^blob:/);
+  const pending = page.waitForEvent("download");
+  await link.click();
+  const data = JSON.parse(await readFile(await (await pending).path(), "utf8"));
+  expect(data.assets[1].rounds[2].remainingDebt).toBe("0");
+  expect(data.exclusionsToReview).toBe(53);
+  await page.getByRole("button", { name: "Check an example with mistakes" }).click();
+  await expect(page.getByText("4 problems found")).toBeVisible();
+  await expect(link).toHaveCount(0);
+});
+
+test("uploaded tables require review and cannot use the practice deadline", async ({ page }) => {
+  await page.goto("/start/");
+  await page.getByLabel("Who is owed what").setInputFiles("deployments/testnet-table.json");
+  const notice = page.getByLabel("How long can people object?");
+  await expect(notice).toHaveValue("259200");
+  await expect(notice.locator('option[value="30"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Create the repayment" }).click();
+  await expect(page.locator("#review:invalid")).toHaveCount(1);
+  await page.getByLabel("Before publishing this file").selectOption("ready");
+  await expect(page.locator("#review:valid")).toHaveCount(1);
+  await page.getByLabel("Who is owed what").setInputFiles({
+    name: "revised.json",
+    mimeType: "application/json",
+    buffer: await readFile("deployments/testnet-table.json"),
+  });
+  await expect(page.locator("#review:invalid")).toHaveCount(1);
 });

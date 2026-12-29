@@ -42,6 +42,10 @@ bun run check-table table.json debts.csv   # or table.csv, which build-table wri
 
 The site does the same without installing anything: [build a table](https://second-round.adoranto737.workers.dev/check/?do=build).
 
+### Rehearse before publishing
+
+Have another person run `bun run pilot table.json debts.csv` against an independent copy of the approved records. Use the joined CSV when prior payments came from the ledger. Compare the file hashes and asset roots, review every exclusion, and keep two copies of the table. [Practice the review](PILOT.md) before using any case data.
+
 ## 2. Check the asset
 
 Only Stellar assets work, not custom token contracts.
@@ -57,6 +61,10 @@ If clawback is off, send one unit of the asset (0.0000001) to the contract right
 fixes the contract's clawback setting when it first holds a balance, so the issuer cannot claw back from it later.
 
 ## 3. Publish
+
+The web form defaults to three days for an uploaded table. It reserves 30 seconds for the built-in practice exercise and asks the lead to confirm the source review for uploaded files. These controls apply to the form. The contract itself accepts a notice as short as one second.
+
+Set a review deadline earlier than the on-chain lock. Name a person with access to the lead key who can act before that time. An objection records a dispute without pausing the lock. If eligibility is unresolved, cancel in time. If the correction is agreed, replace the table and notify everyone of the new deadline. Verify the transaction on the ledger before treating either action as complete.
 
 ```bash
 export SECOND_ROUND_SECRET=...   # a testnet key that holds some XLM

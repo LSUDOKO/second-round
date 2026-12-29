@@ -1,0 +1,81 @@
+{
+  "mode": "Offline projection assuming every transfer succeeds. No funds moved.",
+  "network": "public",
+  "tableSha256": "b1ad8a6fd31df14b993ee1972c5d09667aef16044ca38b7728b0766cb46a3647",
+  "sourceSha256": "20d391ac791161dd4da691f3763ec437fd118699598817f0bdd6104230f47d13",
+  "claimantAddresses": 574,
+  "payoutAddresses": 571,
+  "exclusionsToReview": 53,
+  "assets": [
+    {
+      "asset": "BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY",
+      "root": "53d3e43e3732b305e59b9c80b7296a5a0aac90126b90e912665daad012ac5d89",
+      "rows": 570,
+      "destinations": 568,
+      "outstanding": "35989916.2146894",
+      "catchUp": "0.097224",
+      "catchUpRows": 64,
+      "rounds": [
+        {
+          "percent": 25,
+          "deposit": "8997479.0536723",
+          "payout": "8997479.0536411",
+          "receivingRows": 569,
+          "roundingBalance": "0.0000312",
+          "remainingDebt": "26992437.1610483"
+        },
+        {
+          "percent": 50,
+          "deposit": "8997479.0536724",
+          "payout": "8997479.0536707",
+          "receivingRows": 568,
+          "roundingBalance": "0.0000329",
+          "remainingDebt": "17994958.1073776"
+        },
+        {
+          "percent": 100,
+          "deposit": "17994958.1073447",
+          "payout": "17994958.1073776",
+          "receivingRows": 570,
+          "roundingBalance": "0",
+          "remainingDebt": "0"
+        }
+      ]
+    },
+    {
+      "asset": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "root": "a2808a9d3e4b841250c1c11aff83821ec6dff50e334427fc70db6218981608a8",
+      "rows": 488,
+      "destinations": 487,
+      "outstanding": "474755.6317502",
+      "catchUp": "0.0775024",
+      "catchUpRows": 47,
+      "rounds": [
+        {
+          "percent": 25,
+          "deposit": "118688.9079375",
+          "payout": "118688.9079123",
+          "receivingRows": 488,
+          "roundingBalance": "0.0000252",
+          "remainingDebt": "356066.7238379"
+        },
+        {
+          "percent": 50,
+          "deposit": "118688.9079376",
+          "payout": "118688.9079363",
+          "receivingRows": 488,
+          "roundingBalance": "0.0000265",
+          "remainingDebt": "237377.8159016"
+        },
+        {
+          "percent": 100,
+          "deposit": "237377.8158751",
+          "payout": "237377.8159016",
+          "receivingRows": 488,
+          "roundingBalance": "0",
+          "remainingDebt": "0"
+        }
+      ]
+    }
+  ]
+}

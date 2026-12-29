@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { money, short } from "../tables";
 import type { Reviewed } from "./tools";
 import { Progress, Who, type Work } from "./work";
@@ -14,30 +14,39 @@ export function Begin({
   work: Work;
   created: (contract: string, text: string) => void;
 }) {
+  const upload = useRef<HTMLInputElement>(null);
   const [found, setFound] = useState<Reviewed>();
+  const [review, setReview] = useState("");
+  const [practice, setPractice] = useState(false);
   const [terms, setTerms] = useState({ returnTo: "", notice: USUAL, days: "180" });
   const set = (key: keyof typeof terms) => (event: { target: { value: string } }) =>
     setTerms({ ...terms, [key]: event.target.value });
   const busy = Boolean(work.busy);
 
   const choose = (text: () => Promise<string>) => {
+    setReview("");
     setFound(undefined);
+    setPractice(false);
     setTerms({ ...terms, notice: USUAL }); // Never the practice one, which locks in 30 seconds.
     work.run("Checking the table and every account in it.", async ({ tools }) =>
       setFound(await tools.review(await text())),
     );
   };
   const practise = () => {
+    if (busy) return;
+    if (upload.current) upload.current.value = "";
+    setReview("");
     setFound(undefined);
     work.run("Making a table to practise with.", async ({ tools, who, say }) => {
       setFound(await tools.review(await tools.practise(await who(), say)));
+      setPractice(true);
       setTerms({ ...terms, notice: PRACTICE });
     });
   };
   const create = (event: FormEvent) => {
     event.preventDefault();
     const text = found?.table.text;
-    if (!text) return;
+    if (!text || busy || (!practice && (terms.notice === PRACTICE || review !== "ready"))) return;
     work.run("Creating the repayment. This takes about half a minute.", async (doing) => {
       const { tools, who, say } = doing;
       const contract = await tools.begin(await who(), text, terms, say);
@@ -58,6 +67,7 @@ export function Begin({
         </p>
         <input
           id="table"
+          ref={upload}
           type="file"
           accept=".json,application/json"
           disabled={busy}
@@ -65,6 +75,7 @@ export function Begin({
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) choose(() => file.text());
+            else setFound(undefined);
           }}
         />
         <p className="buttons">
@@ -77,8 +88,9 @@ export function Begin({
             <Table {...found} />
             <label htmlFor="notice">How long can people object?</label>
             <p id="notice-hint" className="hint">
-              Deposits open after this. Then the table is locked for good, and you have no power
-              left.
+              The table locks automatically, even if an objection is unanswered. Replace it to
+              restart the clock or cancel before the deadline. After that, deposits open and nobody
+              can correct it.
             </p>
             <select
               id="notice"
@@ -86,7 +98,7 @@ export function Begin({
               onChange={set("notice")}
               aria-describedby="notice-hint"
             >
-              <option value={PRACTICE}>30 seconds, only to practise</option>
+              {practice && <option value={PRACTICE}>30 seconds, only to practise</option>}
               <option value="86400">1 day</option>
               <option value={USUAL}>3 days</option>
               <option value="604800">7 days</option>
@@ -112,6 +124,27 @@ export function Begin({
               autoComplete="off"
               spellCheck={false}
             />
+            {!practice && (
+              <>
+                <label htmlFor="review">Before publishing this file</label>
+                <p id="review-hint" className="hint">
+                  <a href="/check/" target="_blank" rel="noreferrer">
+                    Check it against your records in a new tab
+                  </a>
+                  . Review exclusions and keep the signing key available until the deadline.
+                </p>
+                <select
+                  id="review"
+                  required
+                  value={review}
+                  onChange={(event) => setReview(event.target.value)}
+                  aria-describedby="review-hint"
+                >
+                  <option value="">Choose a review status</option>
+                  <option value="ready">I checked the records and can respond to objections</option>
+                </select>
+              </>
+            )}
             <button type="submit" aria-disabled={busy}>
               Create the repayment
             </button>

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { TableError } from "../../src/lib/amount";
 import lens from "../art/lens.webp";
+import { Save } from "../save";
 import { money } from "../tables";
 import { Intro, mount } from "../ui";
 import { Build } from "./build";
@@ -46,7 +47,11 @@ function Check() {
     const next = { ...files, [part]: file };
     setFiles(next);
     const { table, source } = next;
-    if (!table || !source) return;
+    if (!table || !source) {
+      latest.current++;
+      setResult(undefined);
+      return;
+    }
     run(`${table.name} against ${source.name}`, async () => ({
       table: await table.text(),
       source: await source.text(),
@@ -118,7 +123,7 @@ function Check() {
 }
 
 function Outcome({
-  report: { problems, leftOut, assets, hash },
+  report: { problems, leftOut, assets, hash, projection },
   names,
 }: Extract<Result, { state: "done" }>) {
   return (
@@ -152,11 +157,65 @@ function Outcome({
           </ul>
         </details>
       )}
+      {projection && (
+        <section>
+          <h3>What if the money comes back in three deposits?</h3>
+          <p>
+            First a quarter, then another quarter, then the rest. Two calculations agree on every
+            row. This assumes everyone can receive payment. No money moves.
+          </p>
+          {projection.assets.map(({ asset, rows, destinations, outstanding, rounds }) => (
+            <details key={asset}>
+              <summary>
+                {asset.split(":")[0]} · {outstanding} outstanding across {rows} rows
+              </summary>
+              <p className="mono whole">{asset}</p>
+              <p>
+                {destinations} distinct destinations. Each payout includes any earlier rounding
+                balance it can use.
+              </p>
+              <table className="big">
+                <caption>Amounts for each new deposit</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Funded</th>
+                    <th scope="col">Deposit</th>
+                    <th scope="col">Payout</th>
+                    <th scope="col">Still owed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rounds.map((r) => (
+                    <tr key={r.percent}>
+                      <th scope="row">{r.percent}%</th>
+                      <td data-label="Deposit">{r.deposit}</td>
+                      <td data-label="Payout">{r.payout}</td>
+                      <td data-label="Still owed">{r.remainingDebt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ))}
+          <p>
+            <Save
+              name="rehearsal.json"
+              type="application/json"
+              text={`${JSON.stringify(projection, null, 2)}\n`}
+              label="Download the rehearsal report"
+            />
+          </p>
+          <p className="hint">
+            The report includes totals, asset IDs and file hashes. Review exclusions separately
+            before approving a table.
+          </p>
+        </section>
+      )}
       <dl className="facts">
         <dt>Table hash (SHA-256)</dt>
         <dd className="mono whole">{hash}</dd>
-        {assets.map(({ code, people, root }) => (
-          <div key={code}>
+        {assets.map(({ code, people, root, asset }) => (
+          <div key={asset}>
             <dt>
               {code}: {people} {people === 1 ? "person" : "people"}, table root
             </dt>

@@ -15,6 +15,7 @@ import {
   type TableFile,
   toJson,
 } from "../../src/lib/file";
+import { pilot } from "../../src/lib/pilot";
 import { checkSafety, type Safety, warnings } from "../../src/lib/safety";
 import { fromLedger } from "../../src/lib/settle";
 import { buildTable } from "../../src/lib/table";
@@ -25,24 +26,30 @@ const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 export type Report = {
+  projection?: ReturnType<typeof pilot>;
   problems: string[];
   leftOut: LeftOut[];
   hash: string;
-  assets: { code: string; people: number; root: string }[];
+  assets: { asset: string; code: string; people: number; root: string }[];
 };
 
 /** The same checks as `bun run check-table`. Throws a TableError for a file it cannot read. */
 export function check(table: string, source: string): Report {
   const file = read(table);
   const debts = parseDebts(source);
+  const issues = problems(file, debts);
+  if (!file.assets.length) issues.push("The table has no assets.");
+  const projection = issues.length ? undefined : pilot(table, source);
   return {
-    problems: problems(file, debts),
+    projection,
+    problems: issues,
     leftOut: leftOut(file, debts),
     hash: hex(hashOf(table)),
-    assets: file.assets.map(({ asset, rows }) => ({
+    assets: file.assets.map(({ asset, rows }, i) => ({
+      asset,
       code: asset.split(":")[0] ?? asset,
       people: rows.length,
-      root: hex(buildTable(rows).table.root),
+      root: projection?.assets[i]?.root ?? hex(buildTable(rows).table.root),
     })),
   };
 }
