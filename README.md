@@ -237,6 +237,7 @@ The [event rubric](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detai
 | Did payments actually run on Stellar? | `bun run verify` | Deployed code, table hashes and ledger transfers agree for the saved testnet runs. [Inspect the receipts](#contracts-and-transactions). |
 | What happens with a bad list? | `bun run build && bun run preview`, then [check an example with mistakes](http://localhost:4180/check/) | Four problems, including a missing claimant and a changed destination. A failed comparison cannot produce a rehearsal report. |
 | Could a correction affect someone whose debt stayed the same? | `bun run impact`, then [verify a reviewer’s report](docs/REPLACEMENT.md) | At 75 MOCK, three payouts change although only two records changed. A different issuer or stale summary prevents a matching review. |
+| Can the totals balance while individual credits differ? | `bun run review:comet` · [Inspect one receipt](docs/COMET-REVIEW.md) | Six credits differ across two possible interpretations. Check the original payout records before locking. |
 | What could still go wrong? | [Design limits](docs/DESIGN.md#known-limits) and [security status](SECURITY.md) | A correct calculation cannot establish eligibility, compel an issuer to accept a transfer or undo a locked mistake. |
 
 
@@ -289,7 +290,9 @@ The [Comet exercise](docs/comet-rehearsal.json) gives that lead 1,058 asset rows
 | 133 of the 1,058 payments still owed would have been refused on 24 December 2026, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
 | Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
 
-**A question for recovery operators.** Two claimants can share one destination. In the [15-minute Comet review](docs/COMET-REVIEW.md), two ways of assigning the same historical payments agree on every destination total but differ on six claimant-and-asset rows. Which evidence would justify locking their individual balances? The [offline tests](tests/unit/comet-review.test.ts) reproduce the comparison against 947 operations.
+**Who received credit for the first payment?** One [23.7928999 USDC transfer](https://horizon.stellar.org/operations/279597818305413121) went to a destination shared by two claimants. Crediting the exact match or splitting proportionally gives the same total. The second claimant’s prior credit changes from zero to 0.0000383 USDC, which changes what remains due.
+
+Run `bun run review:comet` to see the [six credits that differ](docs/COMET-REVIEW.md) side by side, with the operation IDs needed to check each one. The [offline tests](tests/unit/comet-review.test.ts) compare 947 transfers. The report leaves settlement unchanged.
 
 **Adoption is unproven.** No external recovery team has committed to using Second Round. The next test is whether a lead and reviewer can detect an omitted row, resolve it and agree on the same table without help from the author. The [pilot worksheet](docs/PILOT.md#record-the-outcome) records time, interventions and reasons to decline. The public [Comet calculator](https://second-round.adoranto737.workers.dev/repayment/?table=comet) models a possible next deposit. It does not represent an agreement to repay anyone.
 

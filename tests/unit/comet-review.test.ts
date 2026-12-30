@@ -52,3 +52,26 @@ test("six row credits differ under proportional attribution but every destinatio
   }
   expect(shifts.sort()).toEqual(["BLND 1", "BLND 18", "USDC 383"]);
 });
+
+test("the offline review shows both interpretations of the same USDC receipt", async () => {
+  const proc = Bun.spawn([process.execPath, "src/cli/review-comet.ts"], { stdout: "pipe" });
+  const report = await new Response(proc.stdout).json();
+  expect(await proc.exited).toBe(0);
+  expect(report.exceptions).toHaveLength(6);
+  for (const [prefix, credit, share, matches] of [
+    ["GBM5OQ", "23.7928999", "23.7928616", true],
+    ["GDMKNQ", "0", "0.0000383", false],
+  ] as const) {
+    expect(report.exceptions).toContainEqual(
+      expect.objectContaining({
+        asset: "usdc",
+        claimant: expect.stringMatching(new RegExp(`^${prefix}`)),
+        thresholdHypothesis: credit,
+        proportional: share,
+        operationsAtDestination: [
+          { id: "279597818305413121", amount: "23.7928999", matchesPlannedAmount: matches },
+        ],
+      }),
+    );
+  }
+});

@@ -59,6 +59,8 @@ The first distribution path is an open-source rehearsal during a protocol's inci
 
 ## A first review without sharing private records
 
+A treasury team can measure the time it takes to resolve the six credits flagged by `bun run review:comet`. Compare manual reconciliation with the report on the same snapshot. Record minutes, incorrect assignments and unresolved rows separately. A faster review that guesses at missing evidence fails the test. No time savings are assumed.
+
 Offer a treasury reviewer the [Comet desk exercise](COMET-REVIEW.md) before asking them to install anything. The same destination-level receipts can support different claimant-level histories. Ask whether the team would use the original payment manifest, proportional attribution or manual review. If their policy always treats a merged destination as a single position, this workflow may add little value. Record that finding too.
 
 ## Evidence required for the next decision

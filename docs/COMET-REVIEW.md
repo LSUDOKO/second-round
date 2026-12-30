@@ -43,6 +43,12 @@ Reply privately to the person who invited you. A refusal or a reason this tool w
 
 Responses stay private unless you separately authorize quoting or attribution. The project counts a completed exercise only when a reviewer has examined an example and recorded a decision. A contact, meeting acceptance or general expression of interest is insufficient.
 
+### Check the six credits offline
+
+Run `bun run review:comet` after installation. Search the JSON output for `279597818305413121`. It appears twice because two rows share the destination. Count the transfer once. The field `matchesPlannedAmount` compares amounts only. It cannot prove who received credit.
+
+For each flagged row, compare the original claimant, asset, credited amount and operation ID with the operator’s records. Document any skipped position and the reason. If evidence is missing, pause approval of the table. The report does not enforce this step or change the proportional calculation.
+
 ### Optional reproduction
 
-From a checkout with Bun installed, run `bun install --frozen-lockfile` and `bun test tests/unit/comet-review.test.ts`. The [two checks](../tests/unit/comet-review.test.ts) run offline on the pinned snapshot and do not change the allocation. The [source notes](../data/comet/README.md) describe provenance. The [longer exercise](PILOT.md) covers review of a replacement table.
+From a checkout with Bun installed, run `bun install --frozen-lockfile` and `bun test tests/unit/comet-review.test.ts`. The [checks](../tests/unit/comet-review.test.ts) run offline on the pinned snapshot and do not change the allocation. The [source notes](../data/comet/README.md) describe provenance. The [longer exercise](PILOT.md) covers review of a replacement table.
