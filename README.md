@@ -290,7 +290,9 @@ The [Comet exercise](docs/comet-rehearsal.json) gives that lead 1,058 asset rows
 | 133 of the 1,058 payments still owed would have been refused on 24 December 2026, because a trustline is missing. At most 66.5 XLM would open them all | `bun run safety data/comet/table.json` |
 | Stellar's own standards ask teams for "a user restitution plan that the team can actually execute" | [Stellar Development Foundation, July 2026](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) |
 
-**Who received credit for the first payment?** One [23.7928999 USDC transfer](https://horizon.stellar.org/operations/279597818305413121) went to a destination shared by two claimants. Crediting the exact match or splitting proportionally gives the same total. The second claimant’s prior credit changes from zero to 0.0000383 USDC, which changes what remains due.
+**Who received credit for the first payment?** One [23.7928999 USDC transfer](https://horizon.stellar.org/operations/279597818305413121) went to a destination shared by two claimants. Xycloo confirmed that the full transfer was credited to the claimant whose allocation matched it exactly. This confirmation covers only that payment.
+
+A proportional split would have credited the second claimant 0.0000383 USDC instead of zero. Both methods balance to the same destination total, but they leave different amounts due to each claimant. That is why a reviewer needs claimant-level records before approving the next round.
 
 Run `bun run review:comet` to see the [six credits that differ](docs/COMET-REVIEW.md) side by side, with the operation IDs needed to check each one. The [offline tests](tests/unit/comet-review.test.ts) compare 947 transfers. The report leaves settlement unchanged.
 
