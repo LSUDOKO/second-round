@@ -237,6 +237,7 @@ The [event rubric](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detai
 | Did payments actually run on Stellar? | `bun run verify` | Deployed code, table hashes and ledger transfers agree for the saved testnet runs. [Inspect the receipts](#contracts-and-transactions). |
 | What happens with a bad list? | `bun run build && bun run preview`, then [check an example with mistakes](http://localhost:4180/check/) | Four problems, including a missing claimant and a changed destination. A failed comparison cannot produce a rehearsal report. |
 | Could a correction affect someone whose debt stayed the same? | `bun run impact`, then [verify a reviewer’s report](docs/REPLACEMENT.md) | At 75 MOCK, three payouts change although only two records changed. A different issuer or stale summary prevents a matching review. |
+| What happens when evidence is missing? | [Check the saved decision](docs/RECONCILE.md) or run `bun run reconcile --summary` | The initial scan flags four operations. Applying one documented decision leaves three pending. CSV export stays blocked in both cases. |
 | Can the totals balance while individual credits differ? | `bun run review:comet` · [Inspect one receipt](docs/COMET-REVIEW.md) | Six credits differ across two possible interpretations. Check the original payout records before locking. |
 | What could still go wrong? | [Design limits](docs/DESIGN.md#known-limits) and [security status](SECURITY.md) | A correct calculation cannot establish eligibility, compel an issuer to accept a transfer or undo a locked mistake. |
 
@@ -278,6 +279,8 @@ We looked for other Stellar contracts that do this and found none. The closest i
 **The first user is the person responsible for a second distribution.** A protocol has paid what it recovered so far. An exchange offers to return more. Before accepting it, the treasury needs to know who is still owed money, which balances remain claimable and who can review a mistake.
 
 The [Comet exercise](docs/comet-rehearsal.json) gives that lead 1,058 asset rows to reconcile. They cover **574 claimant addresses and 571 payout addresses**. Two assets can belong to the same claimant, and several claimants can share a destination. A spreadsheet keyed only by payout address loses this distinction.
+
+**Start before any funds move.** A reviewer can use the [offline reconciliation check](docs/RECONCILE.md) with the treasury’s existing spreadsheet. In the public Comet example, **4 of 947 operations** went to shared destinations for the same asset. One documented decision changes two prior credits. The [saved report](docs/comet-credits.json) leaves three transfers open and the checker withholds its CSV export. Those four transfers are the attribution queue. The complete ledger still needs verification.
 
 **Why switch?** A team that approves a fresh list for each of three recoveries would make three allocation decisions. With fixed debts it can review one table, then audit three sets of transfers. The lead still has to check eligibility, handle objections, preserve the file and monitor delivery. If entitlements are changing, a [revisable campaign](#a-second-round-done-two-ways) is safer.
 

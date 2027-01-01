@@ -2,6 +2,8 @@
 
 **Goal:** let a recovery lead and a second reviewer decide whether they agree on the table before anybody publishes it. No signing key, live balance, network request or payment is needed after installing dependencies for the offline exercise.
 
+If the first payout includes several claimants sharing a destination, [check the prior credits](RECONCILE.md) first. The rehearsal below assumes the input history is correct.
+
 ## Start with a known case
 
 From the repository root with Bun 1.4.4 installed, run the following commands.

@@ -2,7 +2,7 @@
 
 **Could you approve the prior payments in this example?** Two claimants share a destination. A later distribution needs their individual payment histories, but Stellar records the transfers to the destination.
 
-This is a proposed desk exercise using public historical records. No installation, wallet, private information, new payment or endorsement is requested. Second Round has no affiliation with the teams involved. No external result is claimed.
+This desk exercise uses public historical records. No installation, wallet, private information or payment is required. Try the decision before reading the [answer for one transfer](../README.md#market-fit-25-points). The [offline reviewer](RECONCILE.md) shows what changes when that decision is applied and what remains unresolved.
 
 ## 1. Inspect one payment · 5 minutes
 

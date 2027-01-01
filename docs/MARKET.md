@@ -57,6 +57,18 @@ Measure staff time for both approaches on the same case. Count table preparation
 
 The first distribution path is an open-source rehearsal during a protocol's incident planning exercise. The [Stellar security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) give teams a reason to practice restitution before a loss. If multiple teams ask for help, test a fixed fee for integration, training or monitoring. No pricing has been validated.
 
+## From a payment question to a treasury decision
+
+The original checker showed that two allocations could balance. A lead still had to carry the decision back into a spreadsheet. The [new offline workflow](RECONCILE.md) accepts a record for each shared payment, shows what changes and withholds its CSV export when evidence is missing. A protocol can try this before choosing a contract, moving funds or sharing a private register.
+
+| Treasury task | Public replay | What a reviewer can conclude |
+|---|---|---|
+| Check the first round | [947 operations](../data/comet/payments.json) and [four flagged transfers](comet-credits.json) | Four require an individual attribution decision under this rule. All 947 still require valid source data. |
+| Apply one [documented decision](../README.md#market-fit-25-points) | Two USDC credits change. Three BLND transfers remain unresolved. | Ask for the missing records before exporting. A matching amount alone is insufficient. |
+| Test a complete register | [Fictional case](RECONCILE.md#finish-a-fictional-case) with three claimants and two destinations | A second person can reproduce the corrected balances and run the repayment rehearsal without a wallet. |
+
+The strongest reason to try this is a disagreement between a payout file and a claimant history. A team that already has a reliable, independently checked operation-to-claimant register may get little benefit. The size of this queue measures how many decisions the rule flags. It says nothing about staff hours saved, willingness to pay or the frequency of disputes in other recoveries.
+
 ## A first review without sharing private records
 
 A treasury team can measure the time it takes to resolve the six credits flagged by `bun run review:comet`. Compare manual reconciliation with the report on the same snapshot. Record minutes, incorrect assignments and unresolved rows separately. A faster review that guesses at missing evidence fails the test. No time savings are assumed.
